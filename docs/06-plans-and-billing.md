@@ -94,6 +94,15 @@ curl https://fetchedby.com/api/credit -H "Authorization: Bearer $TOKEN"
 - **Credit never expires.** Unused credit can be refunded within 30 days of buying it. Credit only pays for FetchedBy and can't be withdrawn or transferred.
 - The dashboard shows the balance, and agents can read it over MCP with `get_credit`.
 
+## Referrals
+
+People who tell their friends about FetchedBy can earn 30% of what those friends pay, after card fees, for 12 months from the friend's first payment, renewals included. Referred customers pay the normal price.
+
+- A referrer's link is `https://fetchedby.com/r/<code>`. It remembers the code for 90 days. The trial and buy forms also have a "Referral code" field, and agents can send `"ref":"<code>"` with `POST /api/trial`, `POST /api/sites` or `POST /api/credit/topup`.
+- The code is fixed when the account is created. Renewals and credit top-ups on that account count; payments made from prepaid credit don't count again, because the top-up already did.
+- Each referrer has a private stats page with clicks, sign-ups, paying customers and commission earned and owed.
+- Operators run the programme from the command line: `referrer-add`, `referrers`, `referrals`, `referral-paid`, `referral-reverse` and `referrer-off`.
+
 ## Lost tokens and plan reminders
 
 You never need a login: whoever has the token owns the account. To make that safe:

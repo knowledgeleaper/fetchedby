@@ -2,16 +2,19 @@ import { notifyAdmin } from './adminNotifier.ts';
 import { SITE_SIGNUP_DESCRIPTION, SITE_SIGNUP_ROUTE, siteSignupBazaar } from './bazaar.ts';
 import { type PaidContext, planLabel, planOffer } from './planOffer.ts';
 import { extendedUntil, parsePlan, PLAN_CHOICES, type PlanId } from './plans.ts';
+import { normaliseRefCode } from './referralCode.ts';
+import { attributeSignup } from './referralEarnings.ts';
+import { earnFromUsdc } from './referralPayments.ts';
 import { normaliseSiteId, SITE_ID_PATTERN } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { UpsertSiteInput } from './types.ts';
 import { challenge, charge, type HttpReply, reply } from './x402Charge.ts';
 import { selling } from './x402.ts';
 
-export interface SignupInput { site: UpsertSiteInput; plan: PlanId }
+export interface SignupInput { site: UpsertSiteInput; plan: PlanId; ref: string }
 
 export function parseSignup(raw: string): SignupInput {
-  const parsed = JSON.parse(raw || '{}') as Partial<UpsertSiteInput> & { plan?: unknown };
+  const parsed = JSON.parse(raw || '{}') as Partial<UpsertSiteInput> & { plan?: unknown; ref?: unknown };
   const siteId = normaliseSiteId(parsed.siteId);
   if (!SITE_ID_PATTERN.test(siteId)) {
     throw new Error('siteId is required: 1-64 letters, numbers, ".", "_" or "-" (stored in lowercase)');
@@ -20,7 +23,7 @@ export function parseSignup(raw: string): SignupInput {
   if (!plan) throw new Error(`plan must be one of ${PLAN_CHOICES}`);
   const name = typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 120) : undefined;
   const domain = typeof parsed.domain === 'string' ? parsed.domain.trim().slice(0, 253) : undefined;
-  return { site: { siteId, name, domain }, plan };
+  return { site: { siteId, name, domain }, plan, ref: normaliseRefCode(parsed.ref) };
 }
 
 function isEmptyProbe(raw: string): boolean {
@@ -86,8 +89,10 @@ export async function paidSiteSignup(ctx: PaidContext, rawBody: string, paymentH
   if (!outcome.paid) return outcome.reply;
 
   const { site, token } = outcome.granted;
+  const referrer = attributeSignup(ctx.store.db, outcome.granted.user.id, input.ref);
+  earnFromUsdc(ctx.store.db, outcome.receipt.paymentHash, plan.usd, { userId: outcome.granted.user.id });
   void notifyAdmin(ctx.publicUrl, { kind: 'site', via: 'usdc', siteId: site.siteId, plan: plan.id, usd: plan.usd, paidUntil,
-    detail: `Paid by ${outcome.receipt.payer}` });
+    referrer, detail: `Paid by ${outcome.receipt.payer}` });
   return reply(201, {
     site,
     token,

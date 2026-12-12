@@ -19,6 +19,8 @@ import { trialLimit } from './trialLimit.ts';
 import { trialRoute } from './trialRoutes.ts';
 import { reportMailer } from './reportMailer.ts';
 import { accountRoute } from './accountRoutes.ts';
+import { refFromCookie } from './referralCode.ts';
+import { referralRoute } from './referralRoutes.ts';
 import { agentModeSessions } from './modeToggles.ts';
 import { reportRoute } from './reportRoutes.ts';
 import { type CreditAttempt, type CreditNote, creditRenewal, creditSiteSignup } from './creditPurchases.ts';
@@ -577,6 +579,11 @@ export async function handleAnalyticsRequest(
     if (handled) return;
   }
 
+  if (req.method === 'GET' && (pathname.startsWith('/r/') || pathname.startsWith('/referrals/'))) {
+    const ctx = paidContext(store);
+    if (referralRoute({ db: store.db, links: publicLinks(ctx), publicUrl: ctx.publicUrl }, res, pathname)) return;
+  }
+
   if (mailer && (pathname.startsWith('/account/') || pathname.startsWith('/api/account/'))) {
     const ctx = paidContext(store);
     const handled = await accountRoute({
@@ -687,6 +694,7 @@ export async function handleAnalyticsRequest(
       links: publicLinks(ctx),
       headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
       readBody: () => readBody(req),
+      cookieRef: refFromCookie(req),
       sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
     }, req, res, pathname, url);
     if (handled) return;
@@ -701,6 +709,7 @@ export async function handleAnalyticsRequest(
       user: auth?.user ?? null,
       headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
       readBody: () => readBody(req),
+      cookieRef: refFromCookie(req),
     }, req, res, pathname, url);
     if (handled) return;
   }
@@ -717,6 +726,7 @@ export async function handleAnalyticsRequest(
         mailer,
         headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
         readBody: () => readBody(req),
+      cookieRef: refFromCookie(req),
         sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
       }, req, res, pathname);
       if (handled) return;

@@ -6,6 +6,8 @@ import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { requestWeeklyReport } from './reportSignup.ts';
 import type { Mailer } from './sesMail.ts';
+import { normaliseRefCode } from './referralCode.ts';
+import { attributeSignup } from './referralEarnings.ts';
 import { normaliseSiteId } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
@@ -22,6 +24,8 @@ export interface TrialRouteIo {
   headTags: () => string;
   readBody: () => Promise<string>;
   sessionCookie: (userId: number) => string;
+  // A referral code from the visitor's cookie, or ''
+  cookieRef: string;
 }
 
 const field = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -34,6 +38,7 @@ function trialRequest(source: Record<string, unknown>): TrialRequest {
     email: field(source.email, 254),
     password: typeof source.password === 'string' ? source.password : '',
     reports: source.reports === '1' || source.reports === true,
+    ref: normaliseRefCode(source.ref),
   };
 }
 
@@ -52,8 +57,9 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error }));
     return;
   }
+  const referrer = attributeSignup(io.ctx.store.db, outcome.userId, request.ref || io.cookieRef);
   void notifyAdmin(io.ctx.publicUrl, { kind: 'trial', via: 'free', siteId: outcome.siteId, plan: 'trial', paidUntil: outcome.paidUntil,
-    email: request.email || null, reports: request.reports, detail: 'Started from the /try form' });
+    email: request.email || null, reports: request.reports, referrer, detail: 'Started from the /try form' });
   const signedIn = Boolean(request.email && request.password);
   const reportNote = io.mailer && request.reports
     ? (await requestWeeklyReport({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.siteId, request.email)).message
@@ -81,8 +87,9 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     send(res, outcome.status, 'application/json', JSON.stringify({ error: outcome.error }));
     return;
   }
+  const referrer = attributeSignup(io.ctx.store.db, outcome.userId, request.ref || io.cookieRef);
   void notifyAdmin(io.ctx.publicUrl, { kind: 'trial', via: 'free', siteId: outcome.siteId, plan: 'trial', paidUntil: outcome.paidUntil,
-    detail: 'Started by an agent through POST /api/trial' });
+    referrer, detail: 'Started by an agent through POST /api/trial' });
   const u = io.ctx.publicUrl;
   send(res, 201, 'application/json', JSON.stringify({
     site: { siteId: outcome.siteId },

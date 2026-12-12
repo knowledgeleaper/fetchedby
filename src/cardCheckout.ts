@@ -1,10 +1,11 @@
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
+import { normaliseRefCode } from './referralCode.ts';
 import { normaliseSiteId, SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import { createCheckoutSession, type StripeConfig } from './stripeClient.ts';
 
-export interface CheckoutForm { kind: 'signup' | 'renewal'; siteId: string; name: string; domain: string; plan: string; reports: boolean }
+export interface CheckoutForm { kind: 'signup' | 'renewal'; siteId: string; name: string; domain: string; plan: string; reports: boolean; ref: string }
 export type CheckoutStart = { redirect: string } | { status: number; error: string };
 
 export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
@@ -15,6 +16,7 @@ export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
     domain: (form.get('domain') ?? '').trim().slice(0, 253),
     plan: form.get('plan') ?? 'monthly',
     reports: form.get('reports') === '1',
+    ref: normaliseRefCode(form.get('ref')),
   };
 }
 
@@ -44,7 +46,7 @@ export async function startCardCheckout(ctx: PaidContext, stripe: StripeConfig, 
       }],
       success_url: `${ctx.publicUrl}/buy/done?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${ctx.publicUrl}${back}`,
-      metadata: { kind: f.kind, siteId: f.siteId, name: f.name, domain: f.domain, plan: plan.id, reports: f.reports ? '1' : '0' },
+      metadata: { kind: f.kind, siteId: f.siteId, name: f.name, domain: f.domain, plan: plan.id, reports: f.reports ? '1' : '0', ref: f.ref },
     });
     return session.url ? { redirect: session.url } : { status: 502, error: 'The card processor did not return a checkout page. Try again.' };
   } catch (err) {

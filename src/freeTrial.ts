@@ -7,7 +7,7 @@ import type { TrialLimit } from './trialLimit.ts';
 
 export const TRIAL_DAYS = 14;
 
-export interface TrialRequest { siteId: string; name: string; domain: string; email: string; password: string; reports: boolean }
+export interface TrialRequest { siteId: string; name: string; domain: string; email: string; password: string; reports: boolean; ref: string }
 export type TrialOutcome = { siteId: string; token: string; paidUntil: string; userId: number } | { status: number; error: string };
 
 const takenMessage = (store: AnalyticsStore, siteId: string) =>

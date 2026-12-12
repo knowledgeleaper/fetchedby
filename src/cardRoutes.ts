@@ -19,6 +19,8 @@ export interface CardRouteIo {
   readBody: () => Promise<string>;
   // Signs the buyer in once they've set a password
   sessionCookie: (userId: number) => string;
+  // A referral code from the visitor's cookie, or ''
+  cookieRef: string;
 }
 
 function html(res: ServerResponse, status: number, body: string, headers: Record<string, string> = {}): void {
@@ -56,7 +58,7 @@ async function done(io: CardRouteIo, res: ServerResponse, sessionId: string, err
 export async function cardRoute(io: CardRouteIo, req: IncomingMessage, res: ServerResponse, pathname: string, url: URL): Promise<boolean> {
   const { ctx } = io;
   if (req.method === 'GET' && pathname === '/buy') {
-    html(res, 200, renderBuyPage({ form: { siteId: suggestSiteId((id) => Boolean(ctx.store.getSite(id))) }, plans: ctx.plans, links: io.links, reports: Boolean(reportMailer()), headTags: io.headTags() }));
+    html(res, 200, renderBuyPage({ form: { siteId: suggestSiteId((id) => Boolean(ctx.store.getSite(id))), ref: io.cookieRef }, plans: ctx.plans, links: io.links, reports: Boolean(reportMailer()), headTags: io.headTags() }));
     return true;
   }
   if (req.method === 'GET' && pathname === '/buy/renew') {
@@ -66,6 +68,7 @@ export async function cardRoute(io: CardRouteIo, req: IncomingMessage, res: Serv
   }
   if (req.method === 'POST' && pathname === '/buy') {
     const form = readCheckoutForm(new URLSearchParams(await io.readBody()));
+    if (!form.ref && form.kind === 'signup') form.ref = io.cookieRef;
     const started = await startCardCheckout(ctx, io.stripe, form);
     if ('redirect' in started) {
       res.writeHead(303, { location: started.redirect });

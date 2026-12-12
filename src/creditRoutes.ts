@@ -3,6 +3,7 @@ import { creditLedgerFor } from './creditLedger.ts';
 import { renderCreditDone, renderCreditPage, renderCreditProblem } from './creditPages.ts';
 import { creditSummary } from './creditSummary.ts';
 import { startCreditTopUp } from './creditTopUp.ts';
+import { normaliseRefCode } from './referralCode.ts';
 import { creditDoneView } from './creditView.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -17,6 +18,8 @@ export interface CreditRouteIo {
   user: UserRecord | null;
   headTags: () => string;
   readBody: () => Promise<string>;
+  // A referral code from the visitor's cookie, or ''
+  cookieRef: string;
 }
 
 const MAX_DAILY_CAP_USD = 500;
@@ -38,7 +41,7 @@ async function readJson(io: CreditRouteIo): Promise<Record<string, unknown> | nu
 
 async function formTopUp(io: CreditRouteIo, res: ServerResponse): Promise<void> {
   const form = new URLSearchParams(await io.readBody());
-  const started = await startCreditTopUp(io.ctx, io.stripe, form.get('usd'), io.user?.id ?? null);
+  const started = await startCreditTopUp(io.ctx, io.stripe, form.get('usd'), io.user?.id ?? null, normaliseRefCode(form.get('ref')) || io.cookieRef);
   if ('url' in started) return send(res, 303, 'html', '', { location: started.url });
   send(res, started.status, 'html', renderCreditPage({ plans: io.ctx.plans, links: io.links, topUpFor: io.user?.email, error: started.error }));
 }
@@ -53,7 +56,7 @@ async function apiRoute(io: CreditRouteIo, req: IncomingMessage, res: ServerResp
   const body = await readJson(io);
   if (!body) return json(res, 400, { error: 'Body must be JSON' });
   if (req.method === 'POST' && pathname === '/api/credit/topup') {
-    const started = await startCreditTopUp(io.ctx, io.stripe, body.usd, user.id);
+    const started = await startCreditTopUp(io.ctx, io.stripe, body.usd, user.id, normaliseRefCode(body.ref));
     return 'url' in started
       ? json(res, 201, { url: started.url, note: 'Send this link to your owner; the credit is added to this account once they pay.' })
       : json(res, started.status, { error: started.error });

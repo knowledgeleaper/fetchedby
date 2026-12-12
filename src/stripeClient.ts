@@ -64,3 +64,17 @@ export function verifyWebhook(secret: string, rawBody: string, header: string | 
     return timingSafeEqual(expected, Buffer.from(v, 'hex'));
   });
 }
+
+interface ExpandedPaymentIntent { latest_charge?: { balance_transaction?: { fee?: number } | null } | null }
+
+// Stripe's actual processing fee for a payment, in cents; null if it can't be read (e.g. the key lacks balance permissions)
+export async function paymentFeeCents(config: StripeConfig, paymentIntent: string): Promise<number | null> {
+  try {
+    const pi = await stripeRequest<ExpandedPaymentIntent>(config, 'GET',
+      `/payment_intents/${encodeURIComponent(paymentIntent)}?expand[]=latest_charge.balance_transaction`);
+    const fee = pi.latest_charge?.balance_transaction?.fee;
+    return typeof fee === 'number' ? fee : null;
+  } catch {
+    return null;
+  }
+}

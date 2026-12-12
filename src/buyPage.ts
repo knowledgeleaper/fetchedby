@@ -37,7 +37,8 @@ function siteFields(form: Partial<CheckoutForm>, renewing: boolean): string {
   if (renewing) return `<input type="hidden" name="siteId" value="${v(form.siteId)}"><p>Site: <code>${v(form.siteId)}</code></p>`;
   return `${siteIdField(form.siteId ?? '')}
 <label>Site name <small>Optional</small><input type="text" name="name" value="${v(form.name)}"></label>
-<label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>`;
+<label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>
+<label>Referral code <small>Optional, if someone sent you here</small><input type="text" name="ref" value="${v(form.ref)}" autocomplete="off"></label>`;
 }
 
 export function renderBuyPage({ form, plans, links, reports, headTags = '', error }: BuyPageInput): string {

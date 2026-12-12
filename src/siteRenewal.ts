@@ -1,4 +1,5 @@
 import { notifyAdmin } from './adminNotifier.ts';
+import { earnFromUsdc } from './referralPayments.ts';
 import { siteRenewalBazaar } from './bazaar.ts';
 import { type PaidContext, planLabel, planOffer } from './planOffer.ts';
 import { extendedUntil, isLapsed, parsePlan, PLAN_CHOICES } from './plans.ts';
@@ -41,6 +42,7 @@ async function chargeRenewal(
       }),
   });
   if (outcome.paid) {
+    earnFromUsdc(ctx.store.db, outcome.receipt.paymentHash, plan.usd, { siteId });
     void notifyAdmin(ctx.publicUrl, { kind: 'renewal', via: 'usdc', siteId, plan: plan.id, usd: plan.usd, paidUntil: outcome.granted.paidUntil,
       detail: `Paid by ${outcome.receipt.payer}` });
   }

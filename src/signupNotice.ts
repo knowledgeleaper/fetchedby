@@ -13,6 +13,7 @@ export interface SignupEvent {
   paidUntil?: string;
   email?: string | null;
   reports?: boolean;
+  referrer?: string | null;
   detail?: string;
 }
 
@@ -39,6 +40,7 @@ function facts(ev: SignupEvent): [string, string][] {
     ['Paid until', ev.paidUntil?.slice(0, 10)],
     ['Email', ev.email || undefined],
     ['Weekly report', ev.reports === undefined ? undefined : ev.reports ? 'Asked for' : 'No'],
+    ['Referred by', ev.referrer ?? undefined],
     ['Note', ev.detail],
   ];
   return rows.filter((r): r is [string, string] => Boolean(r[1]));

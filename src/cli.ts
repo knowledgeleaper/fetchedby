@@ -9,6 +9,7 @@ import { keepIpDatabaseFresh } from './ipDatabaseRefresh.ts';
 import { agenticTrends } from './agenticTrends.ts';
 import { reportMailer } from './reportMailer.ts';
 import { scheduleExpiryReminders } from './expiryReminders.ts';
+import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
 import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { weeklyEmail } from './weeklyEmail.ts';
@@ -174,8 +175,11 @@ if (command === 'serve') {
     console.log(`Sent the ${siteId} report to ${to}`);
   }
   store.close();
+} else if (REFERRAL_COMMANDS.includes(command)) {
+  process.exitCode = runReferralCommand(command, store.db, getArgFlag, publicUrl);
+  store.close();
 } else {
-  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview`);
+  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview | ${REFERRAL_COMMANDS.join(' | ')}`);
   store.close();
   process.exitCode = 1;
 }

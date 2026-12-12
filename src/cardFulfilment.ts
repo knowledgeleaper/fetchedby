@@ -1,6 +1,8 @@
 import { type CheckoutRecord, cardCheckoutsFor } from './cardCheckouts.ts';
 import { accountContactsFor } from './accountContacts.ts';
 import { notifyAdmin } from './adminNotifier.ts';
+import { attributeSignup, referrerOf } from './referralEarnings.ts';
+import { earnFromCard } from './referralPayments.ts';
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
 import { applyTopUp, topUpPaidInFull } from './creditTopUp.ts';
@@ -57,16 +59,23 @@ export async function fulfilCardPayment(ctx: PaidContext, stripe: StripeConfig, 
   if (s.metadata.kind === 'credit') {
     const topUp = applyTopUp(ctx, s);
     if (topUp.outcome === 'opened' && topUp.userId !== null && topUp.email) accountContactsFor(ctx.store.db).setConfirmed(topUp.userId, topUp.email);
+    if (topUp.outcome === 'opened' && topUp.userId !== null) attributeSignup(ctx.store.db, topUp.userId, s.metadata.ref ?? '');
+    if (topUp.userId !== null) await earnFromCard(ctx.store.db, stripe, s, { userId: topUp.userId }, topUp.email);
     void notifyAdmin(ctx.publicUrl, { kind: 'credit', via: 'card', usd: s.amount_total / 100, email: topUp.email,
+      referrer: topUp.userId === null ? null : referrerOf(ctx.store.db, { userId: topUp.userId }),
       detail: topUp.outcome === 'opened' ? 'Opened a new credit account' : 'Added to an existing account' });
     return topUp;
   }
   const record = applyPayment(ctx, s);
   if (record.outcome === 'provisioned' && record.userId !== null && record.email) accountContactsFor(ctx.store.db).setConfirmed(record.userId, record.email);
+  if (record.outcome === 'provisioned' && record.userId !== null) attributeSignup(ctx.store.db, record.userId, s.metadata.ref ?? '');
   if (record.outcome !== 'refunded') {
     const plan = ctx.plans[parseCardPlan(s.metadata.plan)!];
+    const who = record.outcome === 'provisioned' && record.userId !== null ? { userId: record.userId } : { siteId: record.siteId };
+    await earnFromCard(ctx.store.db, stripe, s, who, record.email);
     void notifyAdmin(ctx.publicUrl, { kind: record.outcome === 'renewed' ? 'renewal' : 'site', via: 'card', siteId: record.siteId, plan: plan.id,
-      usd: plan.usd, paidUntil: ctx.store.getSubscription(record.siteId)?.paidUntil, email: record.email, reports: s.metadata.reports === '1' });
+      usd: plan.usd, paidUntil: ctx.store.getSubscription(record.siteId)?.paidUntil, email: record.email, reports: s.metadata.reports === '1',
+      referrer: referrerOf(ctx.store.db, who) });
   }
   const mailer = reportMailer();
   // The address Stripe collected still confirms by email, like every other report sign-up

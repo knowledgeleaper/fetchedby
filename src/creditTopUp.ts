@@ -11,7 +11,7 @@ export const parseTopUpUsd = (value: unknown): number | null => {
 };
 
 // With a userId the credit goes to that existing account; without one, paying opens a new account
-export async function startCreditTopUp(ctx: PaidContext, stripe: StripeConfig, amount: unknown, userId: number | null): Promise<TopUpStart> {
+export async function startCreditTopUp(ctx: PaidContext, stripe: StripeConfig, amount: unknown, userId: number | null, ref = ''): Promise<TopUpStart> {
   const usd = parseTopUpUsd(amount);
   if (usd === null) return { status: 400, error: `Choose a top-up of ${TOP_UP_USD.map((n) => `$${n}`).join(', ')}.` };
   try {
@@ -20,7 +20,7 @@ export async function startCreditTopUp(ctx: PaidContext, stripe: StripeConfig, a
       line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: usd * 100, product_data: { name: `FetchedBy credit: $${usd}` } } }],
       success_url: `${ctx.publicUrl}/credit/done?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${ctx.publicUrl}/credit`,
-      metadata: { kind: 'credit', usd: String(usd), userId: userId === null ? '' : String(userId) },
+      metadata: { kind: 'credit', usd: String(usd), userId: userId === null ? '' : String(userId), ref },
     });
     return session.url ? { url: session.url } : { status: 502, error: 'The card processor did not return a checkout page. Try again.' };
   } catch (err) {

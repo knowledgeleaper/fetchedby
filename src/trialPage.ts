@@ -17,6 +17,7 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 ${siteIdField(form.siteId ?? '')}
 <label>Site name <small>Optional</small><input type="text" name="name" value="${v(form.name)}"></label>
 <label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>
+<label>Referral code <small>Optional, if someone sent you here</small><input type="text" name="ref" value="${v(form.ref)}" autocomplete="off"></label>
 <fieldset><legend class="small muted">Your email (optional: the API token works without it)</legend>
 <label>Email<input type="email" name="email" value="${v(form.email)}"></label>
 ${reports ? `<label class="check"><input type="checkbox" name="reports" value="1"${form.reports ? ' checked' : ''}> Email me a weekly report on this site, with what's new in AI agent traffic across the web</label>
