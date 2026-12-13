@@ -39,7 +39,7 @@ test('a visit from Hacker News is counted once, keeps its session, and shows on 
     assert.equal(rows[1].referrer, null);
 
     const sources = querySemanticMetric(store, 'traffic_sources', 'useagentpulse', 24).data as Array<{ source: string; people: number; agents: number }>;
-    assert.deepEqual(sources.find((s) => s.source === 'Hacker News'), { source: 'Hacker News', people: 1, agents: 0, unconfirmed: 0 });
+    assert.deepEqual(sources.find((s) => s.source === 'Hacker News'), { source: 'Hacker News', people: 1, agents: 0, unconfirmed: 0, landingPages: [{ name: '/', visits: 1 }], campaigns: [] });
     assert.ok(sources.find((s) => s.source === 'spam.example'));
 
     clearDemoCache();
@@ -47,6 +47,28 @@ test('a visit from Hacker News is counted once, keeps its session, and shows on 
     assert.match(demo.text, /<td>Hacker News<\/td>/);
     assert.match(demo.text, /<td>Other sites<\/td>/);
     assert.doesNotMatch(demo.text, /spam\.example/);
+  } finally {
+    store.close();
+  }
+});
+
+test('a site\'s own hosts, learned from its tag, are not sources; campaigns and landing pages are kept', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const human = { siteId: 'blog', surface: 'web_js', eventName: 'pageview', userAgent: chrome, behavior: { pointerEntropy: 0.6 }, pageHost: 'www.blog.test' };
+    await call(store, 'POST', '/api/ingest', [
+      { ...human, sessionId: 'a', path: '/launch?utm_source=producthunt&utm_campaign=launch-day' },
+      { ...human, sessionId: 'b', path: '/pricing', referrer: 'https://www.producthunt.com/posts/fetchedby' },
+      { ...human, sessionId: 'c', path: '/docs', referrer: 'https://blog.test/' },
+      { ...human, sessionId: 'd', path: '/', referrer: 'https://www.facebook.com/' },
+    ]);
+    const sources = querySemanticMetric(store, 'traffic_sources', 'blog', 24).data as Array<{ source: string; people: number; landingPages: { name: string }[]; campaigns: { name: string }[] }>;
+    assert.equal(sources.some((s) => s.source === 'blog.test'), false, 'a link from blog.test to www.blog.test is navigation');
+    const ph = sources.find((s) => s.source === 'Product Hunt')!;
+    assert.equal(ph.people, 2);
+    assert.deepEqual(ph.landingPages.map((p) => p.name).sort(), ['/launch', '/pricing']);
+    assert.deepEqual(ph.campaigns.map((c) => c.name), ['launch-day']);
+    assert.ok(sources.find((s) => s.source === 'Facebook'));
   } finally {
     store.close();
   }

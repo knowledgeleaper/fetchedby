@@ -43,6 +43,8 @@ export interface IngestPayload {
   surface: SurfaceType;
   eventName: string;
   path?: string;
+  // The host the page was served from, sent by the tracking tag
+  pageHost?: string;
   referrer?: string;
   userAgent?: string;
   ip?: string;

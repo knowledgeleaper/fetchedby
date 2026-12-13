@@ -48,6 +48,14 @@ Send custom conversion or product events anywhere in your frontend JavaScript:
 window.agentpulse?.track('signup', { plan: 'pro' });
 ```
 
+### Traffic sources
+
+Every page view records where it came from: the referring site (Google, Hacker News, Product Hunt, ChatGPT and so on) or a tag in the link. Tag links you share yourself with `?utm_source=newsletter`, `?ref=newsletter` or `?source=newsletter`, and add `utm_campaign=` to tell posts apart, e.g. `https://example.com/?utm_source=producthunt&utm_campaign=launch-day`.
+
+Moving between your own pages isn't counted as a source. The script learns which hosts your pages are served from, with or without `www`, and setting the site's domain helps too.
+
+Read them with `GET /api/metric/traffic_sources?siteId=my-blog`, or MCP `query_metric` with `traffic_sources`. Each source is split into people, agents and unconfirmed browsers, with its top landing pages and campaigns. The dashboard shows the same table.
+
 ### Page actions
 
 The script also records what visitors do on a page, with no extra code:

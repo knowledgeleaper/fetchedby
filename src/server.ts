@@ -37,6 +37,7 @@ import { trackerScript } from './trackerScript.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
+import { siteHostsFor } from './siteHosts.ts';
 import { openapi } from './openapi.ts';
 import { paidSiteSignup } from './paidSiteSignup.ts';
 import type { PaidContext } from './planOffer.ts';
@@ -333,6 +334,10 @@ function renderDashboardHtml(user: UserRecord): string {
       </section>
     </div>
     <section class="card">
+      <h2>Traffic Sources (24h) <span class="sub">where visits arrived from, with top landing pages and utm_campaign</span></h2>
+      <div id="sources"></div>
+    </section>
+    <section class="card">
       <h2>Page Actions (24h) <span class="sub">clicks, outbound links, downloads, form submits and track() events</span></h2>
       <div id="page-actions"></div>
     </section>
@@ -412,6 +417,14 @@ function renderDashboardHtml(user: UserRecord): string {
         fetch('/api/overview?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => { if (r.status === 401) location.href = '/login'; return r.json(); }),
         fetch('/api/events?' + q + '&limit=15', { credentials: 'same-origin' }).then(r => r.json()),
       ]);
+      fetch('/api/metric/traffic_sources?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
+        const rows = m.data || [];
+        const names = (list) => (list || []).map(v => esc(v.name) + ' (' + v.visits + ')').join(', ');
+        document.getElementById('sources').innerHTML = rows.length
+          ? '<table><tr><th>Source</th><th>People</th><th>Agents</th><th>Unconfirmed</th><th>Landing pages</th><th>Campaigns</th></tr>' +
+            rows.map(r => '<tr><td>' + esc(r.source) + '</td><td>' + r.people + '</td><td>' + r.agents + '</td><td>' + r.unconfirmed + '</td><td>' + names(r.landingPages) + '</td><td>' + names(r.campaigns) + '</td></tr>').join('') + '</table>'
+          : '<div class="empty">No visits yet.</div>';
+      }).catch(() => {});
       fetch('/api/metric/page_actions?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
         const a = (m.data && m.data.actions) || [];
         document.getElementById('page-actions').innerHTML = a.length
@@ -546,6 +559,7 @@ export async function handleAnalyticsRequest(
         }
         perSite.set(targetSite, (perSite.get(targetSite) ?? 0) + 1);
       }
+      for (const item of items) if (item.surface === 'web_js' && typeof item.pageHost === 'string') siteHostsFor(store.db).seen(item.siteId ?? 'default', item.pageHost);
       const quota = eventQuotaFor(store.db);
       for (const [targetSite, count] of perSite) {
         const retryAfter = ingestRateLimit.take(targetSite, count);
@@ -975,6 +989,8 @@ export async function handleAnalyticsRequest(
 }
 
 export function createAnalyticsServer(store: AnalyticsStore): Server {
+  // FetchedBy's own pages, under every name they've had, aren't a traffic source for its own site
+  for (const host of [new URL(paidContext(store).publicUrl).host, ...legacyHostsFromEnv()]) siteHostsFor(store.db).seen(selfSiteId(), host);
   return createServer((req, res) => {
     void handleAnalyticsRequest(store, req, res);
   });

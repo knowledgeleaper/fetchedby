@@ -113,10 +113,13 @@
     };
   }
 
-  // Moving between pages of the same site isn't where a visit came from
+  function bare(host) {
+    return host.toLowerCase().replace(/^www\./, '');
+  }
+  // Moving between pages of the same site, with or without www, isn't where a visit came from
   function externalReferrer() {
     try {
-      return document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : undefined;
+      return document.referrer && bare(new URL(document.referrer).host) !== bare(location.host) ? document.referrer : undefined;
     } catch (e) {
       return undefined;
     }
@@ -131,6 +134,7 @@
       surface: 'web_js',
       eventName: eventName,
       path: currentPath,
+      pageHost: location.host,
       referrer: externalReferrer(),
       durationMs: Date.now() - startTime,
       behavior: Object.assign({
