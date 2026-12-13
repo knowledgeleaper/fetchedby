@@ -333,6 +333,10 @@ function renderDashboardHtml(user: UserRecord): string {
       </section>
     </div>
     <section class="card">
+      <h2>Page Actions (24h) <span class="sub">clicks, outbound links, downloads, form submits and track() events</span></h2>
+      <div id="page-actions"></div>
+    </section>
+    <section class="card">
       <h2>Recent Unified Event Stream</h2>
       <div id="recent"></div>
     </section>
@@ -408,6 +412,13 @@ function renderDashboardHtml(user: UserRecord): string {
         fetch('/api/overview?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => { if (r.status === 401) location.href = '/login'; return r.json(); }),
         fetch('/api/events?' + q + '&limit=15', { credentials: 'same-origin' }).then(r => r.json()),
       ]);
+      fetch('/api/metric/page_actions?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
+        const a = (m.data && m.data.actions) || [];
+        document.getElementById('page-actions').innerHTML = a.length
+          ? '<table><tr><th>Action</th><th>Kind</th><th>Target</th><th>People</th><th>Agents</th><th>Unconfirmed</th><th>Sessions</th><th>% of sessions</th></tr>' +
+            a.map(r => '<tr><td>' + esc(r.action) + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.target || '') + '</td><td>' + r.human + '</td><td>' + r.agent + '</td><td>' + r.unconfirmed + '</td><td>' + r.sessions + '</td><td>' + (r.sessionShare * 100).toFixed(1) + '%</td></tr>').join('') + '</table>'
+          : '<div class="empty">No actions yet. Clicks on buttons, outbound links, downloads and form submits appear here once the tracking tag sees them.</div>';
+      }).catch(() => {});
       document.getElementById('summary-cards').innerHTML = [
         ['Total Events (24h)', ov.totalEvents],
         ['Unique Actors (24h)', ov.uniqueActors],

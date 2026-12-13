@@ -157,6 +157,42 @@
     },
   };
 
+  // Records what was clicked or submitted, by name only: form contents never leave the page
+  var DOWNLOAD = /\.(pdf|zip|dmg|exe|msi|pkg|csv|xlsx?|docx?|pptx?|mp[34]|gz|tgz)$/i;
+  function actionName(el) {
+    var named = el.getAttribute('data-fb-action') || el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '';
+    return named.replace(/\s+/g, ' ').trim().slice(0, 40);
+  }
+  function onAction(e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-fb-action],a[href],button,input[type=submit],input[type=button]') : null;
+    if (!el) return;
+    var named = el.getAttribute('data-fb-action');
+    if (el.tagName === 'A') {
+      var url;
+      try { url = new URL(el.href, location.href); } catch (err) { return; }
+      var download = el.hasAttribute('download') || DOWNLOAD.test(url.pathname);
+      var outbound = url.host !== location.host && /^https?:$/.test(url.protocol);
+      if (!named && !download && !outbound) return;
+      send('action', { action: named || (download ? 'download' : 'outbound'), kind: download ? 'download' : outbound ? 'outbound' : 'click', target: url.host === location.host ? url.pathname : url.host + url.pathname });
+      return;
+    }
+    // A submit button's click is reported by the form's own submit event
+    if (!named && el.type === 'submit' && el.form) return;
+    var name = named || actionName(el);
+    if (name) send('action', { action: name, kind: 'click' });
+  }
+  function onSubmit(e) {
+    var form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    var path = '';
+    try { path = new URL(form.getAttribute('action') || location.href, location.href).pathname; } catch (err) { /* keep empty */ }
+    send('action', { action: form.getAttribute('data-fb-action') || form.getAttribute('name') || form.id || 'form', kind: 'submit', target: path });
+  }
+  if (script.getAttribute('data-actions') !== 'off') {
+    document.addEventListener('click', onAction, true);
+    document.addEventListener('submit', onSubmit, true);
+  }
+
   function flushInitial() {
     if (sentInitial) return;
     send('pageview');

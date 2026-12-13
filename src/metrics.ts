@@ -1,4 +1,5 @@
 import type { AnalyticsStore } from './db.ts';
+import { pageActions } from './pageActions.ts';
 import { sessionSummary } from './sessionSummary.ts';
 import { trafficSources } from './trafficSources.ts';
 import type { ActorType } from './types.ts';
@@ -121,6 +122,7 @@ export const SEMANTIC_METRICS: Record<string, SemanticMetricDefinition> = {
     },
   },
   session_summary: sessionSummary,
+  page_actions: pageActions,
   traffic_sources: trafficSources,
 };
 

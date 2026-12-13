@@ -48,6 +48,22 @@ Send custom conversion or product events anywhere in your frontend JavaScript:
 window.agentpulse?.track('signup', { plan: 'pro' });
 ```
 
+### Page actions
+
+The script also records what visitors do on a page, with no extra code:
+
+- **Button clicks**, named by the button's `data-fb-action`, `aria-label` or first 40 characters of text
+- **Outbound links** (to another site) and **downloads** (`.pdf`, `.zip`, `.csv` and similar, or links with `download`), with the link's address
+- **Form submissions**, named by the form's `data-fb-action`, `name` or `id`, with where it posts to. **What was typed into a form is never sent.**
+
+Ordinary links within your site aren't recorded as actions; the page view on the next page already counts them. To give any element a clear name, add `data-fb-action`:
+
+```html
+<button data-fb-action="add_to_cart">Add to cart</button>
+```
+
+Read them with `GET /api/metric/page_actions?siteId=my-blog`, or MCP `query_metric` with `page_actions`. Each action, including your `track()` events, is split into people, agents and unconfirmed browsers, so you can see which agents click your buttons and submit your forms. To record no actions, add `data-actions="off"` to the script tag.
+
 ### Sessions
 
 The script groups each visitor's pageviews into a **session**. A random ID is kept in `localStorage` on your own domain, shared across tabs. No cookies are used, and a session ends after 30 idle minutes. Single-page-app route changes (`history.pushState`, back/forward) count as pageviews, and a `page_exit` event records time on each page.
