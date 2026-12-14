@@ -8,6 +8,7 @@ import { creditDoneView } from './creditView.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import type { StripeConfig } from './stripeClient.ts';
+import type { SelfTagOptions } from './selfTracking.ts';
 import type { UserRecord } from './types.ts';
 
 export interface CreditRouteIo {
@@ -16,7 +17,7 @@ export interface CreditRouteIo {
   links: PublicPageLinks;
   // The signed-in account, if any: a top-up then adds to it instead of opening a new one
   user: UserRecord | null;
-  headTags: () => string;
+  headTags: (opts?: SelfTagOptions) => string;
   readBody: () => Promise<string>;
   // A referral code from the visitor's cookie, or ''
   cookieRef: string;
@@ -89,7 +90,8 @@ export async function creditRoute(io: CreditRouteIo, req: IncomingMessage, res: 
   if (req.method === 'GET' && pathname === '/credit/done') {
     const view = await creditDoneView(io.ctx, io.stripe, url.searchParams.get('session_id') ?? '');
     if (typeof view === 'string') send(res, view === 'unknown' ? 404 : 202, 'html', renderCreditProblem(view, io.links));
-    else send(res, 200, 'html', renderCreditDone(view, io.ctx.publicUrl, io.links));
+    else send(res, 200, 'html', renderCreditDone(view, io.ctx.publicUrl, io.links,
+      io.headTags({ path: '/credit/done', conversion: { name: 'purchase', props: { via: 'card', kind: 'credit' }, once: view.record.sessionId } })));
     return true;
   }
   return false;

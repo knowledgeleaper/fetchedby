@@ -9,13 +9,14 @@ import type { PublicPageLinks } from './publicPage.ts';
 import { reportMailer } from './reportMailer.ts';
 import { normaliseSiteId } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
+import type { SelfTagOptions } from './selfTracking.ts';
 import { type CheckoutSession, type StripeConfig, verifyWebhook } from './stripeClient.ts';
 
 export interface CardRouteIo {
   ctx: PaidContext;
   stripe: StripeConfig;
   links: PublicPageLinks;
-  headTags: () => string;
+  headTags: (opts?: SelfTagOptions) => string;
   readBody: () => Promise<string>;
   // Signs the buyer in once they've set a password
   sessionCookie: (userId: number) => string;
@@ -51,7 +52,8 @@ async function webhook(io: CardRouteIo, req: IncomingMessage, res: ServerRespons
 async function done(io: CardRouteIo, res: ServerResponse, sessionId: string, error?: string): Promise<void> {
   const view = await purchaseView(io.ctx, io.stripe, sessionId);
   if (typeof view === 'string') return html(res, view === 'unknown' ? 404 : 202, renderPurchaseProblem(view, io.links));
-  html(res, error ? 400 : 200, renderDonePage(view, sessionId, io.ctx.publicUrl, io.links, error));
+  const goal = { name: 'purchase' as const, props: { via: 'card', kind: view.record.kind === 'signup' ? 'new_site' : view.record.kind }, once: sessionId };
+  html(res, error ? 400 : 200, renderDonePage(view, sessionId, io.ctx.publicUrl, io.links, error, io.headTags({ path: '/buy/done', conversion: goal })));
 }
 
 // Answers the card-payment routes and returns true, or returns false for any other path

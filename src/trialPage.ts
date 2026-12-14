@@ -31,12 +31,12 @@ ${reports ? `<label class="check"><input type="checkbox" name="reports" value="1
 
 export interface TrialStartedView { siteId: string; token: string; paidUntil: string; signedIn: boolean; reportNote?: string; publicUrl: string; links: PublicPageLinks }
 
-export function renderTrialStarted({ siteId, token, paidUntil, signedIn, reportNote, publicUrl, links }: TrialStartedView): string {
+export function renderTrialStarted({ siteId, token, paidUntil, signedIn, reportNote, publicUrl, links, headTags = '' }: TrialStartedView & { headTags?: string }): string {
   const body = `
 <h1>Your trial has started</h1>
 <p class="lede">Site <code>${escapeHtml(siteId)}</code> is free until ${escapeHtml(paidUntil.slice(0, 10))}.${signedIn ? ' You are signed in to the <a href="/">dashboard</a>.' : ''}</p>
 ${reportNote ? `<p>${escapeHtml(reportNote)}</p>` : ''}
 ${siteSetup(siteId, token, publicUrl)}
 <p>To keep reading your data after the trial, <a href="/buy/renew?site=${encodeURIComponent(siteId)}">buy a plan for this site</a>. Paying early adds the time after the trial ends.</p>`;
-  return publicPage({ title: 'Trial started · FetchedBy', description: 'Your FetchedBy trial.', current: '/try', links, head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}`, body });
+  return publicPage({ title: 'Trial started · FetchedBy', description: 'Your FetchedBy trial.', current: '/try', links, head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}${headTags}`, body });
 }

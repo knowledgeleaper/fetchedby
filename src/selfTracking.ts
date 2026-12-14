@@ -3,6 +3,7 @@ import { getBearerToken, getSessionCookieToken } from './auth.ts';
 import type { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
 import { trackerVersion } from './trackerScript.ts';
+import { type Conversion, conversionScript } from './conversionTag.ts';
 import { campaignTag, sourceTag } from './trafficSources.ts';
 
 // FetchedBy measures its own public site. Only content requests are recorded: the beacons the tracker sends
@@ -65,7 +66,10 @@ export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, pa
   }
 }
 
-export function selfTrackerTags(traceId: string | undefined, publicUrl: string): string {
+export interface SelfTagOptions { path?: string; conversion?: Conversion }
+
+export function selfTrackerTags(traceId: string | undefined, publicUrl: string, opts: SelfTagOptions = {}): string {
   const trace = traceId ? `<meta name="agentpulse-trace" content="${traceId}">` : '';
-  return `${trace}<script defer src="/tracker.js?v=${trackerVersion}" data-site="${selfSiteId()}" data-endpoint="${publicUrl}/api/ingest"></script>`;
+  const path = opts.path ? ` data-path="${opts.path}"` : '';
+  return `${trace}<script defer src="/tracker.js?v=${trackerVersion}" data-site="${selfSiteId()}" data-endpoint="${publicUrl}/api/ingest"${path}></script>${opts.conversion ? conversionScript(opts.conversion) : ''}`;
 }

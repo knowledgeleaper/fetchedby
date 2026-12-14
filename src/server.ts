@@ -435,8 +435,8 @@ function renderDashboardHtml(user: UserRecord): string {
         const rows = m.data || [];
         const names = (list) => (list || []).map(v => esc(v.name) + ' (' + v.visits + ')').join(', ');
         document.getElementById('sources').innerHTML = rows.length
-          ? '<table><tr><th>Source</th><th>People</th><th>Agents</th><th>Unconfirmed</th><th>Landing pages</th><th>Campaigns</th></tr>' +
-            rows.map(r => '<tr><td>' + esc(r.source) + '</td><td>' + r.people + '</td><td>' + r.agents + '</td><td>' + r.unconfirmed + '</td><td>' + names(r.landingPages) + '</td><td>' + names(r.campaigns) + '</td></tr>').join('') + '</table>'
+          ? '<table><tr><th>Source</th><th>People</th><th>Agents</th><th>Unconfirmed</th><th>Conversions</th><th>Landing pages</th><th>Campaigns</th></tr>' +
+            rows.map(r => '<tr><td>' + esc(r.source) + '</td><td>' + r.people + '</td><td>' + r.agents + '</td><td>' + r.unconfirmed + '</td><td>' + (r.conversions || 0) + '</td><td>' + names(r.landingPages) + '</td><td>' + names(r.campaigns) + '</td></tr>').join('') + '</table>'
           : '<div class="empty">No visits yet.</div>';
       }).catch(() => {});
       fetch('/api/metric/page_actions?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
@@ -740,7 +740,7 @@ export async function handleAnalyticsRequest(
       ctx,
       stripe,
       links: publicLinks(ctx),
-      headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
+      headTags: (opts) => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl, opts),
       readBody: () => readBody(req),
       cookieRef: refFromCookie(req),
       sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
@@ -755,7 +755,7 @@ export async function handleAnalyticsRequest(
       stripe,
       links: publicLinks(ctx),
       user: auth?.user ?? null,
-      headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
+      headTags: (opts) => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl, opts),
       readBody: () => readBody(req),
       cookieRef: refFromCookie(req),
     }, req, res, pathname, url);
@@ -772,7 +772,7 @@ export async function handleAnalyticsRequest(
         links: publicLinks(ctx),
         address: clientIp(req),
         mailer,
-        headTags: () => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl),
+        headTags: (opts) => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl, opts),
         readBody: () => readBody(req),
       cookieRef: refFromCookie(req),
         sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),

@@ -1,5 +1,6 @@
 import type { AnalyticsStore } from './db.ts';
 import type { SemanticMetricDefinition } from './metrics.ts';
+import { CONVERSION_SQL } from './insightData.ts';
 import { siteHostsFor } from './siteHosts.ts';
 
 const KNOWN_HOSTS: Array<[RegExp, string]> = [
@@ -72,9 +73,9 @@ export function sourceLabel(tag: string | null, host: string | undefined, public
 }
 
 export interface Visits { name: string; visits: number }
-export interface SourceRow { source: string; people: number; agents: number; unconfirmed: number; landingPages?: Visits[]; campaigns?: Visits[] }
+export interface SourceRow { source: string; people: number; agents: number; unconfirmed: number; conversions?: number; landingPages?: Visits[]; campaigns?: Visits[] }
 
-interface ArrivalGroup { referrer: string | null; tag: string | null; campaign: string | null; landing: string; people: number; agents: number; unconfirmed: number }
+interface ArrivalGroup { referrer: string | null; tag: string | null; campaign: string | null; landing: string; people: number; agents: number; unconfirmed: number; conversions: number }
 
 function ownHosts(store: AnalyticsStore, siteId: string): Set<string> {
   const site = store.db.prepare('SELECT domain FROM sites WHERE site_id = ?').get(siteId) as { domain: string | null } | undefined;
@@ -99,7 +100,9 @@ export function arrivalsBySource(store: AnalyticsStore, siteId: string, cutoff: 
       `SELECT referrer, json_extract(props_json, '$.source_tag') AS tag, json_extract(props_json, '$.campaign') AS campaign,
               CASE WHEN instr(path, '?') > 0 THEN substr(path, 1, instr(path, '?') - 1) ELSE COALESCE(path, '/') END AS landing,
               SUM(actor_type = 'human') AS people, SUM(actor_type = 'unconfirmed_browser') AS unconfirmed,
-              SUM(actor_type NOT IN ('human', 'unconfirmed_browser')) AS agents
+              SUM(actor_type NOT IN ('human', 'unconfirmed_browser')) AS agents,
+              SUM(session_id IS NOT NULL AND EXISTS (SELECT 1 FROM events c WHERE c.site_id = events.site_id AND c.session_id = events.session_id
+                AND c.event_name IN (${CONVERSION_SQL}))) AS conversions
        FROM events WHERE site_id = ? AND timestamp >= ? AND event_name = 'pageview'
        GROUP BY referrer, tag, campaign, landing`
     )
@@ -111,7 +114,8 @@ export function arrivalsBySource(store: AnalyticsStore, siteId: string, cutoff: 
     // Moving between pages of the same site isn't an arrival
     if (!r.tag && host && own.has(host)) continue;
     const source = sourceLabel(r.tag, host, publicView);
-    const row = totals.get(source) ?? { source, people: 0, agents: 0, unconfirmed: 0, landingPages: [], campaigns: [] };
+    const row = totals.get(source) ?? { source, people: 0, agents: 0, unconfirmed: 0, conversions: 0, landingPages: [], campaigns: [] };
+    row.conversions += Number(r.conversions);
     row.people += r.people;
     row.agents += r.agents;
     row.unconfirmed += Number(r.unconfirmed);
@@ -120,14 +124,14 @@ export function arrivalsBySource(store: AnalyticsStore, siteId: string, cutoff: 
     totals.set(source, row);
   }
   return [...totals.values()]
-    .map(({ landingPages, campaigns, ...row }) => (publicView ? row : { ...row, landingPages: top(landingPages), campaigns: top(campaigns) }))
+    .map(({ landingPages, campaigns, conversions, ...row }) => (publicView ? row : { ...row, conversions, landingPages: top(landingPages), campaigns: top(campaigns) }))
     .sort((a, b) => b.people + b.agents + b.unconfirmed - (a.people + a.agents + a.unconfirmed));
 }
 
 export const trafficSources: SemanticMetricDefinition = {
   name: 'traffic_sources',
   description:
-    'Where page views arrived from, by people and by agents: referring site (e.g. news.ycombinator.com) or a utm_source / ref tag in the URL, with each source\'s top landing pages and utm_campaign values (counted for people and unconfirmed browsers). Navigation within the site, with or without www, is excluded; no referrer counts as direct.',
+    'Where page views arrived from, by people and by agents: referring site (e.g. news.ycombinator.com) or a utm_source / ref tag in the URL, with sessions that reached a goal (signup, purchase…), and each source\'s top landing pages and utm_campaign values (counted for people and unconfirmed browsers). Navigation within the site, with or without www, is excluded; no referrer counts as direct.',
   compute: (store, siteId, windowHours) =>
     arrivalsBySource(store, siteId, new Date(Date.now() - windowHours * 3_600_000).toISOString(), false),
 };

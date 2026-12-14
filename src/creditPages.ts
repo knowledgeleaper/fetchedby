@@ -25,7 +25,7 @@ ${topUpFor ? `<p>Adding credit to <code>${escapeHtml(topUpFor)}</code>.</p>` : '
   return publicPage({ title: 'Prepaid credit · FetchedBy', description: 'Prepaid FetchedBy credit an agent can spend through the API.', current: '/credit', links, head: head(headTags), body });
 }
 
-export function renderCreditDone(view: CreditDoneView, publicUrl: string, links: PublicPageLinks): string {
+export function renderCreditDone(view: CreditDoneView, publicUrl: string, links: PublicPageLinks, headTags = ''): string {
   const u = escapeHtml(publicUrl);
   const token = view.token ? `
 <p><strong>Your API token.</strong> It's shown only once, so copy it now and give it to your agent:</p>
@@ -40,7 +40,7 @@ Docs: ${u}/llms.txt</code></pre>` : view.record.outcome === 'opened' ? '<p>The t
 <h1>Credit added</h1>
 <p class="lede">The balance is now <strong>$${view.balanceUsd.toFixed(2)}</strong>.</p>
 ${token}`;
-  return publicPage({ title: 'Credit added · FetchedBy', description: 'FetchedBy credit added.', current: '/credit', links, head: head(NOINDEX), body });
+  return publicPage({ title: 'Credit added · FetchedBy', description: 'FetchedBy credit added.', current: '/credit', links, head: head(NOINDEX) + headTags, body });
 }
 
 export function renderCreditProblem(kind: 'unpaid' | 'unknown', links: PublicPageLinks): string {

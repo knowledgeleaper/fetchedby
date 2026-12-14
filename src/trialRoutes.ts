@@ -11,6 +11,7 @@ import { attributeSignup } from './referralEarnings.ts';
 import { normaliseSiteId } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
+import type { SelfTagOptions } from './selfTracking.ts';
 import { renderTrialPage, renderTrialStarted } from './trialPage.ts';
 
 export interface TrialRouteIo {
@@ -21,7 +22,7 @@ export interface TrialRouteIo {
   address: string;
   // Present when mail is configured, so the form can offer the weekly report
   mailer: Mailer | null;
-  headTags: () => string;
+  headTags: (opts?: SelfTagOptions) => string;
   readBody: () => Promise<string>;
   sessionCookie: (userId: number) => string;
   // A referral code from the visitor's cookie, or ''
@@ -68,7 +69,8 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   if (io.mailer && request.email && request.reports) noteRecoveryEmail(io.ctx.store, outcome.userId, request.email);
   else if (io.mailer && request.email) await requestRecoveryEmail({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.userId, request.email);
   const headers: Record<string, string> = signedIn ? { 'set-cookie': io.sessionCookie(outcome.userId) } : {};
-  send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links }), headers);
+  send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links,
+    headTags: io.headTags({ path: '/try/started', conversion: { name: 'signup', props: { via: 'trial' }, once: outcome.siteId } }) }), headers);
 }
 
 async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {

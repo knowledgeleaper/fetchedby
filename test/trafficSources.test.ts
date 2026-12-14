@@ -41,7 +41,7 @@ test('a visit from Hacker News is counted once, keeps its session, and shows on 
     assert.equal(rows[1].referrer, null);
 
     const sources = querySemanticMetric(store, 'traffic_sources', 'useagentpulse', 24).data as Array<{ source: string; people: number; agents: number }>;
-    assert.deepEqual(sources.find((s) => s.source === 'Hacker News'), { source: 'Hacker News', people: 1, agents: 0, unconfirmed: 0, landingPages: [{ name: '/', visits: 1 }], campaigns: [] });
+    assert.deepEqual(sources.find((s) => s.source === 'Hacker News'), { source: 'Hacker News', people: 1, agents: 0, unconfirmed: 0, conversions: 0, landingPages: [{ name: '/', visits: 1 }], campaigns: [] });
     assert.ok(sources.find((s) => s.source === 'spam.example'));
 
     clearDemoCache();

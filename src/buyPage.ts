@@ -107,13 +107,13 @@ function outcomeBody(view: PurchaseView, sessionId: string, publicUrl: string, e
   return `<h1>Your site is ready</h1><p><code>${site}</code> is paid until ${until}.</p>${tokenBlock(view, publicUrl)}${accountForm(view, sessionId, error)}`;
 }
 
-export function renderDonePage(view: PurchaseView, sessionId: string, publicUrl: string, links: PublicPageLinks, error?: string): string {
+export function renderDonePage(view: PurchaseView, sessionId: string, publicUrl: string, links: PublicPageLinks, error?: string, headTags = ''): string {
   return publicPage({
     title: 'Payment · FetchedBy',
     description: 'Your FetchedBy purchase.',
     current: '/buy',
     links,
-    head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}`,
+    head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}${headTags}`,
     body: outcomeBody(view, sessionId, publicUrl, error),
   });
 }

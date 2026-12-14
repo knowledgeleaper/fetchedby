@@ -17,7 +17,8 @@
   var teleportClicks = 0;
   var scrollCount = 0;
   var startTime = Date.now();
-  var currentPath = location.pathname + location.search;
+  // A page can name itself, e.g. to keep a payment reference in its address out of analytics
+  var currentPath = script.getAttribute('data-path') || location.pathname + location.search;
   var sentInitial = false;
   var onFirstPage = true;
   var exitSent = false;
