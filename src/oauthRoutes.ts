@@ -85,6 +85,14 @@ function consent(io: OAuthRouteIo, res: ServerResponse, request: AuthorizeReques
   }));
 }
 
+// Browsers send Origin: null under some referrer policies, so their own Sec-Fetch-Site verdict counts too
+function fromOwnPage(req: IncomingMessage, publicUrl: string): boolean {
+  const site = req.headers['sec-fetch-site'];
+  if (site) return site === 'same-origin' || site === 'none';
+  const origin = req.headers.origin;
+  return !origin || origin === new URL(publicUrl).origin;
+}
+
 async function authorize(io: OAuthRouteIo, req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
   const form = req.method === 'POST' ? await readParams(io, req) : url.searchParams;
   const check = checkAuthorize(io.store, form);
@@ -93,8 +101,7 @@ async function authorize(io: OAuthRouteIo, req: IncomingMessage, res: ServerResp
   const request = check.ok;
   if (req.method !== 'POST') return consent(io, res, request);
   // Belt and braces with the SameSite session cookie: only this site's own page can approve
-  const origin = req.headers.origin;
-  if (origin && origin !== new URL(io.publicUrl).origin) return html(res, 403, '<!doctype html><title>FetchedBy</title><p>Approve the connection from the FetchedBy page itself.</p>');
+  if (!fromOwnPage(req, io.publicUrl)) return html(res, 403, '<!doctype html><title>FetchedBy</title><p>Approve the connection from the FetchedBy page itself.</p>');
   if (form.get('decision') !== 'allow') return redirect(res, backToClient(request.redirectUri, { error: 'access_denied', state: request.state }));
 
   if (failedSignIns.blocked(io.clientIp)) return consent(io, res, request, 429, 'Too many tries. Wait 15 minutes and try again.');

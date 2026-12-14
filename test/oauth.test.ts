@@ -90,6 +90,9 @@ test('unregistered redirects, missing PKCE, cancelling and cross-site approval a
     assert.equal(new URL(cancel.headers.location).searchParams.get('error'), 'access_denied');
     const forged = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow`, { ...FORM, origin: 'https://evil.example' });
     assert.equal(forged.status, 403);
+    assert.equal((await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow`, { ...FORM, origin: 'null', 'sec-fetch-site': 'cross-site' })).status, 403);
+    const ownPage = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=deny`, { ...FORM, origin: 'null', 'sec-fetch-site': 'same-origin' });
+    assert.equal(new URL(ownPage.headers.location).searchParams.get('error'), 'access_denied', 'Chrome\'s Origin: null from our own page is accepted');
   } finally {
     store.close();
   }
