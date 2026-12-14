@@ -1,5 +1,7 @@
 # FetchedBy (v0.1.0)
 
+[![mcptry](https://mcptry.com/badge/com.fetchedby/analytics)](https://mcptry.com/servers/com.fetchedby/analytics)
+
 **MIT-licensed, agent-native web and product analytics.** ([fetchedby.com](https://fetchedby.com))
 
 FetchedBy unifies telemetry from **human browsers**, **headless computer-use browser agents**, **AI search/RAG fetchers**, **training crawlers**, and **MCP servers** into a single SQLite-backed event stream—without external dependencies or `npm install`.
@@ -11,7 +13,17 @@ Traditional trackers like Matomo treat browser JavaScript as the primary truth a
 - **Edge + JS Trace Deduplication:** Correlates Edge HTML fetches with Browser JS pageviews via `traceId` so human visits are enriched instead of double-counted, while non-JS AI fetches (`ChatGPT-User`, `PerplexityBot`, `/llms.txt`) are captured automatically.
 - **Multi-Actor Classification:** Separates `human`, `browser_agent` (Playwright/Operator/webdriver + low pointer entropy), `ai_user_proxy`, `ai_search_indexer`, `ai_trainer`, `mcp_client`, and `spoofed_or_scraper` (UA vs IP prefix mismatch).
 - **AI Readiness Diagnostics:** Flags HTTP `403/429` errors and unhydrated SPA shells (`emptyShell`) served to AI fetchers.
-- **Deterministic Semantic Layer + Native MCP Server:** Query versioned metrics (`actor_breakdown`, `ai_fetch_error_rate`, `mcp_tool_success_rate`, `human_conversion_rate`) over HTTP or stdio MCP without LLM SQL hallucinations.
+- **Deterministic Semantic Layer + Native MCP Server:** Query versioned metrics (`actor_breakdown`, `traffic_sources`, `page_actions`, `session_summary`, `ai_fetch_error_rate`, `mcp_tool_success_rate`, `human_conversion_rate`) over HTTP or stdio MCP without LLM SQL hallucinations.
+
+## Use it from Claude or ChatGPT
+
+The hosted MCP server is `https://fetchedby.com/mcp` (listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `com.fetchedby/analytics`). All of its tools are read-only.
+
+- **Claude.ai / Claude Desktop:** Settings → Connectors → Add custom connector → `https://fetchedby.com/mcp`, then approve on the FetchedBy page that opens.
+- **ChatGPT:** add `https://fetchedby.com/mcp` as a connector in developer mode and approve it the same way.
+- **Claude Code:** `claude mcp add --transport http fetchedby https://fetchedby.com/mcp --header "Authorization: Bearer <your API token>"`
+
+Then ask things like "Which AI agents visited my site this week?" or "Where did yesterday's visitors come from, people vs agents?" No account yet? [Start a free trial](https://fetchedby.com/try).
 
 ## Quickstart (Node >= 24)
 
