@@ -3,6 +3,7 @@ import { agentCheckoutTrouble } from './insightRules/agentCheckoutTrouble.ts';
 import { aiAssistantReferrals } from './insightRules/aiAssistantReferrals.ts';
 import { aiCantRead } from './insightRules/aiCantRead.ts';
 import { automatedTraffic } from './insightRules/automatedTraffic.ts';
+import { browserOnlyCounting } from './insightRules/browserOnlyCounting.ts';
 import { deadEndLandings } from './insightRules/deadEndLandings.ts';
 import { intentWithoutConversion } from './insightRules/intentWithoutConversion.ts';
 import { noConversionTracking } from './insightRules/noConversionTracking.ts';
@@ -27,7 +28,7 @@ export interface InsightRule { id: string; evaluate: (ctx: InsightContext) => In
 
 // Add a rule by adding a file and one line here
 export const INSIGHT_RULES: InsightRule[] = [
-  agentCheckoutTrouble, aiCantRead, intentWithoutConversion, deadEndLandings, aiAssistantReferrals, noConversionTracking, automatedTraffic,
+  agentCheckoutTrouble, aiCantRead, intentWithoutConversion, deadEndLandings, aiAssistantReferrals, noConversionTracking, browserOnlyCounting, automatedTraffic,
 ];
 
 const RANK: Record<InsightLevel, number> = { act: 0, watch: 1, good: 2 };

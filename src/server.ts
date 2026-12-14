@@ -428,7 +428,7 @@ function renderDashboardHtml(user: UserRecord): string {
         const items = m.data || [];
         const label = { act: 'Do this', watch: 'Worth a look', good: 'Working' };
         document.getElementById('insights').innerHTML = items.length
-          ? items.map(i => '<div style="margin-bottom:14px"><div><span class="pill">' + esc(label[i.level] || i.level) + '</span> <b>' + esc(i.title) + '</b></div><div class="sub" style="margin:4px 0">' + esc(i.finding) + '</div><ul style="margin:4px 0 2px 18px;padding:0">' + i.advice.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul><div class="sub">Based on ' + esc(i.basis) + '.</div></div>').join('')
+          ? items.map(i => '<div style="margin-bottom:14px"><div><span class="pill">' + esc(label[i.level] || i.level) + '</span> <b>' + esc(i.title) + '</b></div><div class="sub" style="margin:4px 0">' + esc(i.finding) + '</div><ul style="margin:4px 0 2px 18px;padding:0">' + i.advice.map(a => '<li>' + esc(a).replace(new RegExp('/docs/[a-z-]+', 'g'), m => '<a href="' + m + '">' + m + '</a>') + '</li>').join('') + '</ul><div class="sub">Based on ' + esc(i.basis) + '.</div></div>').join('')
           : '<div class="empty">Nothing to flag yet. Advice appears once there is enough traffic to say something useful.</div>';
       }).catch(() => {});
       fetch('/api/metric/traffic_sources?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {

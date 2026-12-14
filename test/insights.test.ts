@@ -65,3 +65,17 @@ test('AI fetch failures, AI referrals and bot-heavy traffic each produce advice;
     store.close();
   }
 });
+
+test('a site counted only by the page script is told AI fetchers are missing, until server logs arrive', () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    for (let i = 0; i < 19; i++) store.ingest({ ...person, sessionId: `b${i}`, eventName: 'pageview', path: '/' });
+    assert.equal(ids(store).includes('browser_only_counting'), false);
+    store.ingest({ ...person, sessionId: 'b19', eventName: 'pageview', path: '/' });
+    assert.ok(ids(store).includes('browser_only_counting'));
+    store.ingest({ siteId: person.siteId, surface: 'http_edge', eventName: 'pageview', path: '/', userAgent: 'ChatGPT-User/1.0', statusCode: 200 });
+    assert.equal(ids(store).includes('browser_only_counting'), false);
+  } finally {
+    store.close();
+  }
+});
