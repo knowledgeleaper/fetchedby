@@ -248,7 +248,7 @@ test('HTTP handler enforces auth, ingests events, and serves overview, semantic 
     // Unauthenticated dashboard redirects to /login and API returns 401
     const landing = await dispatchMockRequest(store, 'GET', '/');
     assert.equal(landing.status, 200);
-    assert.ok(landing.body.includes('tell people from AI agents'));
+    assert.ok(landing.body.includes('AI agents are visiting your site. See what they do there.'));
 
     const unauthMetric = await dispatchMockRequest(store, 'GET', '/api/metric/ai_fetch_error_rate');
     assert.equal(unauthMetric.status, 401);

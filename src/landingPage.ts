@@ -20,6 +20,7 @@ const LANDING_STYLES = `
 .cta a.button:hover { opacity: .9; }
 ul.plain { padding-left: 1.1rem; margin: 0 0 1rem; }
 ul.plain li { margin: .3rem 0; }
+ul.benefits { margin: 0 0 1.75rem; }
 `;
 
 export function renderLandingPage(opts: {
@@ -35,12 +36,18 @@ export function renderLandingPage(opts: {
   const repoUrl = opts.links.repoUrl ? escapeHtml(opts.links.repoUrl) : undefined;
 
   const body = `
-<h1>Web analytics that can tell people from AI agents</h1>
-<p class="lede">A growing share of the requests to any public site now comes from ChatGPT fetching pages for its users, AI search indexers, training crawlers, headless browsers and MCP clients. Most analytics tools miss them, because they never run JavaScript, or file them away as bot noise. FetchedBy counts them alongside your human visitors and says which is which.</p>
+<h1>AI agents are visiting your site. See what they do there.</h1>
+<p class="lede">Which assistants read your pages, which agents try to buy, where they fail, and which ones send you customers. Shown next to your real human numbers, with advice on what to fix each week.</p>
 ${liveLine(opts.week)}
+<ul class="plain benefits">
+  <li><strong>Your real audience.</strong> People counted separately from bots and agents, so your numbers stop overstating your reach.</li>
+  <li><strong>Agents in action.</strong> What they click and submit, and where your checkout or forms fail them.</li>
+  <li><strong>What to do next.</strong> Weekly advice from your own data, and answers in Claude or ChatGPT through the MCP connector.</li>
+</ul>
 ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${weekly.usd} a week, $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
 ` : ''}
-<h2>What it tells apart</h2>
+<h2>Who it tells apart</h2>
+<p>Most analytics tools never see AI fetchers, because they don't run JavaScript, or file them away as bot noise. FetchedBy counts each kind separately:</p>
 <dl class="kinds">
   <dt>People</dt><dd>A real browser that ran the page script, with nothing automated about it.</dd>
   <dt>Unconfirmed browsers</dt><dd>Requests that look like a browser but never run the page script. Mostly bots, so they aren't counted as people.</dd>
@@ -100,8 +107,8 @@ ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, let an a
 `;
 
   return publicPage({
-    title: 'FetchedBy: web analytics that can tell people from AI agents',
-    description: `${repoUrl ? 'Open-source web' : 'Web'} analytics that separates human visitors from AI assistants, AI crawlers, browser agents and MCP clients. ${repoUrl ? 'Self-host free, or hosted' : 'Hosted'} from $${weekly.usd} a week.`,
+    title: 'FetchedBy: see what AI agents do on your site',
+    description: `${repoUrl ? 'Open-source analytics' : 'Analytics'} that shows which AI agents visit your site, what they do, where they fail and which send you customers, next to your real human numbers. ${repoUrl ? 'Self-host free, or hosted' : 'Hosted'} from $${weekly.usd} a week.`,
     current: '/',
     links: opts.links,
     // SaaS City directory ownership check
