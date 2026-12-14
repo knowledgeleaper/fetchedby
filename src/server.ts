@@ -44,6 +44,7 @@ import { siteHostsFor } from './siteHosts.ts';
 import { oauthGrantsFor } from './oauthGrants.ts';
 import { oauthRoute } from './oauthRoutes.ts';
 import { renderPrivacyPage } from './privacyPage.ts';
+import { renderStoryPage, STORY_PATH } from './storyPage.ts';
 import { renderTermsPage } from './termsPage.ts';
 import { openapi } from './openapi.ts';
 import { paidSiteSignup } from './paidSiteSignup.ts';
@@ -813,6 +814,14 @@ export async function handleAnalyticsRequest(
   if (req.method === 'GET' && pathname === '/.well-known/mcp-registry-auth' && process.env.AGENTPULSE_MCP_REGISTRY_AUTH) {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     res.end(process.env.AGENTPULSE_MCP_REGISTRY_AUTH);
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === STORY_PATH) {
+    const ctx = paidContext(store);
+    const tags = selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(renderStoryPage(publicLinks(ctx), tags));
     return;
   }
 
