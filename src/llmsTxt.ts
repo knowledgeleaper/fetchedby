@@ -1,10 +1,12 @@
+import { MCP_TOOL_SUMMARIES } from './mcp.ts';
 import { SEMANTIC_METRICS } from './metrics.ts';
 import type { DiscoveryContext } from './openapi.ts';
 
 export function llmsTxt(ctx: DiscoveryContext): string {
   const u = ctx.publicUrl;
   const { weekly, monthly, annual } = ctx.plans;
-  const metrics = Object.values(SEMANTIC_METRICS).map((m) => `- \`${m.name}\`: ${m.description}`).join('\n');
+  const metrics = Object.values(SEMANTIC_METRICS).map((m) => `  - \`${m.name}\`: ${m.description}`).join('\n');
+  const tools = MCP_TOOL_SUMMARIES.map((t) => `- \`${t.name}\`: ${t.description}`).join('\n');
   return `# FetchedBy
 
 > Agent-native web analytics. One event stream that tells humans apart from headless browser agents, AI search and RAG fetchers (ChatGPT-User, PerplexityBot), training crawlers, and MCP clients.${ctx.repoUrl ? ` MIT-licensed, source at ${ctx.repoUrl}.` : ''} Agents can buy a site themselves with x402.
@@ -13,7 +15,7 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 
 - **$${weekly.usd} USDC per 7 days** (\`weekly\`, a cheap way to try it), **$${monthly.usd} USDC per 30 days** (\`monthly\`, the default) or **$${annual.usd} USDC per 365 days** (\`annual\`), per site.
 - **Up to 100,000 events a month per hosted site.** Past that, ingest answers HTTP 429 with Retry-After until the 1st; ask for a higher limit. A fair-use rate limit per site (also 429) stops runaway loops.
-- **Free 14-day trial.** \`POST /api/trial\` with \`{"siteId":"my-site"}\` (or \`{}\` for a generated name) returns a site and token with no payment, or people can use [/try](/try). One trial per network per day.${ctx.contactEmail ? `
+- **Free 14-day trial.** \`POST /api/trial\` with \`{"siteId":"my-site"}\` (or \`{}\` for a generated name) returns a site and token with no payment, or people can use [/try](/try). One trial per network per day; a refusal answers 429 with Retry-After and ways to get a site now.${ctx.contactEmail ? `
 - **Contact:** ${ctx.contactEmail} (higher event limits, problems, a lost token).` : ''}
 - Paid with [x402](https://x402.org) version 2: USDC on Base (eip155:8453), settled through Coinbase's CDP facilitator. No account, card or email.
 - When a plan lapses, events **keep being collected**. Reading them answers 402 until the site is renewed.
@@ -41,18 +43,25 @@ There is no login: your token is the account, so keep it safe. Give it a recover
 - Browsers: put the returned tag in \`<head>\`: \`<script src="${u}/tracker.js" data-site="my-site" data-endpoint="${u}/api/ingest" defer></script>\`
 - Servers, edge middleware, MCP servers: \`POST ${u}/api/ingest\` with one event or an array, e.g. \`{"siteId":"my-site","surface":"mcp_tool","eventName":"mcp_call","mcpClientName":"Claude","mcpToolName":"search","mcpSuccess":true,"durationMs":42}\`. Surfaces: \`web_js\`, \`http_edge\`, \`mcp_tool\`, \`api\`.
 
-## Read
+## Read over HTTP
 
-All with \`Authorization: Bearer <token>\` and \`?siteId=my-site\` (optional \`windowHours\`, default 24):
+All with \`Authorization: Bearer <token>\`. Add \`?siteId=my-site\` (it can be left out when the token has one site) and optionally \`windowHours\` (default 24).
 
 - \`GET ${u}/api/overview\`: traffic by actor type, top pages, AI fetch errors, MCP tools.
-- \`GET ${u}/api/metric/{name}\`: one deterministic metric (no LLM-written SQL):
+- \`GET ${u}/api/metric/{name}\`: one deterministic metric (no LLM-written SQL). For example \`GET ${u}/api/metric/recommendations?siteId=my-site&windowHours=168\`. The names:
 ${metrics}
 - \`GET ${u}/api/events?limit=50\`: the latest classified events.
 - \`GET ${u}/api/sessions?limit=20\`: recent browser sessions (30 idle minutes end one), each with its pages in order and time on page.
-- \`POST ${u}/api/tokens/rotate\`: swap the token you call with for a new one (returned once); the old one stops working at once. \`GET ${u}/api/tokens\` lists your tokens with when each was last used. Over MCP: the \`rotate_token\` tool.
+- \`POST ${u}/api/tokens/rotate\`: swap the token you call with for a new one (returned once); the old one stops working at once. \`GET ${u}/api/tokens\` lists your tokens with when each was last used.
 
-Or connect over MCP (Streamable HTTP) at \`${u}/mcp\` with the same \`Authorization: Bearer <token>\` header. Where visits came from (referring site or utm_source / ref tag, with landing pages and utm_campaign, split into people and agents) is \`GET ${u}/api/metric/traffic_sources?siteId=<id>\`. Tailored advice for the site (agents failing at checkout, pages AI can't read, AI assistants sending visitors, landing pages people leave, missing conversion tracking) is MCP \`get_recommendations\` or \`GET ${u}/api/metric/recommendations?siteId=<id>&windowHours=168\`. Page actions (clicks, outbound links, downloads, form submits and \`track()\` events, split into people and agents) are the \`page_actions\` metric: \`GET ${u}/api/metric/page_actions?siteId=<id>\`. Tools: \`list_sites\`, \`list_metrics\`, \`query_metric\`, \`get_overview\`, \`inspect_ai_readiness\`, \`list_sessions\`, \`list_recent_events\`, \`rotate_token\`. A token sees only its own sites; with one site, \`siteId\` can be left out. Claude.ai, Claude Desktop and ChatGPT can connect to \`${u}/mcp\` with OAuth instead: add it as a custom connector and approve it on the FetchedBy page that opens. Claude Code: \`claude mcp add --transport http fetchedby ${u}/mcp --header "Authorization: Bearer <token>"\`.
+## Read over MCP
+
+Streamable HTTP at \`${u}/mcp\` with the same \`Authorization: Bearer <token>\` header. Every metric above is \`query_metric\` with \`{"metric":"<name>"}\`; \`siteId\` and \`windowHours\` work as over HTTP. Tools:
+${tools}
+
+## Connect Claude or ChatGPT
+
+Claude.ai, Claude Desktop and ChatGPT connect to \`${u}/mcp\` with OAuth: add it as a custom connector and approve it on the FetchedBy page that opens. \`rotate_token\` isn't offered over OAuth. Claude Code: \`claude mcp add --transport http fetchedby ${u}/mcp --header "Authorization: Bearer <token>"\`.
 
 ## Weekly email report
 

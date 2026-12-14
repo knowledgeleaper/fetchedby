@@ -115,6 +115,8 @@ const MCP_TOOLS = [
   },
 ];
 
+export const MCP_TOOL_SUMMARIES = MCP_TOOLS.map((t) => ({ name: t.name, description: t.description }));
+
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 export function handleMcpRequest(

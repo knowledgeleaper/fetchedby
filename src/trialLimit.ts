@@ -20,6 +20,14 @@ export class TrialLimit {
     return null;
   }
 
+  // Seconds until the refusal above lifts
+  retryAfterSeconds(address: string, now = Date.now()): number {
+    const mine = address ? this.byAddress.get(address) : undefined;
+    const oldest = this.recent.length >= this.perDay ? this.recent[0] : undefined;
+    const ends = [mine, oldest].filter((t): t is number => t !== undefined).map((t) => t + DAY_MS);
+    return ends.length ? Math.max(1, Math.ceil((Math.max(...ends) - now) / 1000)) : 0;
+  }
+
   record(address: string, now = Date.now()): void {
     if (address) this.byAddress.set(address, now);
     this.recent.push(now);

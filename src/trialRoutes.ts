@@ -13,6 +13,7 @@ import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
 import type { SelfTagOptions } from './selfTracking.ts';
 import { renderTrialPage, renderTrialStarted } from './trialPage.ts';
+import { trialRefusal } from './trialRefusal.ts';
 
 export interface TrialRouteIo {
   ctx: PaidContext;
@@ -85,6 +86,11 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   // An agent that doesn't care what its site is called gets a generated name
   if (!request.siteId) request.siteId = freeSiteId(io);
   const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
+  if ('error' in outcome && outcome.retryAfter) {
+    const refusal = trialRefusal(io.ctx, outcome.error, outcome.retryAfter);
+    send(res, refusal.status, 'application/json', JSON.stringify(refusal.body), refusal.headers);
+    return;
+  }
   if ('error' in outcome) {
     send(res, outcome.status, 'application/json', JSON.stringify({ error: outcome.error }));
     return;

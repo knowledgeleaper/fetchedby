@@ -8,7 +8,7 @@ import type { TrialLimit } from './trialLimit.ts';
 export const TRIAL_DAYS = 14;
 
 export interface TrialRequest { siteId: string; name: string; domain: string; email: string; password: string; reports: boolean; ref: string }
-export type TrialOutcome = { siteId: string; token: string; paidUntil: string; userId: number } | { status: number; error: string };
+export type TrialOutcome = { siteId: string; token: string; paidUntil: string; userId: number } | { status: number; error: string; retryAfter?: number };
 
 const takenMessage = (store: AnalyticsStore, siteId: string) =>
   `"${siteId}" is taken. How about "${suggestSiteId((id) => Boolean(store.getSite(id)))}"?`;
@@ -30,7 +30,7 @@ export function startTrial(store: AnalyticsStore, limit: TrialLimit, r: TrialReq
   const problem = invalid(store, r);
   if (problem) return { status: 400, error: problem };
   const refused = limit.refusal(address);
-  if (refused) return { status: 429, error: refused };
+  if (refused) return { status: 429, error: refused, retryAfter: limit.retryAfterSeconds(address) };
   const paidUntil = extendedUntil(null, TRIAL_DAYS);
   let granted;
   try {
