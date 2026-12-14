@@ -1,6 +1,7 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export const LEGAL_UPDATED = '14 December 2026';
+export const OPERATOR = 'DecaData, a Delaware corporation';
 
 const contactLine = (links: PublicPageLinks) =>
   links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a>` : 'the contact address on this site';
@@ -9,7 +10,7 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
   const contact = contactLine(links);
   const body = `<h1>Privacy policy</h1>
 <p class="muted small">Last updated ${LEGAL_UPDATED}</p>
-<p class="lede">FetchedBy is analytics that tells people apart from AI agents. This page says what we collect, why, and who else handles it. We don't sell data, show ads, or track anyone across sites.</p>
+<p class="lede">FetchedBy is analytics that tells people apart from AI agents, run by ${OPERATOR} ("we"). This page says what we collect, why, and who else handles it. We don't sell data, show ads, or track anyone across sites.</p>
 
 <h2>Visitors to sites that use FetchedBy</h2>
 <p>When a site uses FetchedBy, the site's owner decides to collect this data and is responsible for it; we process it on their behalf. For each page view, request or action we record:</p>

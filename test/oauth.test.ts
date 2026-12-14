@@ -124,6 +124,7 @@ test('directory readiness: read-only tool annotations, no rotate_token over OAut
       assert.match(page.text, /Last updated/);
     }
     assert.match((await call(store, 'GET', '/privacy')).text, /never sent/);
+    assert.match((await call(store, 'GET', '/terms')).text, /DecaData, a Delaware corporation[\s\S]*State of Delaware/);
   } finally {
     store.close();
   }

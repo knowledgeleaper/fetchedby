@@ -1,11 +1,11 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
-import { LEGAL_UPDATED } from './privacyPage.ts';
+import { LEGAL_UPDATED, OPERATOR } from './privacyPage.ts';
 
 export function renderTermsPage(links: PublicPageLinks, headTags = ''): string {
   const contact = links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a>` : 'the contact address on this site';
   const body = `<h1>Terms of service</h1>
 <p class="muted small">Last updated ${LEGAL_UPDATED}</p>
-<p class="lede">These terms cover using FetchedBy's hosted service at fetchedby.com, including its website, API and MCP server. By creating a site or using the API you agree to them.</p>
+<p class="lede">FetchedBy is run by ${OPERATOR} ("we"). These terms cover using FetchedBy's hosted service at fetchedby.com, including its website, API and MCP server. By creating a site or using the API you agree to them.</p>
 
 <h2>The service</h2>
 <p>FetchedBy records traffic to your sites and reports which visitors were people and which were AI agents, crawlers or other automation. Classification is a best estimate from the signals available and will sometimes be wrong; don't rely on it as the only basis for decisions with serious consequences.</p>
@@ -41,6 +41,9 @@ export function renderTermsPage(links: PublicPageLinks, headTags = ''): string {
 
 <h2>Changes and ending</h2>
 <p>We may change these terms; we'll update the date above, and email account holders about significant changes. You can stop using FetchedBy at any time and ask us to delete your data. We may end the service with reasonable notice, and refund unused prepaid time if we do.</p>
+
+<h2>Governing law</h2>
+<p>These terms are governed by the laws of the State of Delaware, without regard to its conflict-of-laws rules. Any dispute will be resolved in the state or federal courts located in Delaware, and both sides agree to those courts' jurisdiction. Nothing here removes rights you have under the consumer laws of where you live.</p>
 
 <h2>Contact</h2>
 <p>Questions about these terms: ${contact}. See also the <a href="/privacy">privacy policy</a>.</p>`;

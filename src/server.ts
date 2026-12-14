@@ -770,6 +770,13 @@ export async function handleAnalyticsRequest(
     }
   }
 
+  // OpenAI's app submission checks this token to confirm we control the MCP server's domain
+  if (req.method === 'GET' && pathname === '/.well-known/openai-apps-challenge' && process.env.AGENTPULSE_OPENAI_APPS_CHALLENGE) {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(process.env.AGENTPULSE_OPENAI_APPS_CHALLENGE);
+    return;
+  }
+
   // Proves to the MCP Registry that whoever publishes com.fetchedby/* controls this domain
   if (req.method === 'GET' && pathname === '/.well-known/mcp-registry-auth' && process.env.AGENTPULSE_MCP_REGISTRY_AUTH) {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
