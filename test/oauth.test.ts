@@ -94,3 +94,34 @@ test('unregistered redirects, missing PKCE, cancelling and cross-site approval a
     store.close();
   }
 });
+
+test('directory readiness: read-only tool annotations, no rotate_token over OAuth, and privacy and terms pages', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const user = store.createAccountUser('test');
+    const { token } = apiTokensFor(store.db).rotate(user.id);
+    const list = async (auth: string) => (await call(store, 'POST', '/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { authorization: `Bearer ${auth}` })).json.result.tools as Array<{ name: string; annotations: { readOnlyHint: boolean } }>;
+    const withToken = await list(token);
+    assert.ok(withToken.every((t) => t.annotations && (t.annotations.readOnlyHint || t.name === 'rotate_token')));
+    assert.ok(withToken.some((t) => t.name === 'rotate_token'));
+
+    const clientId = await registeredClient(store);
+    const { verifier, challenge } = pkce();
+    const allowed = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow&token=${token}`, FORM);
+    const code = new URL(allowed.headers.location).searchParams.get('code')!;
+    const tokens = await call(store, 'POST', '/oauth/token',
+      new URLSearchParams({ grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: REDIRECT, code_verifier: verifier }).toString(), FORM);
+    const overOAuth = await list(tokens.json.access_token);
+    assert.equal(overOAuth.some((t) => t.name === 'rotate_token'), false);
+    assert.ok(overOAuth.every((t) => t.annotations.readOnlyHint));
+
+    for (const path of ['/privacy', '/terms']) {
+      const page = await call(store, 'GET', path);
+      assert.equal(page.status, 200);
+      assert.match(page.text, /Last updated/);
+    }
+    assert.match((await call(store, 'GET', '/privacy')).text, /never sent/);
+  } finally {
+    store.close();
+  }
+});

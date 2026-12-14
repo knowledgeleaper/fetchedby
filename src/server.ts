@@ -40,6 +40,8 @@ import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfT
 import { siteHostsFor } from './siteHosts.ts';
 import { oauthGrantsFor } from './oauthGrants.ts';
 import { oauthRoute } from './oauthRoutes.ts';
+import { renderPrivacyPage } from './privacyPage.ts';
+import { renderTermsPage } from './termsPage.ts';
 import { openapi } from './openapi.ts';
 import { paidSiteSignup } from './paidSiteSignup.ts';
 import type { PaidContext } from './planOffer.ts';
@@ -766,6 +768,21 @@ export async function handleAnalyticsRequest(
       }, req, res, pathname);
       if (handled) return;
     }
+  }
+
+  // Proves to the MCP Registry that whoever publishes com.fetchedby/* controls this domain
+  if (req.method === 'GET' && pathname === '/.well-known/mcp-registry-auth' && process.env.AGENTPULSE_MCP_REGISTRY_AUTH) {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(process.env.AGENTPULSE_MCP_REGISTRY_AUTH);
+    return;
+  }
+
+  if (req.method === 'GET' && (pathname === '/privacy' || pathname === '/terms')) {
+    const ctx = paidContext(store);
+    const tags = selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(pathname === '/privacy' ? renderPrivacyPage(publicLinks(ctx), tags) : renderTermsPage(publicLinks(ctx), tags));
+    return;
   }
 
   if (req.method === 'GET' && pathname === '/agents') {

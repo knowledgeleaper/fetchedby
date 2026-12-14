@@ -1,0 +1,51 @@
+import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
+
+export const LEGAL_UPDATED = '14 December 2026';
+
+const contactLine = (links: PublicPageLinks) =>
+  links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a>` : 'the contact address on this site';
+
+export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string {
+  const contact = contactLine(links);
+  const body = `<h1>Privacy policy</h1>
+<p class="muted small">Last updated ${LEGAL_UPDATED}</p>
+<p class="lede">FetchedBy is analytics that tells people apart from AI agents. This page says what we collect, why, and who else handles it. We don't sell data, show ads, or track anyone across sites.</p>
+
+<h2>Visitors to sites that use FetchedBy</h2>
+<p>When a site uses FetchedBy, the site's owner decides to collect this data and is responsible for it; we process it on their behalf. For each page view, request or action we record:</p>
+<ul>
+<li>the page address, the referring page, the browser's user agent and the site's host name;</li>
+<li>timing, and yes/no signals about the browser (for example whether it is automated or headless), counts of clicks and scrolls, and a measure of how the mouse moved. These tell people from agents; they aren't used to identify anyone;</li>
+<li>the name of a button, link or form that was used, and where a link or form leads. <strong>What is typed into forms is never sent;</strong></li>
+<li>a random session ID kept in the browser's local storage for 30 idle minutes, unless the site turns sessions off. FetchedBy sets no cookies on other sites;</li>
+<li>a visitor ID made by hashing the IP address, user agent and site with a secret that changes every day, so the same visitor can't be followed from one day, or one site, to the next. <strong>IP addresses are used while a request is handled and are not stored.</strong></li>
+</ul>
+<p>Requests from AI agents, crawlers and MCP clients are recorded the same way, along with the agent's name where it gives one.</p>
+
+<h2>Customers</h2>
+<ul>
+<li><strong>Account:</strong> your site details, an email address if you give one, and a password if you set one (stored as a salted hash). API tokens, OAuth tokens and sign-in links are stored only as hashes.</li>
+<li><strong>Payments:</strong> card payments are handled by Stripe; we receive the amount, your email and a payment reference, never your card number. USDC payments are made on a public blockchain; we keep the transaction reference and the paying address, which are public anyway.</li>
+<li><strong>Email:</strong> we send weekly reports only after you confirm you want them, plus messages about your account such as plan reminders and sign-in links. Every report has an unsubscribe link.</li>
+<li><strong>Referrals:</strong> if you sign up with a referral code, we record which code, so we can pay the person who referred you.</li>
+<li><strong>Connected apps:</strong> if you connect Claude, ChatGPT or another app, we record the app's name and when it was connected.</li>
+</ul>
+
+<h2>This website</h2>
+<p>fetchedby.com measures its own visitors with FetchedBy, as described above.</p>
+
+<h2>Who else handles data</h2>
+<ul>
+<li><strong>Cloudflare</strong>, which sits in front of fetchedby.com and delivers its pages;</li>
+<li><strong>Stripe</strong>, for card payments;</li>
+<li><strong>Amazon Web Services (SES)</strong>, which delivers our email.</li>
+</ul>
+<p>The analytics data itself is stored on servers we run, not shared with analytics or advertising companies.</p>
+
+<h2>How long we keep it</h2>
+<p>Analytics data and accounts are kept while the site's account exists, so owners can look back over time. Ask us and we'll delete a site's data, or your account, entirely.</p>
+
+<h2>Your choices</h2>
+<p>Site owners can read, export (through the API) and delete their data. Visitors who want data about them removed can ask the site's owner, or us. To ask anything about privacy, email ${contact}.</p>`;
+  return publicPage({ title: 'Privacy · FetchedBy', description: 'What FetchedBy collects, why, and who handles it.', current: '', links, head: headTags, body });
+}

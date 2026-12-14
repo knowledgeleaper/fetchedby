@@ -69,6 +69,7 @@ Set these in `.env`; `compose.yml` passes each one to the container. Only `AGENT
 | `AGENTPULSE_SES_REGION`, `AGENTPULSE_SES_ACCESS_KEY_ID`, `AGENTPULSE_SES_SECRET_ACCESS_KEY` | empty | Amazon SES credentials for the weekly email report. The report is offered only when these and `AGENTPULSE_MAIL_FROM` are set |
 | `AGENTPULSE_MAIL_FROM` | empty | The sender, e.g. `FetchedBy <reports@example.com>`; its domain must be verified in SES |
 | `AGENTPULSE_NOTIFY_EMAIL` | empty | Where to email the operator about each free trial, new site, renewal and credit purchase. Needs the SES settings above |
+| `AGENTPULSE_MCP_REGISTRY_AUTH` | empty | The `v=MCPv1; k=ed25519; p=…` line served at `/.well-known/mcp-registry-auth`, so `mcp-publisher login http` can prove you own the domain before publishing `server.json` to the MCP Registry |
 | `AGENTPULSE_REPORT_NOTE_FILE` | empty | A text file whose contents go into every weekly report under the cross-site trends; edit it without a restart |
 | `X402_PAY_TO`, `X402_NETWORK`, `X402_FACILITATOR_URL`, `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | empty | Selling hosted sites to agents with x402. Leave empty to sell nothing |
 | `X402_WEEKLY_USD`, `X402_MONTHLY_USD`, `X402_ANNUAL_USD` | `2`, `5`, `50` | Plan prices, for card and x402 alike |

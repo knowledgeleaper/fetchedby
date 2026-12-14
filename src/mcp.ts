@@ -15,16 +15,19 @@ export interface JsonRpcRequest {
 const MCP_TOOLS = [
   {
     name: 'list_sites',
+    annotations: { title: 'List sites', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'List all registered websites/properties tracked in FetchedBy along with 24h event counts.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'list_metrics',
+    annotations: { title: 'List metrics', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'List all deterministic semantic analytics metrics supported by FetchedBy.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'query_metric',
+    annotations: { title: 'Query a metric', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: `Query a semantic metric: ${Object.keys(SEMANTIC_METRICS).join(', ')}. Call list_metrics for what each one returns.`,
     inputSchema: {
       type: 'object',
@@ -38,6 +41,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_overview',
+    annotations: { title: 'Get the overview', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'Get the unified multi-actor overview (humans, browser agents, AI proxies, indexers, MCP tools, and readiness issues).',
     inputSchema: {
       type: 'object',
@@ -49,6 +53,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'inspect_ai_readiness',
+    annotations: { title: 'Inspect AI readiness', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'Inspect HTTP errors, rate limits, and empty JS shells encountered by AI user-proxies and search indexers.',
     inputSchema: {
       type: 'object',
@@ -60,6 +65,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'list_sessions',
+    annotations: { title: 'List sessions', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'List recent browser sessions with each visitor\'s journey: pages in order, time on each page, and whether it was a human or an agent.',
     inputSchema: {
       type: 'object',
@@ -71,6 +77,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'list_recent_events',
+    annotations: { title: 'List recent events', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'List the most recent raw events across Edge, Browser JS, and MCP surfaces.',
     inputSchema: {
       type: 'object',
@@ -82,11 +89,14 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_credit',
+    annotations: { title: 'Get credit balance', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description: 'The prepaid FetchedBy credit on this account: balance, daily spending cap, recent spending, and how to spend it or ask your owner to top it up.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'rotate_token',
+    // Replaces the token in use: the client must save the new one
+    annotations: { title: 'Rotate API token', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     description: 'Replace the bearer token this connection uses. Returns a new token; the current one stops working immediately, so update your MCP configuration with the new token before the next call.',
     inputSchema: { type: 'object', properties: {} },
   },
@@ -119,7 +129,8 @@ export function handleMcpRequest(
     return {
       jsonrpc: '2.0',
       id: req.id ?? null,
-      result: { tools: MCP_TOOLS },
+      // Connections that can't rotate (OAuth apps, the env token, stdio) don't see the tool, so directory apps stay read-only
+      result: { tools: scope.rotateToken ? MCP_TOOLS : MCP_TOOLS.filter((t) => t.name !== 'rotate_token') },
     };
   }
 
