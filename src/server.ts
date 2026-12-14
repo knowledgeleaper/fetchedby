@@ -337,6 +337,10 @@ function renderDashboardHtml(user: UserRecord): string {
       </section>
     </div>
     <section class="card">
+      <h2>What to do <span class="sub">tailored advice from the last 7 days of this site's data</span></h2>
+      <div id="insights"></div>
+    </section>
+    <section class="card">
       <h2>Traffic Sources (24h) <span class="sub">where visits arrived from, with top landing pages and utm_campaign</span></h2>
       <div id="sources"></div>
     </section>
@@ -420,6 +424,13 @@ function renderDashboardHtml(user: UserRecord): string {
         fetch('/api/overview?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => { if (r.status === 401) location.href = '/login'; return r.json(); }),
         fetch('/api/events?' + q + '&limit=15', { credentials: 'same-origin' }).then(r => r.json()),
       ]);
+      fetch('/api/metric/recommendations?' + q + '&windowHours=168', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
+        const items = m.data || [];
+        const label = { act: 'Do this', watch: 'Worth a look', good: 'Working' };
+        document.getElementById('insights').innerHTML = items.length
+          ? items.map(i => '<div style="margin-bottom:14px"><div><span class="pill">' + esc(label[i.level] || i.level) + '</span> <b>' + esc(i.title) + '</b></div><div class="sub" style="margin:4px 0">' + esc(i.finding) + '</div><ul style="margin:4px 0 2px 18px;padding:0">' + i.advice.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul><div class="sub">Based on ' + esc(i.basis) + '.</div></div>').join('')
+          : '<div class="empty">Nothing to flag yet. Advice appears once there is enough traffic to say something useful.</div>';
+      }).catch(() => {});
       fetch('/api/metric/traffic_sources?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
         const rows = m.data || [];
         const names = (list) => (list || []).map(v => esc(v.name) + ' (' + v.visits + ')').join(', ');

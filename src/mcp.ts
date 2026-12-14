@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline';
 import type { AnalyticsStore } from './db.ts';
 import { buildOverviewReport, querySemanticMetric, SEMANTIC_METRICS } from './metrics.ts';
+import { siteInsights } from './insights.ts';
 import { fullAccess, type McpScope } from './mcpScope.ts';
 import { listSessionJourneys } from './sessionJourneys.ts';
 import type { IngestPayload } from './types.ts';
@@ -48,6 +49,18 @@ const MCP_TOOLS = [
       properties: {
         siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
         windowHours: { type: 'number', default: 24 },
+      },
+    },
+  },
+  {
+    name: 'get_recommendations',
+    annotations: { title: 'Get recommendations', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    description: 'Tailored advice for growing this site\'s traffic and conversions, from fixed rules over its own data: AI agents failing at checkout, pages AI assistants can\'t read, AI assistants sending visitors, landing pages people leave, buying pages that don\'t convert, missing conversion tracking, and how automated the traffic is. Each item has a level (act, watch, good), the finding, advice and the data behind it. Explain the evidence when you pass it on.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        siteId: { type: 'string', description: 'From list_sites; optional when you can read only one site' },
+        windowHours: { type: 'number', default: 168 },
       },
     },
   },
@@ -159,6 +172,10 @@ export function handleMcpRequest(
         data = querySemanticMetric(store, String(args.metric ?? ''), siteId, windowHours);
       } else if (toolName === 'get_overview') {
         data = buildOverviewReport(store, siteId, windowHours);
+      } else if (toolName === 'get_recommendations') {
+        // Advice needs a week of data, unlike the other tools' 24-hour default
+        const hours = typeof args.windowHours === 'number' ? args.windowHours : 168;
+        data = { siteId, windowHours: hours, recommendations: siteInsights(store, siteId, hours) };
       } else if (toolName === 'inspect_ai_readiness') {
         const overview = buildOverviewReport(store, siteId, windowHours);
         data = {

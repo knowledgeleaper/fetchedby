@@ -72,6 +72,12 @@ Ordinary links within your site aren't recorded as actions; the page view on the
 
 Read them with `GET /api/metric/page_actions?siteId=my-blog`, or MCP `query_metric` with `page_actions`. Each action, including your `track()` events, is split into people, agents and unconfirmed browsers, so you can see which agents click your buttons and submit your forms. To record no actions, add `data-actions="off"` to the script tag.
 
+### Recommendations
+
+FetchedBy turns your own data into advice: AI agents trying and failing to check out, pages AI assistants can't read, AI assistants that send you visitors, landing pages people leave straight away, buying pages nobody converts on, missing conversion tracking, and traffic that's mostly automated. Each item says what was found, what to do, and how much data it rests on; nothing shows until there's enough data to say something useful.
+
+It's in the weekly email under "What to do this week", on the dashboard, from `GET /api/metric/recommendations?siteId=my-blog&windowHours=168`, and from the MCP tool `get_recommendations`. Recording goals with `track('signup')` or `track('purchase')` makes the advice much sharper.
+
 ### Sessions
 
 The script groups each visitor's pageviews into a **session**. A random ID is kept in `localStorage` on your own domain, shared across tabs. No cookies are used, and a session ends after 30 idle minutes. Single-page-app route changes (`history.pushState`, back/forward) count as pageviews, and a `page_exit` event records time on each page.

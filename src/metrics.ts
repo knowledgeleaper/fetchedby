@@ -1,4 +1,5 @@
 import type { AnalyticsStore } from './db.ts';
+import { recommendations } from './insights.ts';
 import { pageActions } from './pageActions.ts';
 import { sessionSummary } from './sessionSummary.ts';
 import { trafficSources } from './trafficSources.ts';
@@ -123,6 +124,7 @@ export const SEMANTIC_METRICS: Record<string, SemanticMetricDefinition> = {
   },
   session_summary: sessionSummary,
   page_actions: pageActions,
+  recommendations,
   traffic_sources: trafficSources,
 };
 

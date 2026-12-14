@@ -1,6 +1,7 @@
 import type { AgenticTrends, WeekSplit } from './agenticTrends.ts';
 import { e, emailPage, H2, MUTED, P, table } from './emailLayout.ts';
 import type { MailMessage } from './sesMail.ts';
+import type { Insight } from './insights.ts';
 import type { SiteWeek, WeeklyReport } from './weeklyReport.ts';
 
 export interface WeeklyEmailLinks { publicUrl: string; unsubscribe: string }
@@ -15,6 +16,16 @@ function change(now: number, before: number): string {
   if (!before) return now ? 'new this week' : '';
   const d = Math.round(((now - before) / before) * 100);
   return d === 0 ? 'same as last week' : `${d > 0 ? '+' : ''}${d}% on last week`;
+}
+
+const LABEL = { act: 'Do this', watch: 'Worth a look', good: 'Working' } as const;
+
+function insightsSection(insights: Insight[]): string {
+  if (!insights.length) return '';
+  const items = insights.map((i) => `<p style="${P}"><b>${LABEL[i.level]}: ${e(i.title)}.</b> ${e(i.finding)}</p>
+<ul style="margin:0 0 12px 18px;padding:0;color:#1f2328;font-size:14px;line-height:1.5;">${i.advice.map((a) => `<li>${e(a)}</li>`).join('')}</ul>
+<p style="${P}${MUTED}font-size:12px;">Based on ${e(i.basis)}.</p>`).join('');
+  return `<h2 style="${H2}">What to do this week</h2>${items}`;
 }
 
 function siteSection(s: SiteWeek): string {
@@ -33,7 +44,8 @@ function siteSection(s: SiteWeek): string {
 ${headline}
 ${agents.length ? `<h2 style="${H2}">Which agents came</h2>${table(['Agent', 'Kind', 'Visits'], agents)}` : ''}
 ${pages.length ? `<h2 style="${H2}">Most visited pages</h2>${table(['Page', 'People', 'Agents'], pages)}` : ''}
-${issues.length ? `<h2 style="${H2}">Pages AI couldn't read</h2>${table(['Page', 'Problem', 'Times'], issues)}` : ''}`;
+${issues.length ? `<h2 style="${H2}">Pages AI couldn't read</h2>${table(['Page', 'Problem', 'Times'], issues)}` : ''}
+${insightsSection(s.insights)}`;
 }
 
 function lapsedSection(lapsedOn: string, siteId: string, publicUrl: string): string {
@@ -61,6 +73,8 @@ function plainText(r: WeeklyReport, siteId: string, links: WeeklyEmailLinks): st
     lines.push(`Your week on ${r.site.name}`, '', `People: ${n(d.people)}${inBrackets(change(d.people, r.site.lastWeek.people))}`,
       `AI agents and bots: ${n(d.agents)}${inBrackets(change(d.agents, r.site.lastWeek.agents))}`, `Unconfirmed browsers: ${n(d.unconfirmed)}`, '');
     for (const a of d.namedAgents.slice(0, 5)) lines.push(`- ${a.actorName}: ${n(a.visits)}`);
+    if (r.site.insights.length) lines.push('', 'What to do this week:');
+    for (const i of r.site.insights) lines.push('', `${LABEL[i.level]}: ${i.title}. ${i.finding}`, ...i.advice.map((a) => `  - ${a}`), `  (Based on ${i.basis}.)`);
   } else if (r.lapsedOn) {
     lines.push(`${siteId}: your plan ended on ${r.lapsedOn}. Renew to read this week's numbers: ${links.publicUrl}/buy/renew?site=${siteId}`);
   }

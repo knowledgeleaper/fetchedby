@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { type AgenticTrends, agenticTrends, type WeekSplit, weekSplit } from './agenticTrends.ts';
 import type { AnalyticsStore } from './db.ts';
 import { demoData, type DemoData } from './demoData.ts';
+import { type Insight, siteInsights } from './insights.ts';
 import { isLapsed } from './plans.ts';
 
-export interface SiteWeek { siteId: string; name: string; data: DemoData; lastWeek: WeekSplit }
+export interface SiteWeek { siteId: string; name: string; data: DemoData; lastWeek: WeekSplit; insights: Insight[] }
 export interface WeeklyReport { site: SiteWeek | null; lapsedOn: string | null; trends: AgenticTrends; note: string }
 
 const WEEK_MS = 7 * 86_400_000;
@@ -28,7 +29,7 @@ export function weeklyReport(store: AnalyticsStore, siteId: string, trends: Agen
   }
   const lastWeek = weekSplit(store.db, siteId, new Date(now - 2 * WEEK_MS).toISOString(), new Date(now - WEEK_MS).toISOString());
   return {
-    site: { siteId, name: site?.name ?? siteId, data: demoData(store, siteId, '7d'), lastWeek },
+    site: { siteId, name: site?.name ?? siteId, data: demoData(store, siteId, '7d'), lastWeek, insights: siteInsights(store, siteId, 168).slice(0, 4) },
     lapsedOn: null,
     trends,
     note,
