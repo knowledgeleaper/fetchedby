@@ -124,4 +124,6 @@ export interface SiteMembership {
 export interface AuthContext {
   user: UserRecord;
   via: 'session' | 'api_token' | 'oauth';
+  // The OAuth app making the request, when via is oauth
+  clientId?: string;
 }

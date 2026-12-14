@@ -31,6 +31,9 @@ import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
+import { appActivityFor } from './appActivity.ts';
+import { connectedApps } from './appReport.ts';
+import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
@@ -151,10 +154,10 @@ function authenticateRequest(store: AnalyticsStore, req: IncomingMessage): AuthC
   if (bearer && envApiToken && bearer === envApiToken) return { user: OPERATOR, via: 'api_token' };
 
   if (bearer?.startsWith('fbat_')) {
-    const userId = oauthGrantsFor(store.db).userFor(bearer);
-    if (userId === 0 && envApiToken) return { user: OPERATOR, via: 'oauth' };
-    const user = userId ? store.getUserById(userId) : null;
-    if (user) return { user, via: 'oauth' };
+    const grant = oauthGrantsFor(store.db).grantFor(bearer);
+    if (grant?.userId === 0 && envApiToken) return { user: OPERATOR, via: 'oauth', clientId: grant.clientId };
+    const user = grant?.userId ? store.getUserById(grant.userId) : null;
+    if (user) return { user, via: 'oauth', clientId: grant!.clientId };
   }
 
   if (bearer) {
@@ -348,6 +351,10 @@ function renderDashboardHtml(user: UserRecord): string {
       <h2>Page Actions (24h) <span class="sub">clicks, outbound links, downloads, form submits and track() events</span></h2>
       <div id="page-actions"></div>
     </section>
+    ${isOwner ? `<section class="card">
+      <h2>Connected Apps <span class="sub">apps that registered with the MCP server, how far they got, and tool calls in the last 7 days</span></h2>
+      <div id="apps"></div>
+    </section>` : ''}
     <section class="card">
       <h2>Recent Unified Event Stream</h2>
       <div id="recent"></div>
@@ -416,8 +423,20 @@ function renderDashboardHtml(user: UserRecord): string {
       el.textContent = 'Credit $' + Number(c.balanceUsd).toFixed(2) + ' · top up';
       el.hidden = false;
     }
+    async function loadApps() {
+      const el = document.getElementById('apps');
+      if (!el) return;
+      const m = await fetch('/api/apps', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ apps: [] }));
+      const stage = { registered: 'Registered only', opened_approval: 'Opened approval', approved: 'Approved', connected: 'Connected', in_use: 'In use' };
+      const when = (t) => esc(String(t).slice(0, 16).replace('T', ' '));
+      el.innerHTML = (m.apps || []).length
+        ? '<table><tr><th>App</th><th>Returns to</th><th>Stage</th><th>Registered (UTC)</th><th>Last seen</th><th>Tool calls</th><th>Top tools</th><th>Accounts</th></tr>' +
+          m.apps.map(a => '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.host) + '</td><td>' + esc(stage[a.stage] || a.stage) + (a.cancelled ? ' (cancelled once)' : '') + '</td><td>' + when(a.registeredAt) + '</td><td>' + when(a.lastSeen) + '</td><td>' + a.toolCalls + '</td><td>' + a.topTools.map(t => esc(t.tool) + ' ' + t.calls).join(', ') + '</td><td>' + esc(a.accounts.join(', ')) + '</td></tr>').join('') + '</table>'
+        : '<div class="empty">No apps have registered yet.</div>';
+    }
     async function load() {
       loadCredit();
+      loadApps();
       await loadSites();
       const q = 'siteId=' + encodeURIComponent(currentSiteId);
       const [ov, rec] = await Promise.all([
@@ -645,11 +664,13 @@ export async function handleAnalyticsRequest(
 
   if (pathname === '/mcp') {
     const ctx = paidContext(store);
+    const body = req.method === 'POST' && auth ? await readBody(req) : '';
     const reply: McpHttpReply = req.method !== 'POST'
       ? MCP_METHOD_NOT_ALLOWED
       : !auth
         ? mcpUnauthorized(ctx.publicUrl)
-        : answerMcpPost(store, userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), await readBody(req));
+        : answerMcpPost(store, userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), body);
+    if (auth?.clientId) appActivityFor(store.db).noteMcpCalls(auth.clientId, auth.user.id, body);
     res.writeHead(reply.status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': CORS_EXPOSE_HEADERS, ...reply.headers });
     res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
     return;
@@ -729,7 +750,7 @@ export async function handleAnalyticsRequest(
     const data = demoData(store, selfSiteId(), range);
     const tried = agentModeSessions(store.db, selfSiteId(), new Date(Date.now() - DEMO_RANGES[range].hours * 3_600_000).toISOString());
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-    res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried));
+    res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried, appsSection(store.db, DEMO_RANGES[range].hours, DEMO_RANGES[range].label)));
     return;
   }
 
@@ -937,6 +958,15 @@ export async function handleAnalyticsRequest(
     } catch (err) {
       sendJson(res, 400, { error: err instanceof Error ? err.message : 'Cannot delete site' });
     }
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/apps') {
+    if (auth.user.role !== 'owner') {
+      sendJson(res, 403, { error: 'Owner role required' });
+      return;
+    }
+    sendJson(res, 200, { apps: connectedApps(store.db) });
     return;
   }
 

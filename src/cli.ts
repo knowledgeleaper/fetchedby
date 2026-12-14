@@ -10,6 +10,7 @@ import { agenticTrends } from './agenticTrends.ts';
 import { reportMailer } from './reportMailer.ts';
 import { scheduleExpiryReminders } from './expiryReminders.ts';
 import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
+import { APP_COMMANDS, runAppCommand } from './appCli.ts';
 import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { weeklyEmail } from './weeklyEmail.ts';
@@ -178,8 +179,11 @@ if (command === 'serve') {
 } else if (REFERRAL_COMMANDS.includes(command)) {
   process.exitCode = runReferralCommand(command, store.db, getArgFlag, publicUrl);
   store.close();
+} else if (APP_COMMANDS.includes(command)) {
+  process.exitCode = runAppCommand(store.db, getArgFlag);
+  store.close();
 } else {
-  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview | ${REFERRAL_COMMANDS.join(' | ')}`);
+  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview | ${[...REFERRAL_COMMANDS, ...APP_COMMANDS].join(' | ')}`);
   store.close();
   process.exitCode = 1;
 }

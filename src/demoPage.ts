@@ -60,7 +60,7 @@ function agentModeLine(tried: number, sessions: number): string {
   return `<p class="small muted">🤖 ${formatCount(tried)} ${tried === 1 ? 'person' : 'people'} switched this site to agent mode${pct}, to see it the way an AI agent reads it. The toggle is at the top.</p>`;
 }
 
-export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string, agentModeTried = 0): string {
+export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string, agentModeTried = 0, appsHtml = ''): string {
   const range = DEMO_RANGES[data.range];
   const share = Math.round(data.agentShare * 100);
   const byHour = range.bucket === 'hour';
@@ -124,6 +124,7 @@ ${data.readinessIssues.length
     ? `<table><thead><tr><th>Page</th><th>Problem</th><th class="num">Times</th></tr></thead><tbody>${data.readinessIssues
       .map((r) => `<tr><td><code>${escapeHtml(r.path)}</code></td><td>${escapeHtml(issueLabel(r.issue))}</td><td class="num">${formatCount(r.count)}</td></tr>`).join('')}</tbody></table>`
     : '<p class="muted">None in this range: every page an AI fetcher asked for came back readable.</p>'}
+${appsHtml}
 `;
 
   return publicPage({

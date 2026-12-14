@@ -37,6 +37,8 @@ flowchart LR
 
 Connected apps get the same access as your API token. Rotating all your tokens, or recovering a lost one by email, disconnects them; connect again afterwards. This uses standard OAuth 2.1 with PKCE and dynamic client registration, so any MCP client that supports OAuth works the same way.
 
+Each app that registers is logged step by step: registered, opened the approval page, approved or cancelled, connected, and which tools it calls. Only the app, step, time and account are kept, never tokens or what was asked. A server owner sees every app in the dashboard's *Connected Apps* section, or with `node src/cli.ts apps [--days 7]`, and gets an email when an app finishes connecting if `AGENTPULSE_NOTIFY_EMAIL` is set. The live-data page shows how many apps registered and connected, and names only apps that are calling tools.
+
 ## Querying FetchedBy from Claude Code or Cursor
 
 **Hosted (or any running server):** connect to the remote MCP endpoint over Streamable HTTP, using the API token for your site:

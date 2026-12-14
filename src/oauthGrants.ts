@@ -7,7 +7,8 @@ const CODE_MS = 10 * 60_000;
 const REFRESH_MS = 90 * 86_400_000;
 
 export interface CodeRequest { clientId: string; userId: number; redirectUri: string; codeChallenge: string }
-export interface IssuedTokens { accessToken: string; refreshToken: string }
+export interface IssuedTokens { accessToken: string; refreshToken: string; userId: number }
+export interface Grant { userId: number; clientId: string }
 
 const secret = (prefix: string) => `${prefix}_${randomBytes(32).toString('base64url')}`;
 const s256 = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
@@ -53,9 +54,13 @@ export class OAuthGrants {
   }
 
   userFor(accessToken: string): number | undefined {
-    const row = this.db.prepare('SELECT user_id, access_expires_at FROM oauth_tokens WHERE access_hash = ?').get(hashToken(accessToken)) as
-      { user_id: number; access_expires_at: string } | undefined;
-    return row && row.access_expires_at > new Date().toISOString() ? row.user_id : undefined;
+    return this.grantFor(accessToken)?.userId;
+  }
+
+  grantFor(accessToken: string): Grant | undefined {
+    const row = this.db.prepare('SELECT user_id, client_id, access_expires_at FROM oauth_tokens WHERE access_hash = ?').get(hashToken(accessToken)) as
+      { user_id: number; client_id: string; access_expires_at: string } | undefined;
+    return row && row.access_expires_at > new Date().toISOString() ? { userId: row.user_id, clientId: row.client_id } : undefined;
   }
 
   revokeAll(userId: number): number {
@@ -68,7 +73,7 @@ export class OAuthGrants {
     this.db.prepare(`INSERT INTO oauth_tokens (access_hash, refresh_hash, client_id, user_id, access_expires_at, refresh_expires_at, created_at)
                      VALUES (?, ?, ?, ?, ?, ?, ?)`)
       .run(hashToken(accessToken), hashToken(refreshToken), clientId, userId, later(ACCESS_TOKEN_SECONDS * 1000), later(REFRESH_MS), new Date().toISOString());
-    return { accessToken, refreshToken };
+    return { accessToken, refreshToken, userId };
   }
 }
 
