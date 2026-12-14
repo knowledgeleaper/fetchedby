@@ -65,7 +65,8 @@ export const knownSourceName = (host: string) => KNOWN_HOSTS.find(([re]) => re.t
 
 // Owners see raw hosts and tags; a public page sees only well-known names, since anyone can forge a referrer
 export function sourceLabel(tag: string | null, host: string | undefined, publicView: boolean): string {
-  if (tag) return KNOWN_TAGS[tag] ?? (publicView ? OTHER : tag);
+  // Some sites tag their links with their own domain, e.g. ChatGPT's utm_source=chatgpt.com
+  if (tag) return KNOWN_TAGS[tag] ?? knownSourceName(tag.replace(/^www\./, '')) ?? (publicView ? OTHER : tag);
   if (!host) return DIRECT;
   return knownSourceName(host) ?? (publicView ? OTHER : host);
 }

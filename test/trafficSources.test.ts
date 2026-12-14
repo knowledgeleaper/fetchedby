@@ -13,6 +13,8 @@ test('sources are named from the referrer or a ref / utm_source tag', () => {
   assert.equal(sourceTag('/docs?utm_source=newsletter&utm_medium=email'), 'newsletter');
   assert.equal(sourceTag('/docs'), undefined);
   assert.equal(sourceLabel('hn', undefined, true), 'Hacker News');
+  assert.equal(sourceLabel('chatgpt.com', undefined, true), 'ChatGPT');
+  assert.equal(sourceLabel('www.producthunt.com', undefined, false), 'Product Hunt');
   assert.equal(sourceLabel(null, 'news.ycombinator.com', true), 'Hacker News');
   assert.equal(sourceLabel(null, 'old.reddit.com', true), 'Reddit');
   assert.equal(sourceLabel(null, undefined, true), 'Direct or unknown');
