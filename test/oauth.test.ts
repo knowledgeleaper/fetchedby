@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import test from 'node:test';
+import { apiTokensFor } from '../src/apiTokens.ts';
+import { AnalyticsStore } from '../src/db.ts';
+import { call } from './httpHarness.ts';
+
+const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
+const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+const rpc = (method: string) => ({ jsonrpc: '2.0', id: 1, method, params: { protocolVersion: '2025-06-18' } });
+
+async function registeredClient(store: AnalyticsStore) {
+  const reg = await call(store, 'POST', '/oauth/register', { client_name: 'Claude', redirect_uris: [REDIRECT] });
+  assert.equal(reg.status, 201);
+  return reg.json.client_id as string;
+}
+
+function pkce() {
+  const verifier = randomBytes(32).toString('base64url');
+  return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
+}
+
+const authorizeQuery = (clientId: string, challenge: string) =>
+  new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: 'S256', state: 'xyz' }).toString();
+
+test('Claude finds the OAuth server from the MCP 401, and connects with the owner\'s API token', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const user = store.createAccountUser('test');
+    const { token } = apiTokensFor(store.db).rotate(user.id);
+
+    const denied = await call(store, 'POST', '/mcp', rpc('initialize'));
+    assert.equal(denied.status, 401);
+    assert.match(denied.headers['www-authenticate'], /resource_metadata="http.*\/\.well-known\/oauth-protected-resource"/);
+    const resource = await call(store, 'GET', '/.well-known/oauth-protected-resource');
+    assert.equal(resource.json.resource.endsWith('/mcp'), true);
+    const meta = await call(store, 'GET', '/.well-known/oauth-authorization-server');
+    assert.deepEqual(meta.json.code_challenge_methods_supported, ['S256']);
+
+    const clientId = await registeredClient(store);
+    const { verifier, challenge } = pkce();
+    const page = await call(store, 'GET', `/oauth/authorize?${authorizeQuery(clientId, challenge)}`);
+    assert.equal(page.status, 200);
+    assert.match(page.text, /Connect Claude to FetchedBy/);
+
+    const wrong = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow&token=nope`, FORM);
+    assert.equal(wrong.status, 401);
+    const allowed = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow&token=${token}`, FORM);
+    assert.equal(allowed.status, 302);
+    const back = new URL(allowed.headers.location);
+    assert.equal(back.origin + back.pathname, REDIRECT);
+    assert.equal(back.searchParams.get('state'), 'xyz');
+    const code = back.searchParams.get('code')!;
+
+    const exchange = (v: string) => call(store, 'POST', '/oauth/token',
+      new URLSearchParams({ grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: REDIRECT, code_verifier: v }).toString(), FORM);
+    assert.equal((await exchange('not-the-verifier')).status, 400, 'a wrong verifier fails, and burns the code');
+    const again = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow&token=${token}`, FORM);
+    const code2 = new URL(again.headers.location).searchParams.get('code')!;
+    const tokens = await call(store, 'POST', '/oauth/token',
+      new URLSearchParams({ grant_type: 'authorization_code', code: code2, client_id: clientId, redirect_uri: REDIRECT, code_verifier: verifier }).toString(), FORM);
+    assert.equal(tokens.status, 200);
+    assert.equal(tokens.json.token_type, 'Bearer');
+
+    const mcp = await call(store, 'POST', '/mcp', rpc('initialize'), { authorization: `Bearer ${tokens.json.access_token}` });
+    assert.equal(mcp.status, 200);
+
+    const refreshed = await call(store, 'POST', '/oauth/token',
+      new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tokens.json.refresh_token, client_id: clientId }).toString(), FORM);
+    assert.equal(refreshed.status, 200);
+    assert.equal((await call(store, 'POST', '/mcp', rpc('initialize'), { authorization: `Bearer ${tokens.json.access_token}` })).status, 401, 'refreshing replaces the old access token');
+    assert.equal((await call(store, 'POST', '/oauth/token',
+      new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tokens.json.refresh_token, client_id: clientId }).toString(), FORM)).status, 400, 'a refresh token works once');
+  } finally {
+    store.close();
+  }
+});
+
+test('unregistered redirects, missing PKCE, cancelling and cross-site approval are refused', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    assert.equal((await call(store, 'POST', '/oauth/register', { client_name: 'Evil', redirect_uris: ['http://evil.example/cb'] })).status, 400);
+    const clientId = await registeredClient(store);
+    const { challenge } = pkce();
+    const elsewhere = authorizeQuery(clientId, challenge).replace(encodeURIComponent(REDIRECT), encodeURIComponent('https://evil.example/cb'));
+    assert.equal((await call(store, 'GET', `/oauth/authorize?${elsewhere}`)).status, 400);
+    const noPkce = await call(store, 'GET', `/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(REDIRECT)}`);
+    assert.equal(new URL(noPkce.headers.location).searchParams.get('error'), 'invalid_request');
+    const cancel = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=deny`, FORM);
+    assert.equal(new URL(cancel.headers.location).searchParams.get('error'), 'access_denied');
+    const forged = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow`, { ...FORM, origin: 'https://evil.example' });
+    assert.equal(forged.status, 403);
+  } finally {
+    store.close();
+  }
+});

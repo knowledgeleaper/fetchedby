@@ -31,6 +31,12 @@ flowchart LR
   DB --> SRV <-- "JSON-RPC 2.0" --> CLAUDE
 ```
 
+## Connecting Claude or ChatGPT
+
+**Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, with the URL `https://fetchedby.com/mcp`. **ChatGPT:** add `https://fetchedby.com/mcp` as a connector (developer mode). Either one opens a FetchedBy page where you approve the connection with your site's API token, or your dashboard email and password. Lost the token? Get a new one by email at `/account/recover` first.
+
+Connected apps get the same access as your API token. Rotating all your tokens, or recovering a lost one by email, disconnects them; connect again afterwards. This uses standard OAuth 2.1 with PKCE and dynamic client registration, so any MCP client that supports OAuth works the same way.
+
 ## Querying FetchedBy from Claude Code or Cursor
 
 **Hosted (or any running server):** connect to the remote MCP endpoint over Streamable HTTP, using the API token for your site:
@@ -51,7 +57,7 @@ AGENTPULSE_DB=/data/agentpulse.sqlite npm run mcp
 Exposed MCP tools:
 - `list_sites` — Lists all tracked sites and 24h event counts.
 - `list_metrics` — Lists all semantic metrics and descriptions.
-- `query_metric` — Executes a deterministic metric (`actor_breakdown`, `ai_fetch_error_rate`, `mcp_tool_success_rate`, `human_conversion_rate`).
+- `query_metric` — Executes a deterministic metric (e.g. `actor_breakdown`, `traffic_sources`, `page_actions`, `session_summary`, `ai_fetch_error_rate`, `mcp_tool_success_rate`, `human_conversion_rate`; `list_metrics` has them all).
 - `get_overview` — Returns the unified multi-actor report, top pages, and correlations.
 - `inspect_ai_readiness` — Surfaces HTTP `403`/`429` blocks, empty JS shells, and AI-to-human correlations.
 - `list_recent_events` — Returns recent raw events across Edge, JS, and MCP surfaces.

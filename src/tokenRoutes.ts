@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { apiTokensFor } from './apiTokens.ts';
+import { oauthGrantsFor } from './oauthGrants.ts';
 import { getBearerToken, hashToken } from './auth.ts';
 import type { AnalyticsStore } from './db.ts';
 import type { AuthContext } from './types.ts';
@@ -11,7 +12,12 @@ const isEnvToken = (auth: AuthContext) => auth.user.id === 0;
 
 export function rotationFor(store: AnalyticsStore, auth: AuthContext, req: IncomingMessage): (() => { token: string; revoked: number }) | undefined {
   if (isEnvToken(auth)) return undefined;
-  if (auth.via === 'session') return () => apiTokensFor(store.db).rotate(auth.user.id);
+  // An app connected with OAuth can't replace the owner's API tokens
+  if (auth.via === 'oauth') return undefined;
+  if (auth.via === 'session') return () => {
+    oauthGrantsFor(store.db).revokeAll(auth.user.id);
+    return apiTokensFor(store.db).rotate(auth.user.id);
+  };
   const bearer = getBearerToken(req);
   return bearer ? () => apiTokensFor(store.db).rotate(auth.user.id, hashToken(bearer)) : undefined;
 }

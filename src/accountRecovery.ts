@@ -2,6 +2,7 @@ import { contactConfirmationEmail, recoveryEmail } from './accountEmails.ts';
 import { accountContactsFor } from './accountContacts.ts';
 import { accountRecoveriesFor } from './accountRecoveries.ts';
 import { apiTokensFor } from './apiTokens.ts';
+import { oauthGrantsFor } from './oauthGrants.ts';
 import type { AnalyticsStore } from './db.ts';
 import { looksLikeEmail } from './reportSignup.ts';
 import type { Mailer, MailMessage } from './sesMail.ts';
@@ -59,6 +60,8 @@ export function finishRecovery(store: AnalyticsStore, link: string): { token: st
   const userId = accountRecoveriesFor(store.db).use(link);
   const user = userId === null ? null : store.getUserById(userId);
   if (!user) return null;
+  // Whoever had the lost token may have connected apps with it too
+  oauthGrantsFor(store.db).revokeAll(user.id);
   const { token } = apiTokensFor(store.db).rotate(user.id);
   return { token, sites: store.listSitesForUser(user).map((s) => s.siteId) };
 }

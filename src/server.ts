@@ -38,6 +38,8 @@ import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
 import { siteHostsFor } from './siteHosts.ts';
+import { oauthGrantsFor } from './oauthGrants.ts';
+import { oauthRoute } from './oauthRoutes.ts';
 import { openapi } from './openapi.ts';
 import { paidSiteSignup } from './paidSiteSignup.ts';
 import type { PaidContext } from './planOffer.ts';
@@ -133,6 +135,8 @@ function redirect(res: ServerResponse, location: string): void {
   res.end();
 }
 
+const OPERATOR: UserRecord = { id: 0, email: 'api-token@local', role: 'owner', createdAt: new Date(0).toISOString() };
+
 function authenticateRequest(store: AnalyticsStore, req: IncomingMessage): AuthContext | null {
   const sessionToken = getSessionCookieToken(req);
   if (sessionToken) {
@@ -142,16 +146,13 @@ function authenticateRequest(store: AnalyticsStore, req: IncomingMessage): AuthC
 
   const bearer = getBearerToken(req);
   const envApiToken = process.env.AGENTPULSE_API_TOKEN;
-  if (bearer && envApiToken && bearer === envApiToken) {
-    return {
-      user: {
-        id: 0,
-        email: 'api-token@local',
-        role: 'owner',
-        createdAt: new Date(0).toISOString(),
-      },
-      via: 'api_token',
-    };
+  if (bearer && envApiToken && bearer === envApiToken) return { user: OPERATOR, via: 'api_token' };
+
+  if (bearer?.startsWith('fbat_')) {
+    const userId = oauthGrantsFor(store.db).userFor(bearer);
+    if (userId === 0 && envApiToken) return { user: OPERATOR, via: 'oauth' };
+    const user = userId ? store.getUserById(userId) : null;
+    if (user) return { user, via: 'oauth' };
   }
 
   if (bearer) {
@@ -616,6 +617,15 @@ export async function handleAnalyticsRequest(
       links: publicLinks(ctx),
       userId: auth && auth.user.id > 0 ? auth.user.id : null,
       readBody: () => readBody(req),
+    }, req, res, pathname, url);
+    if (handled) return;
+  }
+
+  {
+    const ctx = paidContext(store);
+    const handled = await oauthRoute({
+      store, publicUrl: ctx.publicUrl, links: publicLinks(ctx), signedIn: auth?.via === 'session' ? auth.user : null,
+      clientIp: clientIp(req), readBody: () => readBody(req),
     }, req, res, pathname, url);
     if (handled) return;
   }
