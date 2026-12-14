@@ -46,7 +46,7 @@ ${A} #agent-request { display: block; white-space: pre-wrap; word-break: break-a
 export const AGENT_MODE_BOOT = `<script>(function(){try{var q=new URLSearchParams(location.search).get('mode');var m=q==='agent'||q==='human'?q:localStorage.getItem('fetchedby-mode');if(m==='agent')document.documentElement.setAttribute('data-mode','agent');}catch(e){}})();</script>`;
 
 export const AGENT_MODE_TOGGLE =
-  '<button type="button" class="mode-toggle" aria-pressed="false" title="See this page the way an AI agent reads it"><span class="to-agent">🤖 Agent mode</span><span class="to-human">🧑 Human mode</span></button>';
+  '<button type="button" class="mode-toggle" data-fb-action="Agent mode toggle" aria-pressed="false" title="See this page the way an AI agent reads it"><span class="to-agent">🤖 Agent mode</span><span class="to-human">🧑 Human mode</span></button>';
 
 export const AGENT_MODE_BANNER = '<pre id="agent-request" aria-live="polite"></pre>';
 
