@@ -39,6 +39,7 @@ export function renderLandingPage(opts: {
 <h1>AI agents are visiting your site. See what they do there.</h1>
 <p class="lede">Which assistants read your pages, which agents try to buy, where they fail, and which ones send you customers. Shown next to your real human numbers, with advice on what to fix each week.</p>
 ${liveLine(opts.week)}
+<p class="small"><a href="/stories/three-tools-three-answers">Cloudflare said no bots. Google Analytics said bot farms. Here's what really visited one small shop's site →</a></p>
 <ul class="plain benefits">
   <li><strong>Your real audience.</strong> People counted separately from bots and agents, so your numbers stop overstating your reach.</li>
   <li><strong>Agents in action.</strong> What they click and submit, and where your checkout or forms fail them.</li>

@@ -37,6 +37,10 @@ If your site runs on a hosted builder such as Webflow, Squarespace or Wix, you c
 
 Each tool defines them differently. Google Analytics uses a cookie that lasts up to two years. FetchedBy uses a random ID in `localStorage` that ends after 30 idle minutes, and Cloudflare uses IP addresses. Compare page views between tools rather than visitors: page views are the closest like-for-like number.
 
+## A real example
+
+One small shop had all three tools on its site. Cloudflare said there were no bots, Google Analytics said nearly everything came from bot farms in Singapore and China, and FetchedBy found mostly Meta's crawler and about 60 real people. [Read how the three answers fit together](/stories/three-tools-three-answers).
+
 ## Which number to use
 
 - **How many people read your site:** FetchedBy's *People* count. It's closer to the truth than Google Analytics because consent and blockers hide less of it.

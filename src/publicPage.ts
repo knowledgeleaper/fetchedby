@@ -102,7 +102,7 @@ ${AGENT_MODE_BANNER}
 <main>
 ${opts.body}
 </main>
-<footer class="site">${source}<a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>${contact}</footer>
+<footer class="site">${source}<a href="/stories/three-tools-three-answers">Case study</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>${contact}</footer>
 </div>
 ${AGENT_MODE_SCRIPT}
 </body>
