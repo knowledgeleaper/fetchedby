@@ -1,3 +1,4 @@
+import { crawlerOperator } from './crawlerOperators.ts';
 import { scoreAutomation } from './automationSigns.ts';
 import { lookupNetwork } from './networkLookup.ts';
 import { signedOperator } from './signedAgents.ts';
@@ -202,11 +203,13 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
   }
 
   // 3. Check for browser-use / computer-use agents executing JS
-  const agentCheck = scoreAutomation(ua, payload.behavior, { network: lookupNetwork(payload.ip), ranScript: payload.surface === 'web_js' });
+  const network = lookupNetwork(payload.ip);
+  const agentCheck = scoreAutomation(ua, payload.behavior, { network, ranScript: payload.surface === 'web_js' });
   if (agentCheck.isAgent) {
+    const operator = crawlerOperator(network?.asn);
     return {
       actorType: 'browser_agent',
-      actorName: `BrowserAgent(${detectBrowserName(ua)})`,
+      actorName: operator ? `${operator} crawler (${detectBrowserName(ua)})` : `BrowserAgent(${detectBrowserName(ua)})`,
       confidence: 0.88,
       reasons: agentCheck.reasons,
     };

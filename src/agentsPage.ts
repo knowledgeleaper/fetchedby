@@ -69,7 +69,7 @@ export function renderAgentsPage(rows: AgentStats[], tally: ConfessionTally[], s
 <h2>Also seen</h2>
 ${others.length
     ? `<div class="scroll"><table class="bench"><thead><tr><th>Agent</th>${HEAD}</tr></thead><tbody>${others.map(otherRow).join('')}</tbody></table></div>
-<p class="small muted"><code>BrowserAgent(…)</code> is an automated browser that gave itself away (a headless User-Agent or <code>navigator.webdriver</code>) without saying whose it is. Cloud browsers such as Browserbase and Kernel usually land here.</p>`
+<p class="small muted"><code>BrowserAgent(…)</code> is an automated browser that gave itself away (a headless User-Agent or <code>navigator.webdriver</code>) without saying whose it is. Cloud browsers such as Browserbase and Kernel usually land here. One from a network only a crawler operator uses is named after it instead, such as <code>Meta crawler (Chrome)</code>.</p>`
     : '<p class="muted">No other agents in this period.</p>'}
 
 <h2>Bots that got past us</h2>
