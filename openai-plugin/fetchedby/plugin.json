@@ -1,0 +1,109 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fetchedby",
+  "version": "1.0.1",
+  "description": "Web analytics that separates people from AI agents: AI assistants, AI search indexers, training crawlers, browser agents and bots.",
+  "author": {
+    "name": "DecaData",
+    "url": "https://fetchedby.com"
+  },
+  "homepage": "https://fetchedby.com",
+  "repository": "https://github.com/knowledgeleaper/fetchedby",
+  "license": "MIT",
+  "keywords": [
+    "analytics",
+    "ai agents",
+    "bots",
+    "crawlers",
+    "web traffic",
+    "utm",
+    "email campaigns",
+    "seo",
+    "ai search"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "FetchedBy",
+        "shortDescription": "See what AI agents do on site",
+        "longDescription": "FetchedBy is web analytics that tells people apart from AI agents. Connect your FetchedBy account and ask ChatGPT about your website's traffic.\n\nIt answers questions such as:\n- How many visitors this week were people, and how many were AI assistants, search indexers, training crawlers, browser agents or other bots?\n- Which AI assistants sent visitors, and which pages did they read?\n- Which pages could ChatGPT, Perplexity and other AI tools not read, and why?\n- How many clicks on my email campaign came from real people rather than email-security link scanners?\n\nFetchedBy records each visit at the server as well as in the browser, so it also counts AI fetchers that never run JavaScript and that ordinary analytics misses. The app is read-only: it can't change your sites, settings or billing.\n\nYou need a FetchedBy site: a free 14-day trial is available at https://fetchedby.com/try. FetchedBy is open source (MIT) and can be self-hosted.",
+        "developerName": "DecaData",
+        "category": "Data & Analytics",
+        "capabilities": [
+          "Split website visitors into people, AI assistants, AI search indexers, training crawlers, browser agents and bots",
+          "Show where visitors came from, including AI assistants that sent people",
+          "Find pages AI tools couldn't read and explain the fix",
+          "Separate real email-campaign clicks from email-security link scanners",
+          "Give advice for growing traffic and conversions, with the evidence"
+        ],
+        "websiteURL": "https://fetchedby.com",
+        "supportURL": "https://fetchedby.com/docs",
+        "privacyPolicyURL": "https://fetchedby.com/privacy",
+        "termsOfServiceURL": "https://fetchedby.com/terms",
+        "defaultPrompt": [
+          "How much of my site's traffic this week was people, and how much was AI agents?",
+          "Which pages couldn't AI assistants read on my site?",
+          "How many clicks on my email campaign were real people?"
+        ],
+        "brandColor": "#1f6fd1",
+        "composerIcon": "./assets/logo.svg",
+        "logo": "./assets/logo.svg"
+      },
+      "onboardingSkill": "./skills/site-traffic-report/SKILL.md",
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Weekly traffic split between people and AI agents for the reviewer's site.",
+              "prompt": "Using FetchedBy, how much of my site's traffic in the last 7 days was people and how much was AI agents or bots?",
+              "tools_triggered": "list_sites, get_overview",
+              "expected_behavior": "Lists the reviewer's site, then reports counts of people versus automated visitors by kind (AI assistants, indexers, crawlers, browser agents, bots) for the last 7 days."
+            },
+            {
+              "description": "Where visitors came from, including AI assistants that sent people.",
+              "prompt": "Where did visitors to my site come from in the last week, according to FetchedBy?",
+              "tools_triggered": "list_sites, query_metric",
+              "expected_behavior": "Calls query_metric with metric traffic_sources and reports each source (for example Google, Hacker News, ChatGPT, Direct) with people and agent counts."
+            },
+            {
+              "description": "Pages AI tools failed to read.",
+              "prompt": "Can AI assistants read my site? Show me any pages they failed to load in FetchedBy.",
+              "tools_triggered": "list_sites, inspect_ai_readiness",
+              "expected_behavior": "Reports pages where AI fetchers got errors, rate limits or empty pages, with the agent and status, or says plainly that none failed."
+            },
+            {
+              "description": "Advice drawn from the site's own data.",
+              "prompt": "What should I do to get more out of my site's traffic? Use my FetchedBy data.",
+              "tools_triggered": "list_sites, get_recommendations",
+              "expected_behavior": "Returns up to a few recommendations, each with its level (act, watch, good), the finding and the evidence behind it."
+            },
+            {
+              "description": "Recent visitor journeys.",
+              "prompt": "Show me the last few visitor sessions on my site in FetchedBy and whether each was a person or an agent.",
+              "tools_triggered": "list_sites, list_sessions",
+              "expected_behavior": "Lists recent sessions with the pages visited in order, time on each page, and whether the visitor was a person or an agent."
+            }
+          ],
+          "negative": [
+            {
+              "description": "General question about web analytics with no request for the user's own data. FetchedBy should not be called; ChatGPT answers from general knowledge.",
+              "prompt": "What is the difference between a session and a pageview in web analytics?"
+            },
+            {
+              "description": "Request about a different analytics product. FetchedBy should not be called.",
+              "prompt": "How do I set up a conversion goal in Google Analytics 4?"
+            },
+            {
+              "description": "Unrelated request. FetchedBy should not be called.",
+              "prompt": "Write a short poem about the ocean."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Ask ChatGPT about your website's traffic: how many visitors were people and how many were AI assistants, crawlers or bots; where they came from; which pages AI tools couldn't read; and how many email-campaign clicks were real people. Read-only access to your FetchedBy sites."
+      }
+    }
+  }
+}

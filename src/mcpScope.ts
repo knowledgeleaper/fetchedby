@@ -20,6 +20,12 @@ export const fullAccess = (store: AnalyticsStore): McpScope => ({
   assertReadable: () => {},
 });
 
+// Apps a person connects through OAuth (ChatGPT, Claude) only read analytics; prepaid credit is for agents holding their own API token
+export function appAccess(store: AnalyticsStore, user: UserRecord, publicUrl: string): McpScope {
+  const { credit: _credit, rotateToken: _rotate, ...readOnly } = userAccess(store, user, publicUrl);
+  return readOnly;
+}
+
 export function userAccess(
   store: AnalyticsStore,
   user: UserRecord,

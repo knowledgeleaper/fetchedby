@@ -35,7 +35,7 @@ import { appActivityFor } from './appActivity.ts';
 import { connectedApps } from './appReport.ts';
 import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
-import { userAccess } from './mcpScope.ts';
+import { appAccess, userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -682,7 +682,7 @@ export async function handleAnalyticsRequest(
       ? MCP_METHOD_NOT_ALLOWED
       : !auth
         ? mcpUnauthorized(ctx.publicUrl)
-        : answerMcpPost(store, userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), body);
+        : answerMcpPost(store, auth.via === 'oauth' ? appAccess(store, auth.user, ctx.publicUrl) : userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), body);
     if (auth?.clientId) appActivityFor(store.db).noteMcpCalls(auth.clientId, auth.user.id, body);
     res.writeHead(reply.status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': CORS_EXPOSE_HEADERS, ...reply.headers });
     res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));

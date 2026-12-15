@@ -98,7 +98,7 @@ test('unregistered redirects, missing PKCE, cancelling and cross-site approval a
   }
 });
 
-test('directory readiness: read-only tool annotations, no rotate_token over OAuth, and privacy and terms pages', async () => {
+test('directory readiness: read-only tool annotations, no rotate_token or get_credit over OAuth, and privacy and terms pages', async () => {
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
     const user = store.createAccountUser('test');
@@ -107,6 +107,7 @@ test('directory readiness: read-only tool annotations, no rotate_token over OAut
     const withToken = await list(token);
     assert.ok(withToken.every((t) => t.annotations && (t.annotations.readOnlyHint || t.name === 'rotate_token')));
     assert.ok(withToken.some((t) => t.name === 'rotate_token'));
+    assert.ok(withToken.some((t) => t.name === 'get_credit'));
 
     const clientId = await registeredClient(store);
     const { verifier, challenge } = pkce();
@@ -115,7 +116,9 @@ test('directory readiness: read-only tool annotations, no rotate_token over OAut
     const tokens = await call(store, 'POST', '/oauth/token',
       new URLSearchParams({ grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: REDIRECT, code_verifier: verifier }).toString(), FORM);
     const overOAuth = await list(tokens.json.access_token);
-    assert.equal(overOAuth.some((t) => t.name === 'rotate_token'), false);
+    assert.equal(overOAuth.some((t) => t.name === 'rotate_token' || t.name === 'get_credit'), false);
+    const creditCall = await call(store, 'POST', '/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_credit', arguments: {} } }, { authorization: `Bearer ${tokens.json.access_token}` });
+    assert.match(JSON.stringify(creditCall.json), /no prepaid credit/);
     assert.ok(overOAuth.every((t) => t.annotations.readOnlyHint));
 
     for (const path of ['/privacy', '/terms']) {

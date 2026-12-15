@@ -144,8 +144,8 @@ export function handleMcpRequest(
     return {
       jsonrpc: '2.0',
       id: req.id ?? null,
-      // Connections that can't rotate (OAuth apps, the env token, stdio) don't see the tool, so directory apps stay read-only
-      result: { tools: scope.rotateToken ? MCP_TOOLS : MCP_TOOLS.filter((t) => t.name !== 'rotate_token') },
+      // A connection only sees the token and credit tools when it has a token to rotate or credit to read, so directory apps stay read-only
+      result: { tools: MCP_TOOLS.filter((t) => (t.name !== 'rotate_token' || scope.rotateToken) && (t.name !== 'get_credit' || scope.credit)) },
     };
   }
 
@@ -164,7 +164,7 @@ export function handleMcpRequest(
         const { token } = scope.rotateToken();
         data = { token, note: 'Your previous token no longer works. Replace it in your MCP configuration now.' };
       } else if (toolName === 'get_credit') {
-        if (!scope.credit) throw new Error('This connection has no account with credit (a local stdio connection).');
+        if (!scope.credit) throw new Error('This connection has no prepaid credit: apps connected through sign-in, and local connections, only read analytics.');
         data = scope.credit();
       } else if (toolName === 'list_sites') {
         data = scope.sites();
