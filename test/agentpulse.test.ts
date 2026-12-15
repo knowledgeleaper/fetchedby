@@ -479,7 +479,7 @@ test('serves public Docusaurus-style docs with Mermaid diagrams and escapes raw 
   const pages = loadDocPages();
   assert.deepEqual(
     pages.map((p) => p.slug),
-    ['intro', 'why-fetchedby', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment', 'numbers-differ']
+    ['intro', 'why-fetchedby', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment', 'numbers-differ', 'email-campaigns']
   );
   const titled = renderMarkdownToHtml('```mermaid title="How a visit is counted"\nflowchart LR\n  A --> B\n```');
   assert.ok(titled.html.includes('<figcaption class="code-head"><span>How a visit is counted</span></figcaption>'));

@@ -349,7 +349,7 @@ function renderDashboardHtml(user: UserRecord): string {
       <div id="sources"></div>
     </section>
     <section class="card">
-      <h2>Campaigns (7 days) <span class="sub">clicks on links tagged with utm_campaign, with email-security scanners separated from people. <a href="/docs/setup-tracking#email-and-crm-campaigns">How to tag links</a></span></h2>
+      <h2>Campaigns (7 days) <span class="sub">clicks on links tagged with utm_campaign, with email-security scanners separated from people. <a href="/docs/email-campaigns">How to tag links</a></span></h2>
       <div id="campaigns"></div>
     </section>
     <section class="card">
