@@ -29,7 +29,7 @@ const MCP_TOOLS = [
   {
     name: 'query_metric',
     annotations: { title: 'Query a metric', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    description: `Query a semantic metric: ${Object.keys(SEMANTIC_METRICS).join(', ')}. Call list_metrics for what each one returns.`,
+    description: `Query a semantic metric: ${Object.keys(SEMANTIC_METRICS).join(', ')}. list_metrics describes what each one returns.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -55,7 +55,7 @@ const MCP_TOOLS = [
   {
     name: 'get_recommendations',
     annotations: { title: 'Get recommendations', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    description: 'Tailored advice for growing this site\'s traffic and conversions, from fixed rules over its own data: AI agents failing at checkout, pages AI assistants can\'t read, AI assistants sending visitors, landing pages people leave, buying pages that don\'t convert, missing conversion tracking, and how automated the traffic is. Each item has a level (act, watch, good), the finding, advice and the data behind it. Explain the evidence when you pass it on.',
+    description: 'Tailored advice for growing this site\'s traffic and conversions, from fixed rules over its own data: AI agents failing at checkout, pages AI assistants can\'t read, AI assistants sending visitors, landing pages people leave, buying pages that don\'t convert, missing conversion tracking, and how automated the traffic is. Each item has a level (act, watch, good), the finding, advice and the data behind it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -103,14 +103,14 @@ const MCP_TOOLS = [
   {
     name: 'get_credit',
     annotations: { title: 'Get credit balance', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    description: 'The prepaid FetchedBy credit on this account: balance, daily spending cap, recent spending, and how to spend it or ask your owner to top it up.',
+    description: 'The prepaid FetchedBy credit on this account: balance, daily spending cap, recent spending, and the API endpoints for spending it or getting a card payment link to add more.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'rotate_token',
     // Replaces the token in use: the client must save the new one
     annotations: { title: 'Rotate API token', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-    description: 'Replace the bearer token this connection uses. Returns a new token; the current one stops working immediately, so update your MCP configuration with the new token before the next call.',
+    description: 'Replace the bearer token this connection uses. Returns a new token; the current one stops working immediately, so the MCP configuration needs the new token before the next call.',
     inputSchema: { type: 'object', properties: {} },
   },
 ];
