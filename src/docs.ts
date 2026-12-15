@@ -300,6 +300,7 @@ export function renderDocsPageHtml(slug?: string, isAuthenticated = false): { st
     a:hover { text-decoration: underline; }
     .topbar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; height: 58px; padding: 0 24px; background: rgba(11,14,20,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); font-size: 15px; }
+    .brand .home { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; }
     .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56,189,248,.35); }
     .top-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
     .btn-link { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
@@ -353,10 +354,10 @@ export function renderDocsPageHtml(slug?: string, isAuthenticated = false): { st
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/docs">
-      <span>FetchedBy</span>
-      <span class="badge">Docs</span>
-    </a>
+    <span class="brand">
+      <a class="home" href="/" title="FetchedBy home"><img src="/favicon.ico" alt="" width="20" height="20"><span>FetchedBy</span></a>
+      <a class="badge" href="/docs">Docs</a>
+    </span>
     <nav class="top-links">
       <a href="/docs/why-fetchedby">Why FetchedBy</a>
       <a href="/docs/setup-tracking">Setup</a>
@@ -370,7 +371,7 @@ export function renderDocsPageHtml(slug?: string, isAuthenticated = false): { st
       ${sidebarLinks}
     </aside>
     <main class="article">
-      <div class="crumb">Docs / ${escapeHtml(page.title)}</div>
+      <div class="crumb"><a href="/">Home</a> / <a href="/docs">Docs</a> / ${escapeHtml(page.title)}</div>
       ${contentHtml}
       <div class="pager">
         <div>${prevPage ? `<a href="/docs/${escapeHtml(prevPage.slug)}"><div class="dir">← Previous</div><div class="ptitle">${escapeHtml(prevPage.title)}</div></a>` : ''}</div>
