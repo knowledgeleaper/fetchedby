@@ -1,8 +1,8 @@
 {
   "name": "fetchedby",
   "displayName": "FetchedBy",
-  "version": "1.0.0",
-  "description": "Web analytics that separates people from AI agents. Ask Claude how much of your site's traffic was people versus AI assistants, crawlers and bots, where visitors came from, which pages AI tools couldn't read, and how many email-campaign clicks were real.",
+  "version": "1.0.1",
+  "description": "Web analytics that separates people from AI assistants, crawlers and bots. Ask Claude how much of your site's traffic was people versus AI assistants, crawlers and bots, where visitors came from, which pages AI tools couldn't read, and how many email-campaign clicks were real.",
   "author": {
     "name": "DecaData",
     "url": "https://fetchedby.com"
@@ -12,7 +12,7 @@
   "license": "MIT",
   "keywords": [
     "analytics",
-    "ai-agents",
+    "ai-traffic",
     "bots",
     "crawlers",
     "utm",

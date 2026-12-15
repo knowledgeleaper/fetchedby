@@ -1,6 +1,6 @@
 ---
 name: site-traffic-report
-description: Report who visited a website tracked in FetchedBy, separating people from AI assistants, AI search indexers, training crawlers, browser agents and other bots, with where they came from and what to do next. Use when the user asks about their site's traffic, visitors, bots or AI agents.
+description: Report who visited a website tracked in FetchedBy, separating people from AI assistants, AI search indexers, training crawlers, automated browsers and other bots, with where they came from and what to do next. Use when the user asks about their site's traffic, visitors, bots, crawlers or AI assistants.
 ---
 
 # Site traffic report
@@ -18,4 +18,4 @@ Report in this order:
 Rules:
 - "Unconfirmed" means a browser that never ran the page script. Don't count it as a person or as a bot; say what it is.
 - Quote the numbers the tools return. Don't estimate figures the tools didn't give.
-- If the site has no events yet, say so and point the user to the setup guide at https://fetchedby.com/docs/setup-tracking.
+- If the site has no events yet, say so: the site needs the FetchedBy tracking tag added to its pages, which the setup guide in the FetchedBy docs explains.

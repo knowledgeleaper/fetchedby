@@ -11,8 +11,8 @@ description: Find the pages of a website that AI assistants and AI search indexe
 
 Report:
 - The overall share of AI fetches that failed.
-- Each failing page with the agent, the status code or problem, and how many times it happened. Group repeats.
-- A fix for each kind of problem: a 403 usually means a firewall or bot rule is blocking the agent; a 429 means rate limiting; an empty page means the content only appears after JavaScript runs, so serve it in the HTML.
+- Each failing page with the visitor (for example ChatGPT-User), the status code or problem, and how many times it happened. Group repeats.
+- A fix for each kind of problem: a 403 usually means a firewall or bot rule is blocking that visitor; a 429 means rate limiting; an empty page means the content only appears after JavaScript runs, so serve it in the HTML.
 
 Rules:
 - If nothing failed, say so plainly; that's a good result.

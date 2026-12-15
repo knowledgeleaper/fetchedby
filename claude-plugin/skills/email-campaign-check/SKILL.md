@@ -17,4 +17,4 @@ For each campaign, report:
 Rules:
 - Explain once that corporate email-security gateways open every link before the recipient sees it, which inflates the click rates email tools report.
 - Microsoft Safe Links runs from Azure and usually shows as "unconfirmed", not as a link scanner. Say so when unconfirmed is high.
-- If there are no campaigns, explain how to tag links: https://fetchedby.com/docs/email-campaigns.
+- If there are no campaigns, explain that links need `utm_campaign`, `utm_source`, `utm_medium` and optionally `utm_content` tags; the FetchedBy docs page on email and CRM campaigns has examples.
