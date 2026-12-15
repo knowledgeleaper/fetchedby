@@ -101,12 +101,12 @@ export function arrivalsBySource(store: AnalyticsStore, siteId: string, cutoff: 
               CASE WHEN instr(path, '?') > 0 THEN substr(path, 1, instr(path, '?') - 1) ELSE COALESCE(path, '/') END AS landing,
               SUM(actor_type = 'human') AS people, SUM(actor_type = 'unconfirmed_browser') AS unconfirmed,
               SUM(actor_type NOT IN ('human', 'unconfirmed_browser')) AS agents,
-              SUM(session_id IS NOT NULL AND EXISTS (SELECT 1 FROM events c WHERE c.site_id = events.site_id AND c.session_id = events.session_id
-                AND c.event_name IN (${CONVERSION_SQL}))) AS conversions
+              SUM(session_id IN (SELECT session_id FROM events WHERE site_id = ? AND session_id IS NOT NULL AND event_name IN (${CONVERSION_SQL}))) AS conversions
        FROM events WHERE site_id = ? AND timestamp >= ? AND event_name = 'pageview'
        GROUP BY referrer, tag, campaign, landing`
     )
-    .all(siteId, cutoff) as unknown as ArrivalGroup[];
+    // An uncorrelated IN list is built once per query; a correlated EXISTS rescanned the site for every page view
+    .all(siteId, siteId, cutoff) as unknown as ArrivalGroup[];
 
   const totals = new Map<string, SourceRow & { landingPages: Visits[]; campaigns: Visits[] }>();
   for (const r of rows) {
