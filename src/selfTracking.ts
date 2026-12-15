@@ -4,7 +4,7 @@ import type { AnalyticsStore } from './db.ts';
 import { buildEdgeEvent } from './edge.ts';
 import { trackerVersion } from './trackerScript.ts';
 import { type Conversion, conversionScript } from './conversionTag.ts';
-import { campaignTag, sourceTag } from './trafficSources.ts';
+import { linkTagProps } from './linkTags.ts';
 
 // FetchedBy measures its own public site. Only content requests are recorded: the beacons the tracker sends
 // (/api/ingest), the tracker itself, the API, health checks and the operator's own visits are not, so measuring
@@ -56,9 +56,7 @@ export function recordOwnRequest(store: AnalyticsStore, req: IncomingMessage, pa
       signatureAgent: header(req, 'signature-agent'),
       statusCode,
     });
-    const tag = sourceTag(req.url);
-    const campaign = campaignTag(req.url);
-    store.ingest({ ...payload, props: { ...payload.props, ...(tag ? { source_tag: tag } : {}), ...(campaign ? { campaign } : {}) } });
+    store.ingest({ ...payload, props: { ...payload.props, ...linkTagProps(req.url) } });
     return traceId;
   } catch (err) {
     console.error(JSON.stringify({ self_tracking_failed: err instanceof Error ? err.message : String(err) }));

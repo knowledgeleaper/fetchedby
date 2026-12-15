@@ -349,6 +349,10 @@ function renderDashboardHtml(user: UserRecord): string {
       <div id="sources"></div>
     </section>
     <section class="card">
+      <h2>Campaigns (7 days) <span class="sub">clicks on links tagged with utm_campaign, with email-security scanners separated from people. <a href="/docs/setup-tracking#email-and-crm-campaigns">How to tag links</a></span></h2>
+      <div id="campaigns"></div>
+    </section>
+    <section class="card">
       <h2>Page Actions (24h) <span class="sub">clicks, outbound links, downloads, form submits and track() events</span></h2>
       <div id="page-actions"></div>
     </section>
@@ -458,6 +462,14 @@ function renderDashboardHtml(user: UserRecord): string {
           ? '<table><tr><th>Source</th><th>People</th><th>Agents</th><th>Unconfirmed</th><th>Conversions</th><th>Landing pages</th><th>Campaigns</th></tr>' +
             rows.map(r => '<tr><td>' + esc(r.source) + '</td><td>' + r.people + '</td><td>' + r.agents + '</td><td>' + r.unconfirmed + '</td><td>' + (r.conversions || 0) + '</td><td>' + names(r.landingPages) + '</td><td>' + names(r.campaigns) + '</td></tr>').join('') + '</table>'
           : '<div class="empty">No visits yet.</div>';
+      }).catch(() => {});
+      fetch('/api/metric/campaigns?' + q + '&windowHours=168', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
+        const rows = m.data || [];
+        const variants = (list) => (list || []).map(v => esc(v.content) + ' (' + v.people + (v.conversions ? ', ' + v.conversions + ' conv.' : '') + ')').join(', ');
+        document.getElementById('campaigns').innerHTML = rows.length
+          ? '<table><tr><th>Campaign</th><th>Source</th><th>Medium</th><th>Clicks</th><th>People</th><th>Unconfirmed</th><th>Link scanners</th><th>Other bots</th><th>Real clicks</th><th>Conversions</th><th>Variants (utm_content)</th></tr>' +
+            rows.map(r => '<tr><td>' + esc(r.campaign) + '</td><td>' + esc(r.source || '') + '</td><td>' + esc(r.medium || '') + '</td><td>' + r.arrivals + '</td><td>' + r.people + '</td><td>' + r.unconfirmed + '</td><td>' + r.linkScanners + '</td><td>' + r.otherAutomated + '</td><td>' + (r.peopleShare * 100).toFixed(0) + '%</td><td>' + r.conversions + '</td><td>' + variants(r.variants) + '</td></tr>').join('') + '</table>'
+          : '<div class="empty">No campaign clicks yet. Add utm_campaign (and utm_source, utm_medium) to the links in your emails or ads.</div>';
       }).catch(() => {});
       fetch('/api/metric/page_actions?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
         const a = (m.data && m.data.actions) || [];

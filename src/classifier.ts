@@ -1,4 +1,5 @@
 import { crawlerOperator } from './crawlerOperators.ts';
+import { linkScannerVendor } from './linkScanners.ts';
 import { scoreAutomation } from './automationSigns.ts';
 import { lookupNetwork } from './networkLookup.ts';
 import { signedOperator } from './signedAgents.ts';
@@ -202,8 +203,14 @@ export function classifyActor(payload: IngestPayload): ClassificationResult {
     }
   }
 
-  // 3. Check for browser-use / computer-use agents executing JS
   const network = lookupNetwork(payload.ip);
+  const scanner = linkScannerVendor(network?.asn);
+  if (scanner) {
+    reasons.push('email_security_network');
+    return { actorType: 'generic_bot', actorName: `${scanner} link scanner`, confidence: 0.9, reasons };
+  }
+
+  // 3. Check for browser-use / computer-use agents executing JS
   const agentCheck = scoreAutomation(ua, payload.behavior, { network, ranScript: payload.surface === 'web_js' });
   if (agentCheck.isAgent) {
     const operator = crawlerOperator(network?.asn);

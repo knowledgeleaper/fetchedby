@@ -3,6 +3,7 @@ import { recommendations } from './insights.ts';
 import { pageActions } from './pageActions.ts';
 import { sessionSummary } from './sessionSummary.ts';
 import { trafficSources } from './trafficSources.ts';
+import { campaigns } from './campaignReport.ts';
 import type { ActorType } from './types.ts';
 
 export interface OverviewReport {
@@ -126,6 +127,7 @@ export const SEMANTIC_METRICS: Record<string, SemanticMetricDefinition> = {
   page_actions: pageActions,
   recommendations,
   traffic_sources: trafficSources,
+  campaigns,
 };
 
 export function querySemanticMetric(
