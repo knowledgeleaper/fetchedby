@@ -358,7 +358,7 @@ function renderDashboardHtml(user: UserRecord): string {
       <div id="page-actions"></div>
     </section>
     ${isOwner ? `<section class="card">
-      <h2>Connected Apps <span class="sub">apps that registered with the MCP server, how far they got, and tool calls in the last 7 days</span></h2>
+      <h2>Connected Apps (all sites, owner only) <span class="sub">apps that registered with the MCP server, how far they got, and tool calls in the last 7 days. The same for every site, and only the owner account sees it</span></h2>
       <div id="apps"></div>
     </section>` : ''}
     <section class="card">
