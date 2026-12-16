@@ -561,7 +561,10 @@ export async function handleAnalyticsRequest(
     return;
   }
 
-  if (req.method === 'GET' && wordpressPluginRoute(res, pathname)) return;
+  if (req.method === 'GET' && wordpressPluginRoute(res, pathname)) {
+    recordOwnRequest(store, req, pathname, 200);
+    return;
+  }
 
   if (req.method === 'GET' && pathname === '/favicon.ico') {
     res.writeHead(200, { 'content-type': 'image/x-icon', 'cache-control': 'public, max-age=86400' });

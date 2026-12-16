@@ -28,6 +28,8 @@ test('the WordPress plugin downloads as an installable zip', async () => {
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-type'], 'application/zip');
     assert.match(res.headers['content-disposition'], /fetchedby-wordpress\.zip/);
+    const download = store.db.prepare('SELECT path FROM events WHERE site_id = ?').get('useagentpulse') as { path: string } | undefined;
+    assert.equal(download?.path, WORDPRESS_PLUGIN_PATH);
   } finally {
     store.close();
   }

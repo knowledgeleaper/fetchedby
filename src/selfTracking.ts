@@ -5,12 +5,13 @@ import { buildEdgeEvent } from './edge.ts';
 import { trackerVersion } from './trackerScript.ts';
 import { type Conversion, conversionScript } from './conversionTag.ts';
 import { linkTagProps } from './linkTags.ts';
+import { WORDPRESS_PLUGIN_PATH } from './wordpressPluginRoute.ts';
 
 // FetchedBy measures its own public site. Only content requests are recorded: the beacons the tracker sends
 // (/api/ingest), the tracker itself, the API, health checks and the operator's own visits are not, so measuring
 // can't feed on itself.
 const TRACKED_PATHS = new Set([
-  '/', '/demo', '/agents', '/caught', '/buy', '/llms.txt', '/llm.txt', '/openapi.json', '/.well-known/x402', '/agents.json', '/.well-known/agents.json', '/robots.txt', '/stories/three-tools-three-answers',
+  '/', '/demo', '/agents', '/caught', '/buy', '/llms.txt', '/llm.txt', '/openapi.json', '/.well-known/x402', '/agents.json', '/.well-known/agents.json', '/robots.txt', '/stories/three-tools-three-answers', WORDPRESS_PLUGIN_PATH,
 ]);
 
 export const selfSiteId = () => process.env.AGENTPULSE_SELF_SITE?.trim() || 'useagentpulse';
