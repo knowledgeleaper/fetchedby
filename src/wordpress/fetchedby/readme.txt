@@ -1,0 +1,52 @@
+=== FetchedBy ===
+Contributors: decadata
+Tags: analytics, ai, bots, crawlers, chatgpt
+Requires at least: 5.6
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: MIT
+License URI: https://opensource.org/licenses/MIT
+
+Analytics that separates people from AI assistants, crawlers and bots, including AI fetchers that never run JavaScript.
+
+== Description ==
+
+FetchedBy labels every visit to your site: a person, an AI assistant fetching a page for someone (ChatGPT, Claude, Perplexity), an AI search or training crawler, a browser agent, or another bot. It also flags pages AI couldn't read, such as pages that return errors to AI fetchers.
+
+Most AI fetchers never run JavaScript, so script-based analytics never sees them. This plugin adds the FetchedBy page script and also reports each visit from your server, then merges the two so every visit is counted once.
+
+* People and AI agents in one dashboard
+* Email and CRM campaigns: real clicks separated from email-security link scanners
+* Weekly email report, and answers in Claude or ChatGPT through the FetchedBy connector
+* Logged-in editors and administrators are not counted
+
+= External service =
+
+This plugin sends visit data to FetchedBy (https://fetchedby.com), or to your own FetchedBy server if you set one. For each page request it sends the page address, referrer, user agent, IP address, response status and a few request headers used to tell browsers from bots. FetchedBy keeps the network and country an address belongs to and a daily salted hash for counting unique visitors; it does not store the IP address itself. The page script keeps a random session ID in the browser's local storage and sets no cookies.
+
+* Terms: https://fetchedby.com/terms
+* Privacy: https://fetchedby.com/privacy
+
+FetchedBy is open source (MIT) and can be self-hosted: https://github.com/knowledgeleaper/fetchedby
+
+== Installation ==
+
+1. Install and activate the plugin.
+2. Start a free trial at https://fetchedby.com/try, or add a site in your FetchedBy dashboard, and copy its site ID.
+3. In WordPress, open Settings, then FetchedBy, paste the site ID and save.
+
+== Frequently Asked Questions ==
+
+= Does it work with page caching? =
+
+Yes. Cached pages are served without WordPress running, so those visits are counted by the page script alone, which sees people and browser agents. Uncached requests are also counted from the server, which catches AI fetchers that never run JavaScript.
+
+= Does it slow pages down? =
+
+The page script loads with defer. The server-side report is sent after the page has been delivered where the server supports it (PHP-FPM), and otherwise with a half-second limit.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release.

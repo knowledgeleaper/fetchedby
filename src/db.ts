@@ -501,7 +501,7 @@ export class AnalyticsStore {
       .prepare('INSERT OR IGNORE INTO sites (site_id, name, domain, ingest_key, created_at) VALUES (?, ?, NULL, NULL, ?)')
       .run(siteId, siteId, timestamp);
     const path = payload.path ?? '/';
-    const traceId = payload.traceId ?? null;
+    let traceId = payload.traceId ?? null;
     const classification = classifyActor(payload);
     const actorId = this.computeActorId(payload, timestamp);
 
@@ -520,8 +520,11 @@ export class AnalyticsStore {
       const existing = this.db
         .prepare('SELECT * FROM events WHERE site_id = ? AND trace_id = ? AND event_name = ? LIMIT 1')
         .get(siteId, traceId, payload.eventName) as EventRow | undefined;
+      // A cached page hands every visitor the same trace, so only the first browser to report can claim it
+      const claimedByBrowser = existing?.surface === 'web_js' && payload.surface === 'web_js';
+      if (claimedByBrowser) traceId = null;
 
-      if (existing) {
+      if (existing && !claimedByBrowser) {
         const existingProps = JSON.parse(existing.props_json || '{}') as Record<string, unknown>;
         const existingBehavior = existingProps.behavior as BehavioralSignals | undefined;
         // A signed request already named its operator; the page script can't see that header, so it mustn't overrule it

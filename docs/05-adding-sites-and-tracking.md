@@ -27,6 +27,8 @@ curl -X POST https://fetchedby.com/api/sites \
 
 ## Step 2: Add the Script to `<head>`
 
+On WordPress, the [FetchedBy plugin](/docs/wordpress) does this step and Step 3 for you.
+
 Place this in the `<head>` of your site to track human visits, Web Vitals duration, custom events, and browser-use agent signals:
 
 ```html

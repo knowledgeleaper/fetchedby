@@ -43,6 +43,7 @@ import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfT
 import { siteHostsFor } from './siteHosts.ts';
 import { oauthGrantsFor } from './oauthGrants.ts';
 import { oauthRoute } from './oauthRoutes.ts';
+import { wordpressPluginRoute } from './wordpressPluginRoute.ts';
 import { renderPrivacyPage } from './privacyPage.ts';
 import { renderStoryPage, STORY_PATH } from './storyPage.ts';
 import { renderTermsPage } from './termsPage.ts';
@@ -559,6 +560,8 @@ export async function handleAnalyticsRequest(
     res.end(trackerScript);
     return;
   }
+
+  if (req.method === 'GET' && wordpressPluginRoute(res, pathname)) return;
 
   if (req.method === 'GET' && pathname === '/favicon.ico') {
     res.writeHead(200, { 'content-type': 'image/x-icon', 'cache-control': 'public, max-age=86400' });

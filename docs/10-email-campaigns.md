@@ -14,10 +14,12 @@ The click rate your email tool reports counts every time a link was opened, and 
 | Column | What it counts |
 |---|---|
 | People | Visits where the page script confirmed a real browser in use |
-| Unconfirmed | A browser address bar, but the page script never ran. Often Microsoft Safe Links, which runs from Azure and can't be told apart by network alone |
-| Link scanners | Visits from the networks of email-security gateways: Mimecast, Proofpoint, Cisco Secure Email, Barracuda, Retarus, AppRiver, Zix, Hornetsecurity, Abnormal Security and Trend Micro |
+| Unconfirmed | A browser address bar, but the page script never ran |
+| Link scanners | Visits from the networks of email-security gateways: Mimecast, Proofpoint, Cisco Secure Email, Barracuda, Retarus, AppRiver, Zix, Hornetsecurity, Abnormal Security and Trend Micro. Also scanners that run a full browser in the cloud, such as Microsoft Safe Links: a visit from a data-centre network that opens another tagged link within 5 seconds, which nobody reading the email does |
 | Other bots | Any other automated visitor |
 | Real clicks | People as a share of all clicks |
 | Conversions | People's sessions that reached a goal such as `signup` or `purchase` |
+
+Mail clients sometimes wrap a long link at a hyphen, so a click can arrive as `dec-` instead of `dec-renewal`; those clicks are counted with the full campaign. Short campaign names avoid it.
 
 `utm_content` variants are listed per campaign with their people and conversions, so you can compare version A with version B. Read the report with `GET /api/metric/campaigns?siteId=my-blog&windowHours=168`, or MCP `query_metric` with `campaigns`. The dashboard shows the last 7 days.

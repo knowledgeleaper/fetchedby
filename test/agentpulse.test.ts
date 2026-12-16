@@ -89,6 +89,11 @@ test('deduplicates Edge HTTP fetch and Browser JS pageview sharing the same trac
     assert.equal(second.statusCode, 200);
     assert.equal(second.bytesOut, 12000);
     assert.equal(store.listRecent('default', 10).length, 1);
+
+    // A second visitor reading a cached copy of the same page carries the same trace but is a separate visit
+    const cached = store.ingest({ traceId: edge.traceId, surface: 'web_js', eventName: 'pageview', path: '/pricing', userAgent: 'Mozilla/5.0 Chrome/130.0', ip: '198.51.100.4', behavior: { pointerEntropy: 0.7 } });
+    assert.notEqual(cached.id, first.id);
+    assert.equal(store.listRecent('default', 10).length, 2);
   } finally {
     store.close();
   }
@@ -479,7 +484,7 @@ test('serves public Docusaurus-style docs with Mermaid diagrams and escapes raw 
   const pages = loadDocPages();
   assert.deepEqual(
     pages.map((p) => p.slug),
-    ['intro', 'why-fetchedby', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment', 'numbers-differ', 'email-campaigns']
+    ['intro', 'why-fetchedby', 'how-it-works', 'bot-test', 'setup-tracking', 'plans-and-billing', 'mcp-and-api', 'deployment', 'numbers-differ', 'email-campaigns', 'wordpress']
   );
   const titled = renderMarkdownToHtml('```mermaid title="How a visit is counted"\nflowchart LR\n  A --> B\n```');
   assert.ok(titled.html.includes('<figcaption class="code-head"><span>How a visit is counted</span></figcaption>'));
