@@ -7,6 +7,7 @@ import { eventQuotaFor } from './eventQuota.ts';
 import { loadHostedSigns } from './hostedSigns.ts';
 import { keepIpDatabaseFresh } from './ipDatabaseRefresh.ts';
 import { agenticTrends } from './agenticTrends.ts';
+import { scheduleSweepRecount } from './cloudBrowserSweeps.ts';
 import { reportMailer } from './reportMailer.ts';
 import { scheduleExpiryReminders } from './expiryReminders.ts';
 import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
@@ -43,6 +44,7 @@ if (command === 'serve') {
   if (process.env.AGENTPULSE_IPDB === 'dbip') keepIpDatabaseFresh(process.env.AGENTPULSE_IPDB_DIR || join(dirname(dbPath), 'ipdb'));
   const hosted = await loadHostedSigns();
   console.log(`Automation checks: open${hosted ? ` + ${hosted} hosted` : ' only'}`);
+  scheduleSweepRecount(store.db);
   const mailer = reportMailer();
   if (mailer) {
     scheduleWeeklyReports({ store, mailer, publicUrl });
