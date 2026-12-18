@@ -34,6 +34,9 @@ const PAGE_STYLES = `
 .stats div span { display: block; color: var(--ink-2); font-size: .85rem; }
 .stats div strong { font-size: 1.5rem; font-weight: 600; }
 .stats div small { display: block; color: var(--ink-2); font-size: .8rem; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin: 1.75rem 0 1.25rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 4px; }
+.cta a.button { font-weight: 600; padding: .6rem 1.2rem; border-radius: 4px; background: var(--accent); color: var(--page); text-decoration: none; white-space: nowrap; }
+.cta a.button:hover { filter: brightness(1.08); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
 @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
 `;
@@ -47,6 +50,11 @@ function rangePicker(current: DemoRange): string {
   return `<nav class="range" aria-label="Time range">${(Object.keys(DEMO_RANGES) as DemoRange[])
     .map((r) => `<a href="/demo?range=${r}"${r === current ? ' aria-current="true"' : ''}>${DEMO_RANGES[r].label}</a>`)
     .join('')}</nav>`;
+}
+
+function trialCta(links: PublicPageLinks): string {
+  if (!links.trial) return '';
+  return `<p class="cta"><a class="button" href="/try">See this for your own site</a><span class="muted">Free for 14 days, no card needed. Add one script tag or the WordPress plugin.</span></p>`;
 }
 
 function emptyState(): string {
@@ -85,6 +93,7 @@ ${rangePicker(data.range)}
   <div><span>People's sessions</span><strong>${formatCount(data.humanSessions.sessions)}</strong></div>
   <div><span>Average session</span><strong>${duration(data.humanSessions.avgDurationSec)}</strong></div>
 </div>
+${trialCta(links)}
 ${agentModeLine(agentModeTried, data.humanSessions.sessions)}
 
 <h2>Visits per ${byHour ? 'hour (UTC)' : 'day'}</h2>
@@ -125,6 +134,7 @@ ${data.readinessIssues.length
       .map((r) => `<tr><td><code>${escapeHtml(r.path)}</code></td><td>${escapeHtml(issueLabel(r.issue))}</td><td class="num">${formatCount(r.count)}</td></tr>`).join('')}</tbody></table>`
     : '<p class="muted">None in this range: every page an AI fetcher asked for came back readable.</p>'}
 ${appsHtml}
+${trialCta(links)}
 `;
 
   return publicPage({
