@@ -52,7 +52,7 @@ async function apiRoute(io: CreditRouteIo, req: IncomingMessage, res: ServerResp
   if (!user) return json(res, 401, { error: 'Send your API token: Authorization: Bearer <token>' });
   if (req.method === 'GET' && pathname === '/api/credit') {
     const summary = creditSummary(io.ctx.store, user.id, io.ctx.publicUrl);
-    return summary ? json(res, 200, summary) : json(res, 404, { error: 'This account has no credit yet.', topUp: `POST ${io.ctx.publicUrl}/api/credit/topup {"usd":10}` });
+    return json(res, 200, summary ?? { balanceUsd: 0, hasCredit: false, note: 'This account has no credit yet.', topUp: `POST ${io.ctx.publicUrl}/api/credit/topup {"usd":10}` });
   }
   const body = await readJson(io);
   if (!body) return json(res, 400, { error: 'Body must be JSON' });

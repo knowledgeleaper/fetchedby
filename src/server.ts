@@ -456,6 +456,7 @@ function renderDashboardHtml(user: UserRecord): string {
       const res = await fetch('/api/credit', { credentials: 'same-origin' }).catch(() => null);
       if (!res || !res.ok) return;
       const c = await res.json();
+      if (c.hasCredit === false) return;
       const el = document.getElementById('credit');
       el.textContent = 'Credit $' + Number(c.balanceUsd).toFixed(2) + ' · top up';
       el.hidden = false;
@@ -472,7 +473,6 @@ function renderDashboardHtml(user: UserRecord): string {
         : '<div class="empty">No apps have registered yet.</div>';
     }
     async function load() {
-      loadCredit();
       loadApps();
       await loadSites();
       const q = 'siteId=' + encodeURIComponent(currentSiteId);
@@ -553,6 +553,7 @@ function renderDashboardHtml(user: UserRecord): string {
       await fetch('/api/ingest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sample) });
       load();
     }
+    loadCredit();
     load();
   </script>
 </body>
