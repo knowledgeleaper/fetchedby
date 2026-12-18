@@ -298,6 +298,9 @@ function renderDashboardHtml(user: UserRecord): string {
     .pill.unconfirmed_browser { color: var(--muted); }
     .pill.spoofed_or_scraper, .pill.ai_trainer { color: var(--red); border-color: rgba(248,81,73,.4); }
     .empty { color: var(--muted); font-size: 13px; }
+    .site-id { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .site-id code { font-size: 18px; font-weight: 700; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; }
+    .snippet { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 8px 0; }
   </style>
 </head>
 <body>
@@ -319,6 +322,18 @@ function renderDashboardHtml(user: UserRecord): string {
     </div>
   </header>
   <main>
+    <section class="card" id="site-setup">
+      <h2>Your site</h2>
+      <div class="site-id"><span class="sub">Site ID</span><code id="site-id"></code><button onclick="copyText(currentSiteId, this)">Copy</button><span class="sub" id="site-domain"></span></div>
+      <details>
+        <summary class="sub" style="cursor:pointer;margin-top:10px">How to install it</summary>
+        <p class="sub"><b>WordPress:</b> install the <a href="/docs/wordpress">FetchedBy plugin</a>, then paste the site ID above into Settings → FetchedBy.</p>
+        <p class="sub"><b>Any other site</b> (Shopify, Squarespace, Wix, your own code): add this to the &lt;head&gt; of every page.</p>
+        <pre class="snippet" id="site-snippet"></pre>
+        <button onclick="copyText(document.getElementById('site-snippet').textContent, this)">Copy snippet</button>
+        <p class="sub" id="site-key-note" hidden>This site has an ingest key: add <code>?key=YOUR-INGEST-KEY</code> to the end of data-endpoint.</p>
+      </details>
+    </section>
     <section class="card" id="tokenBox" hidden><h2>New API token</h2><pre style="white-space:pre-wrap;word-break:break-all;margin:0 0 8px"></pre><p class="sub" style="margin:0"></p></section>
     <div class="grid-3" id="summary-cards"></div>
     <div class="grid-2">
@@ -380,8 +395,24 @@ function renderDashboardHtml(user: UserRecord): string {
         currentSiteId = sites[0].siteId;
       }
       select.innerHTML = sites
-        .map(s => '<option value="' + esc(s.siteId) + '"' + (s.siteId === currentSiteId ? ' selected' : '') + '>' + esc(s.name) + ' (' + esc(s.events24h ?? 0) + ')</option>')
+        .map(s => '<option value="' + esc(s.siteId) + '"' + (s.siteId === currentSiteId ? ' selected' : '') + '>' + esc(s.name) + (s.name === s.siteId ? '' : ' · ' + esc(s.siteId)) + ' (' + esc(s.events24h ?? 0) + ')</option>')
         .join('');
+      showSiteSetup(sites.find(s => s.siteId === currentSiteId));
+    }
+    function showSiteSetup(site) {
+      document.getElementById('site-setup').hidden = !site;
+      if (!site) return;
+      document.getElementById('site-id').textContent = site.siteId;
+      document.getElementById('site-domain').textContent = site.domain || '';
+      document.getElementById('site-snippet').textContent =
+        '<script defer src="' + location.origin + '/tracker.js" data-site="' + site.siteId + '" data-endpoint="' + location.origin + '/api/ingest"></' + 'script>';
+      document.getElementById('site-key-note').hidden = !site.hasIngestKey;
+    }
+    async function copyText(text, button) {
+      await navigator.clipboard.writeText(text);
+      const label = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = label; }, 1500);
     }
     function onSiteChange() {
       currentSiteId = document.getElementById('site-select').value;
