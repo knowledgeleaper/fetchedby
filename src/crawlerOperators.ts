@@ -4,4 +4,6 @@ const OPERATOR_BY_ASN: Record<number, string> = {
   32934: 'Meta',
 };
 
+export const CRAWLER_OPERATOR_ASNS = Object.keys(OPERATOR_BY_ASN).map(Number);
+
 export const crawlerOperator = (asn: number | null | undefined): string | undefined => (asn ? OPERATOR_BY_ASN[asn] : undefined);

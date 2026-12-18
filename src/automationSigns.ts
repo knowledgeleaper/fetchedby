@@ -1,3 +1,4 @@
+import { crawlerOperator } from './crawlerOperators.ts';
 import type { NetworkInfo } from './networkLookup.ts';
 import type { BehavioralSignals } from './types.ts';
 
@@ -20,6 +21,8 @@ const OPEN_SIGNS: AutomationSign[] = [
   { name: 'navigator_webdriver', points: (_ua, b) => (b.webdriver ? 3 : 0) },
   { name: 'headless_signal', points: (_ua, b) => (b.headless ? 2 : 0) },
   { name: 'missing_viewport', points: (_ua, b) => (b.viewportMissing ? 1 : 0) },
+  // Meta's crawler stopped showing any automation flags in December 2026; its network is the giveaway
+  { name: 'crawler_operator_network', points: (_ua, _b, facts) => (facts.ranScript && crawlerOperator(facts.network?.asn) ? 2 : 0) },
 ];
 
 const registered: AutomationSign[] = [];
