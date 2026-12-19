@@ -7,7 +7,7 @@ export const REDDIT_AD: AdCampaign = {
   campaign: 'reddit-test-2026-12',
   network: 'Reddit',
   since: '2026-12-17T20:30:00.000Z',
-  ads: { analytics: 'Analytics & SEO', wordpress: 'WordPress', agencies: 'Agencies', stores: 'Store owners' },
+  ads: { live_ad: 'Live results', analytics: 'Analytics & SEO', wordpress: 'WordPress', agencies: 'Agencies', stores: 'Store owners' },
 };
 
 export interface AdOutcome { clicks: number; read: number; trialPage: number }
