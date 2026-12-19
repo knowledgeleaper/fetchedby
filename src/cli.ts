@@ -9,6 +9,7 @@ import { keepIpDatabaseFresh } from './ipDatabaseRefresh.ts';
 import { agenticTrends } from './agenticTrends.ts';
 import { scheduleSweepRecount } from './cloudBrowserSweeps.ts';
 import { recountOperatorCrawls } from './operatorCrawlRecount.ts';
+import { scheduleRedditConversions } from './redditConversionSender.ts';
 import { reportMailer } from './reportMailer.ts';
 import { scheduleExpiryReminders } from './expiryReminders.ts';
 import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
@@ -54,6 +55,7 @@ if (command === 'serve') {
     scheduleExpiryReminders({ store, mailer, publicUrl });
   }
   console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);
+  console.log(`Reddit conversions: ${scheduleRedditConversions(store.db)}`);
   const server = createAnalyticsServer(store);
   server.listen(port, () => {
     console.log(`FetchedBy listening on http://localhost:${port} (db: ${dbPath})`);
