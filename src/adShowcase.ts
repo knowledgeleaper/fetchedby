@@ -21,21 +21,29 @@ interface Arrival { actor: string; content: string | null; pages: number; longes
 const READ_MS = 10_000;
 const QUICK_MS = 3_000;
 
-// One row per visit: the first tagged page view, plus what that session went on to do
+// One row per visit: the first tagged page view, plus what that session went on to do. Sessions are read in one
+// pass over the campaign's dates because events has no session_id index; a lookup per visit took 20+ seconds.
 const ARRIVALS_SQL = `
-WITH tagged AS (
+WITH tagged AS MATERIALIZED (
   SELECT COALESCE(session_id, 'event-' || id) AS visit, session_id, MIN(timestamp) AS first_at, actor_type, json_extract(props_json, '$.content') AS content
   FROM events
   WHERE site_id = ? AND event_name = 'pageview' AND timestamp >= ? AND json_extract(props_json, '$.campaign') = ?
   GROUP BY visit
+),
+sessions AS (
+  SELECT session_id,
+    COUNT(DISTINCT CASE WHEN event_name = 'pageview' THEN substr(path, 1, instr(path || '?', '?') - 1) END) AS pages,
+    MAX(CASE WHEN event_name = 'page_exit' THEN duration_ms END) AS longestMs,
+    SUM(CASE WHEN event_name = 'page_exit' THEN COALESCE(json_extract(props_json, '$.behavior.scrollEvents'), 0) ELSE 0 END) AS scrolls,
+    SUM(event_name NOT IN ('pageview', 'page_exit')) AS actions,
+    SUM(event_name = 'pageview' AND path LIKE '/try%') AS trialPage
+  FROM events
+  WHERE site_id = ? AND timestamp >= ? AND session_id IN (SELECT session_id FROM tagged WHERE session_id IS NOT NULL)
+  GROUP BY session_id
 )
-SELECT t.actor_type AS actor, t.content,
-  (SELECT COUNT(DISTINCT substr(s.path, 1, instr(s.path || '?', '?') - 1)) FROM events s WHERE s.site_id = ? AND s.session_id = t.session_id AND s.event_name = 'pageview') AS pages,
-  (SELECT MAX(s.duration_ms) FROM events s WHERE s.site_id = ? AND s.session_id = t.session_id AND s.event_name = 'page_exit') AS longestMs,
-  (SELECT COALESCE(SUM(json_extract(s.props_json, '$.behavior.scrollEvents')), 0) FROM events s WHERE s.site_id = ? AND s.session_id = t.session_id AND s.event_name = 'page_exit') AS scrolls,
-  (SELECT COUNT(*) FROM events s WHERE s.site_id = ? AND s.session_id = t.session_id AND s.event_name NOT IN ('pageview', 'page_exit')) AS actions,
-  (SELECT COUNT(*) FROM events s WHERE s.site_id = ? AND s.session_id = t.session_id AND s.event_name = 'pageview' AND s.path LIKE '/try%') AS trialPage
-FROM tagged t`;
+SELECT t.actor_type AS actor, t.content, COALESCE(s.pages, 0) AS pages, s.longestMs, COALESCE(s.scrolls, 0) AS scrolls,
+  COALESCE(s.actions, 0) AS actions, COALESCE(s.trialPage, 0) AS trialPage
+FROM tagged t LEFT JOIN sessions s ON s.session_id = t.session_id`;
 
 const read = (a: Arrival) => (a.scrolls > 0 && (a.longestMs ?? 0) >= READ_MS) || a.pages > 1 || a.actions > 0;
 const isClick = (a: Arrival) => a.actor === 'human' || a.actor === 'unconfirmed_browser';
@@ -46,7 +54,7 @@ function outcome(arrivals: Arrival[]): AdOutcome {
 }
 
 export function adShowcase(db: DatabaseSync, siteId: string, ad: AdCampaign): AdShowcase {
-  const arrivals = db.prepare(ARRIVALS_SQL).all(siteId, ad.since, ad.campaign, siteId, siteId, siteId, siteId, siteId) as unknown as Arrival[];
+  const arrivals = db.prepare(ARRIVALS_SQL).all(siteId, ad.since, ad.campaign, siteId, ad.since) as unknown as Arrival[];
   const people = arrivals.filter((a) => a.actor === 'human');
   const idle = people.filter((a) => !read(a));
   const byAd = Object.entries(ad.ads)
