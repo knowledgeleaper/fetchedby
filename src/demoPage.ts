@@ -68,7 +68,9 @@ function agentModeLine(tried: number, sessions: number): string {
   return `<p class="small muted">🤖 ${formatCount(tried)} ${tried === 1 ? 'person' : 'people'} switched this site to agent mode${pct}, to see it the way an AI agent reads it. The toggle is at the top.</p>`;
 }
 
-export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string, agentModeTried = 0, appsHtml = ''): string {
+export interface AdSection { html: string; first: boolean }
+
+export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string, agentModeTried = 0, appsHtml = '', ad: AdSection = { html: '', first: false }): string {
   const range = DEMO_RANGES[data.range];
   const share = Math.round(data.agentShare * 100);
   const byHour = range.bucket === 'hour';
@@ -83,6 +85,7 @@ export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags:
     : `
 <h1>Who reads fetchedby.com</h1>
 <p class="lede">This is FetchedBy measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>
+${ad.first ? `${ad.html}${trialCta(links)}<h2>All visits to fetchedby.com</h2>` : ''}
 ${rangePicker(data.range)}
 <p class="hero">${share}%</p>
 <p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots. Another ${Math.round((data.unconfirmed / data.visits) * 100)}% looked like browsers but never ran the page script, so they aren't counted as people: most are bots, some are people who block scripts.</p>
@@ -114,6 +117,7 @@ ${agents.length ? tableView('Agents', ['Agent', 'Visits'], data.namedAgents.map(
 <p class="small"><a href="/agents">Compare how each agent behaves</a></p>
 </section>
 </div>
+${ad.first ? '' : ad.html}
 
 <h2>Where visits came from</h2>
 <table><thead><tr><th>Source</th><th class="num">Agents and bots</th><th class="num">People</th><th class="num">Unconfirmed</th></tr></thead><tbody>
