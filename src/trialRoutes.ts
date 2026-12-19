@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { noteRecoveryEmail, requestRecoveryEmail } from './accountRecovery.ts';
 import { notifyAdmin } from './adminNotifier.ts';
+import { connectReturnPath } from './connectReturn.ts';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -52,17 +53,20 @@ function send(res: ServerResponse, status: number, type: string, body: string, h
 }
 
 async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
-  const request = trialRequest(Object.fromEntries(new URLSearchParams(await io.readBody())));
+  const fields = Object.fromEntries(new URLSearchParams(await io.readBody()));
+  const request = trialRequest(fields);
+  const connect = connectReturnPath(fields.connect);
   if (!io.mailer) request.reports = false;
   const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
   if ('error' in outcome) {
-    send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error }));
+    send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error, connect }));
     return;
   }
   const referrer = attributeSignup(io.ctx.store.db, outcome.userId, request.ref || io.cookieRef);
   void notifyAdmin(io.ctx.publicUrl, { kind: 'trial', via: 'free', siteId: outcome.siteId, plan: 'trial', paidUntil: outcome.paidUntil,
     email: request.email || null, reports: request.reports, referrer, detail: 'Started from the /try form' });
-  const signedIn = Boolean(request.email && request.password);
+  // Someone mid-way through connecting an app is signed in, so the approval page they return to only needs Allow
+  const signedIn = Boolean(request.email && request.password) || Boolean(connect);
   const reportNote = io.mailer && request.reports
     ? (await requestWeeklyReport({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.siteId, request.email)).message
     : undefined;
@@ -70,7 +74,7 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   if (io.mailer && request.email && request.reports) noteRecoveryEmail(io.ctx.store, outcome.userId, request.email);
   else if (io.mailer && request.email) await requestRecoveryEmail({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.userId, request.email);
   const headers: Record<string, string> = signedIn ? { 'set-cookie': io.sessionCookie(outcome.userId) } : {};
-  send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links,
+  send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links, continueTo: connect,
     headTags: io.headTags({ path: '/try/started', conversion: { name: 'signup', props: { via: 'trial' }, once: outcome.siteId } }) }), headers);
 }
 
@@ -111,7 +115,8 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
 // Answers the trial routes and returns true, or returns false for any other path
 export async function trialRoute(io: TrialRouteIo, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
   if (req.method === 'GET' && pathname === '/try') {
-    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { siteId: freeSiteId(io) }, headTags: io.headTags() }));
+    const connect = connectReturnPath(new URL(req.url ?? '/', 'https://fetchedby.invalid').searchParams.get('connect'));
+    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { siteId: freeSiteId(io) }, headTags: io.headTags(), connect }));
     return true;
   }
   if (req.method === 'POST' && pathname === '/try') {

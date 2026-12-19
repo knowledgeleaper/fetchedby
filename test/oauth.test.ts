@@ -132,3 +132,42 @@ test('directory readiness: read-only tool annotations, no rotate_token or get_cr
     store.close();
   }
 });
+
+test('someone without an account starts a trial from the approval page and comes back signed in to finish connecting', async () => {
+  const saved = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = 'sk_test_x';
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const clientId = await registeredClient(store);
+    const { challenge } = pkce();
+    const page = await call(store, 'GET', `/oauth/authorize?${authorizeQuery(clientId, challenge)}`);
+    const href = page.text.match(/href="(\/try\?connect=[^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
+    assert.ok(href, 'the signed-out approval page offers a trial');
+
+    const trialPage = await call(store, 'GET', href!);
+    assert.match(trialPage.text, /finish connecting/);
+    const connect = new URL(href!, 'https://x').searchParams.get('connect')!;
+    assert.match(trialPage.text, /name="connect"/);
+
+    const started = await call(store, 'POST', '/try', `siteId=connect-trial&connect=${encodeURIComponent(connect)}`, { ...FORM, 'cf-connecting-ip': '198.51.100.9' });
+    assert.equal(started.status, 201);
+    const back = started.text.match(/href="(\/oauth\/authorize\?[^"]+)"[^>]*>Continue connecting/)?.[1]?.replaceAll('&amp;', '&');
+    assert.equal(back, connect);
+    const cookie = (started.headers['set-cookie'] ?? '').split(';')[0]!;
+    assert.match(cookie, /=/, 'signed in without needing a password');
+
+    const approval = await call(store, 'GET', back!, undefined, { cookie });
+    assert.match(approval.text, /Signed in as/);
+    assert.doesNotMatch(approval.text, /Start a free trial/);
+    const allowed = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow`, { ...FORM, cookie });
+    assert.equal(allowed.status, 302);
+    assert.ok(new URL(allowed.headers.location).searchParams.get('code'));
+
+    const offsite = await call(store, 'GET', '/try?connect=' + encodeURIComponent('https://evil.example/oauth/authorize?x=1'));
+    assert.doesNotMatch(offsite.text, /name="connect"/, 'only this site\'s own approval page is a return address');
+  } finally {
+    store.close();
+    if (saved === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = saved;
+  }
+});

@@ -1,4 +1,5 @@
 import { BUY_FORM_STYLES } from './buyPage.ts';
+import { authorizePath } from './connectReturn.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export interface ConsentPageInput {
@@ -23,11 +24,18 @@ function credentials(signedInAs: string | undefined): string {
 <p class="small muted">Lost your token? <a href="/account/recover">Get a new one by email</a>, then come back to this page.</p>`;
 }
 
+function newAccount(c: ConsentPageInput): string {
+  const href = `/try?connect=${encodeURIComponent(authorizePath(c.params))}`;
+  return `<p class="cta"><strong>No FetchedBy account yet?</strong> <a class="button" href="${escapeHtml(href)}">Start a free trial</a><span class="small muted">14 days, no card. You come straight back here to finish connecting ${escapeHtml(c.clientName)}.</span></p>
+<p class="small muted">Already have an account? Sign in below.</p>
+`;
+}
+
 export function renderConsentPage(c: ConsentPageInput): string {
   const body = `<h1>Connect ${escapeHtml(c.clientName)} to FetchedBy</h1>
 <p class="lede"><strong>${escapeHtml(c.clientName)}</strong> wants to read the analytics for your FetchedBy sites, and will be sent back to <code>${escapeHtml(c.redirectHost)}</code>.</p>
 ${c.error ? `<p class="error" role="alert">${escapeHtml(c.error)}</p>` : ''}
-<form class="buy" method="post" action="/oauth/authorize">
+${c.signedInAs || !c.links.trial ? '' : newAccount(c)}<form class="buy" method="post" action="/oauth/authorize">
 ${hidden(c.params)}
 ${credentials(c.signedInAs)}
 <button type="submit" name="decision" value="allow">Allow</button>
@@ -36,7 +44,7 @@ ${credentials(c.signedInAs)}
 <p class="small muted">It gets the same access as your API token: your sites' traffic, agents, sessions and credit. Access lasts until you disconnect it there, or rotate your token.</p>`;
   return publicPage({
     title: 'Connect · FetchedBy', description: 'Connect an app to FetchedBy', current: '', links: c.links,
-    head: `<meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><style>${BUY_FORM_STYLES} button.secondary{background:none;color:var(--ink-2);margin-left:.5rem}</style>`,
+    head: `<meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><style>${BUY_FORM_STYLES} button.secondary{background:none;color:var(--ink-2);margin-left:.5rem}.cta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.9rem 1rem;border-left:3px solid var(--accent);background:var(--bg-2,transparent)}.cta .button{text-decoration:none}</style>`,
     body,
   });
 }

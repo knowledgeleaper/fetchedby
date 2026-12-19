@@ -6,15 +6,15 @@ import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 const NOINDEX = '<meta name="robots" content="noindex">';
 const v = (s: string | undefined) => escapeHtml(s ?? '');
 
-export interface TrialPageInput { days: number; links: PublicPageLinks; reports: boolean; form?: Partial<TrialRequest>; error?: string; headTags?: string }
+export interface TrialPageInput { days: number; links: PublicPageLinks; reports: boolean; form?: Partial<TrialRequest>; error?: string; headTags?: string; connect?: string }
 
-export function renderTrialPage({ days, links, reports, form = {}, error, headTags = '' }: TrialPageInput): string {
+export function renderTrialPage({ days, links, reports, form = {}, error, headTags = '', connect }: TrialPageInput): string {
   const body = `
 <h1>Try FetchedBy free for ${days} days</h1>
 <p class="lede">No card and no payment details. You get a hosted site, an API token and the tracking tag straight away. Up to 100,000 events a month.</p>
-${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+${connect ? '<p><strong>Then you go straight back to finish connecting your app.</strong></p>\n' : ''}${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <form class="buy" method="post" action="/try">
-${siteIdField(form.siteId ?? '')}
+${connect ? `<input type="hidden" name="connect" value="${escapeHtml(connect)}">\n` : ''}${siteIdField(form.siteId ?? '')}
 <label>Site name <small>Optional</small><input type="text" name="name" value="${v(form.name)}"></label>
 <label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>
 <label>Referral code <small>Optional, if someone sent you here</small><input type="text" name="ref" value="${v(form.ref)}" autocomplete="off"></label>
@@ -29,13 +29,13 @@ ${reports ? `<label class="check"><input type="checkbox" name="reports" value="1
   return publicPage({ title: 'Free trial · FetchedBy', description: `Try hosted FetchedBy free for ${days} days.`, current: '/try', links, head: `<style>${BUY_FORM_STYLES}</style>${headTags}`, body });
 }
 
-export interface TrialStartedView { siteId: string; token: string; paidUntil: string; signedIn: boolean; reportNote?: string; publicUrl: string; links: PublicPageLinks }
+export interface TrialStartedView { siteId: string; token: string; paidUntil: string; signedIn: boolean; reportNote?: string; publicUrl: string; links: PublicPageLinks; continueTo?: string }
 
-export function renderTrialStarted({ siteId, token, paidUntil, signedIn, reportNote, publicUrl, links, headTags = '' }: TrialStartedView & { headTags?: string }): string {
+export function renderTrialStarted({ siteId, token, paidUntil, signedIn, reportNote, publicUrl, links, headTags = '', continueTo }: TrialStartedView & { headTags?: string }): string {
   const body = `
 <h1>Your trial has started</h1>
 <p class="lede">Site <code>${escapeHtml(siteId)}</code> is free until ${escapeHtml(paidUntil.slice(0, 10))}.${signedIn ? ' You are signed in to the <a href="/">dashboard</a>.' : ''}</p>
-${reportNote ? `<p>${escapeHtml(reportNote)}</p>` : ''}
+${continueTo ? `<p><a class="button" href="${escapeHtml(continueTo)}">Continue connecting your app</a></p>\n<p class="small muted">Keep the API token below somewhere safe: it is the way back into this site.</p>\n` : ''}${reportNote ? `<p>${escapeHtml(reportNote)}</p>` : ''}
 ${siteSetup(siteId, token, publicUrl)}
 <p>To keep reading your data after the trial, <a href="/buy/renew?site=${encodeURIComponent(siteId)}">buy a plan for this site</a>. Paying early adds the time after the trial ends.</p>`;
   return publicPage({ title: 'Trial started · FetchedBy', description: 'Your FetchedBy trial.', current: '/try', links, head: `<style>${BUY_FORM_STYLES}</style>${NOINDEX}${headTags}`, body });
