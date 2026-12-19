@@ -288,6 +288,10 @@ function renderDashboardHtml(user: UserRecord): string {
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+    /* Grid items default to min-width:auto, so one long unbroken path widened a card under its neighbour */
+    .grid-2 > *, .grid-3 > * { min-width: 0; }
+    .card { overflow-x: auto; }
+    td.path { overflow-wrap: anywhere; }
     .card h2 { margin: 0 0 12px 0; font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
     .stat { font-size: 28px; font-weight: 700; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -526,12 +530,12 @@ function renderDashboardHtml(user: UserRecord): string {
 
       document.getElementById('readiness').innerHTML = ov.aiReadinessIssues.length
         ? '<table><tr><th>Path</th><th>Issue</th><th>Actors</th><th>Hits</th></tr>' +
-          ov.aiReadinessIssues.map(r => '<tr><td>' + esc(r.path) + '</td><td>' + esc(r.issue) + '</td><td>' + esc(r.actors.join(', ')) + '</td><td>' + r.count + '</td></tr>').join('') + '</table>'
+          ov.aiReadinessIssues.map(r => '<tr><td class="path">' + esc(r.path) + '</td><td>' + esc(r.issue) + '</td><td>' + esc(r.actors.join(', ')) + '</td><td>' + r.count + '</td></tr>').join('') + '</table>'
         : '<div class="empty">No AI crawl errors or empty JS shells detected.</div>';
 
       document.getElementById('pages').innerHTML = ov.topPages.length
         ? '<table><tr><th>Path</th><th>Human</th><th>AI Proxy</th><th>Indexer</th><th>Errors</th></tr>' +
-          ov.topPages.map(r => '<tr><td>' + esc(r.path) + '</td><td>' + r.humanViews + '</td><td>' + r.aiProxyFetches + '</td><td>' + r.indexerHits + '</td><td>' + r.errors + '</td></tr>').join('') + '</table>'
+          ov.topPages.map(r => '<tr><td class="path">' + esc(r.path) + '</td><td>' + r.humanViews + '</td><td>' + r.aiProxyFetches + '</td><td>' + r.indexerHits + '</td><td>' + r.errors + '</td></tr>').join('') + '</table>'
         : '<div class="empty">No page traffic yet.</div>';
 
       document.getElementById('mcp').innerHTML = ov.mcpTools.length
@@ -541,7 +545,7 @@ function renderDashboardHtml(user: UserRecord): string {
 
       document.getElementById('recent').innerHTML = rec.events.length
         ? '<table><tr><th>Time</th><th>Actor</th><th>Name</th><th>Surface</th><th>Event</th><th>Path</th><th>Merged</th></tr>' +
-          rec.events.map(e => '<tr><td>' + esc(e.timestamp.slice(11, 19)) + '</td><td><span class="pill ' + esc(e.actorType) + '">' + esc(e.actorType) + '</span></td><td>' + esc(e.actorName) + '</td><td>' + esc(e.surface) + '</td><td>' + esc(e.eventName) + '</td><td>' + esc(e.path) + '</td><td>' + e.mergedCount + 'x</td></tr>').join('') + '</table>'
+          rec.events.map(e => '<tr><td>' + esc(e.timestamp.slice(11, 19)) + '</td><td><span class="pill ' + esc(e.actorType) + '">' + esc(e.actorType) + '</span></td><td>' + esc(e.actorName) + '</td><td>' + esc(e.surface) + '</td><td>' + esc(e.eventName) + '</td><td class="path">' + esc(e.path) + '</td><td>' + e.mergedCount + 'x</td></tr>').join('') + '</table>'
         : '<div class="empty">No recent events.</div>';
     }
     async function seedDemo() {
