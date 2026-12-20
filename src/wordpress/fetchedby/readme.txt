@@ -23,7 +23,7 @@ Most AI fetchers never run JavaScript, so script-based analytics never sees them
 
 = External service =
 
-This plugin sends visit data to FetchedBy (https://fetchedby.com), or to your own FetchedBy server if you set one. For each page request it sends the page address, referrer, user agent, IP address, response status and a few request headers used to tell browsers from bots. FetchedBy keeps the network and country an address belongs to and a daily salted hash for counting unique visitors; it does not store the IP address itself. The page script keeps a random session ID in the browser's local storage and sets no cookies.
+This plugin sends visit data to FetchedBy (https://fetchedby.com), or to your own FetchedBy server if you set one. For each page request it sends the page address, referrer, user agent, IP address, response status and a few request headers used to tell browsers from bots. FetchedBy keeps the network and country an address belongs to and a daily salted hash for counting unique visitors; it does not store the IP address itself. The page script stores nothing in the visitor's browser and sets no cookies; visits are grouped into sessions on the FetchedBy server.
 
 * Terms: https://fetchedby.com/terms
 * Privacy: https://fetchedby.com/privacy

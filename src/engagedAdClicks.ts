@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { siteGoalsFor } from './siteGoal.ts';
+import { sitePrivacyFor } from './sitePrivacy.ts';
 import { ruleMatches } from './trackingRuleMatches.ts';
 import type { TrackingRule } from './trackingRuleStore.ts';
 
@@ -12,6 +13,7 @@ WITH clicks AS MATERIALIZED (
   FROM events
   WHERE site_id = ? AND event_name = 'pageview' AND timestamp >= ? AND actor_type = 'human'
     AND session_id IS NOT NULL AND instr(path, ? || '=') > 0
+    AND json_extract(props_json, '$.ad_opt_out') IS NULL
   GROUP BY session_id
 )`;
 
@@ -62,6 +64,7 @@ function goalClicks(db: DatabaseSync, siteId: string, since: string, clickIdPara
 
 // goal: the site's own goal unless given; null means the default definition
 export function engagedAdClicks(db: DatabaseSync, siteId: string, since: string, clickIdParam: string, goal: TrackingRule | null = siteGoalsFor(db).activeRule(siteId) ?? null): EngagedAdClick[] {
+  if (sitePrivacyFor(db).isOn(siteId)) return [];
   const origin = siteOrigin(db, siteId);
   const rows = goal ? goalClicks(db, siteId, since, clickIdParam, goal) : (db.prepare(CLICKS_SQL).all(siteId, since, clickIdParam, siteId, since) as unknown as ClickRow[]);
   return rows.flatMap((r) => {

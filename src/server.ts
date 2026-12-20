@@ -42,6 +42,7 @@ import { appAccess, userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
 import { dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTrackingScript.ts';
 import { trackingRoute } from './trackingRoutes.ts';
+import { sitePrivacyFor } from './sitePrivacy.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
@@ -320,6 +321,8 @@ function renderDashboardHtml(user: UserRecord): string {
     #tracking .preview ul { margin: 6px 0 0; padding-left: 18px; }
     #tracking .error { color: var(--red); }
     #tracking [hidden] { display: none !important; }
+    #tracking .privacy { display: grid; gap: 4px; margin-bottom: 14px; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 8px; }
+    #tracking .privacy-toggle { font-weight: 600; display: flex; gap: 8px; align-items: center; cursor: pointer; }
     #tracking button.primary:not([disabled]) { background: var(--accent); border-color: var(--accent); color: #0b0e14; font-weight: 600; }
     #tracking tr.just-added td { background: rgba(63,185,80,.12); transition: background 2s; }
     table.pages td { vertical-align: top; }
@@ -683,7 +686,10 @@ export async function handleAnalyticsRequest(
     try {
       const raw = await readBody(req);
       const parsed = JSON.parse(raw) as IngestPayload | IngestPayload[];
-      const items = Array.isArray(parsed) ? parsed : [parsed];
+      const privacy = sitePrivacyFor(store.db);
+      // In privacy mode clicks and form sends aren't kept, so they don't count against the month either
+      const items = (Array.isArray(parsed) ? parsed : [parsed]).filter((i) => !(i?.surface === 'web_js' && i.eventName === 'action' && privacy.isOn(i.siteId ?? 'default')));
+      const gpcHeader = req.headers['sec-gpc'] === '1';
       const reqUa = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
       const reqIp = extractClientIp(req);
       const headerKey = typeof req.headers['x-ingest-key'] === 'string' ? req.headers['x-ingest-key'] : undefined;
@@ -720,6 +726,7 @@ export async function handleAnalyticsRequest(
           ...item,
           userAgent: item.userAgent ?? reqUa,
           ip: item.ip ?? reqIp,
+          gpc: item.gpc === true || gpcHeader,
         })
       );
       sendJson(res, 202, { accepted: stored.length, events: stored }, ingestHeaders);

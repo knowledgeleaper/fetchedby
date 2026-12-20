@@ -3,6 +3,7 @@ import { adConversionLogFor } from './adConversionLog.ts';
 import type { AnalyticsStore } from './db.ts';
 import { appAccess, dashboardAccess, type McpScope, userAccess } from './mcpScope.ts';
 import { callTrackingTool, goalComparison } from './mcpTrackingTools.ts';
+import { sitePrivacyFor } from './sitePrivacy.ts';
 import type { AuthContext } from './types.ts';
 
 export interface TrackingRouteIo {
@@ -63,8 +64,13 @@ export async function trackingRoute(io: TrackingRouteIo, req: IncomingMessage, r
         ...rules,
         canEdit: canEdit(scope, siteId),
         clickables: clickables.clickables.slice(0, 25),
+        privacyMode: sitePrivacyFor(io.store.db).get(siteId),
         feedback: { last6Days: goalComparison(io.store, siteId), recent: adConversionLogFor(io.store.db).recent(siteId) },
       });
+      return true;
+    }
+    if (req.method === 'POST' && action === 'privacy') {
+      await setPrivacy(io, scope, req, res);
       return true;
     }
     const tool = ACTIONS[action];
@@ -90,4 +96,26 @@ export async function trackingRoute(io: TrackingRouteIo, req: IncomingMessage, r
     send(res, 400, { error: err instanceof Error ? err.message : String(err) });
   }
   return true;
+}
+
+// Only an owner signed in to the dashboard can switch privacy mode; connected apps and API tokens can't
+async function setPrivacy(io: TrackingRouteIo, scope: McpScope, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (io.auth.via !== 'session' || !fromOwnPage(req)) {
+    send(res, 403, { error: 'Privacy mode can only be changed in the dashboard' });
+    return;
+  }
+  let args: Record<string, unknown>;
+  try {
+    args = JSON.parse((await io.readBody()) || '{}');
+  } catch {
+    send(res, 400, { error: 'Body must be JSON' });
+    return;
+  }
+  const siteId = typeof args.siteId === 'string' && args.siteId ? args.siteId : scope.defaultSiteId();
+  if (!canEdit(scope, siteId) || typeof args.on !== 'boolean') {
+    send(res, 400, { error: 'Only an owner of the site can change privacy mode; send on: true or false' });
+    return;
+  }
+  sitePrivacyFor(io.store.db).set(siteId, args.on, scope.trackingEditor!.actor);
+  send(res, 200, { siteId, privacyMode: sitePrivacyFor(io.store.db).get(siteId) });
 }

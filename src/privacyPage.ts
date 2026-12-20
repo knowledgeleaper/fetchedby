@@ -1,6 +1,6 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
-export const LEGAL_UPDATED = '14 December 2026';
+export const LEGAL_UPDATED = '20 December 2026';
 const PRIVACY_UPDATED = '20 December 2026';
 export const OPERATOR = 'DecaData, a Delaware corporation';
 
@@ -19,11 +19,12 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 <li>the page address, the referring page, the browser's user agent and the site's host name;</li>
 <li>timing, and yes/no signals about the browser (for example whether it is automated or headless), counts of clicks and scrolls, and a measure of how the mouse moved. These tell people from agents; they aren't used to identify anyone;</li>
 <li>the name of a button, link or form that was used, where on the page it is, and where a link or form leads. <strong>What is typed into forms is never sent;</strong></li>
-<li>a random session ID kept in the browser's local storage for 30 idle minutes, unless the site turns sessions off. FetchedBy sets no cookies on other sites;</li>
-<li>a visitor ID made by hashing the IP address, user agent and site with a secret that changes every day, so the same visitor can't be followed from one day, or one site, to the next. <strong>IP addresses are used while a request is handled and are not stored.</strong></li>
+<li>which session a page view belongs to. Sessions are worked out on our servers from the visitor ID below and end after 30 idle minutes, unless the site turns sessions off. <strong>FetchedBy stores nothing on visitors' devices: no cookies and no browser storage;</strong></li>
+<li>a visitor ID made by hashing the IP address, user agent and site with a secret that changes every day, so the same visitor can't be followed from one day, or one site, to the next. <strong>IP addresses are used while a request is handled and are not stored;</strong> we keep only the country and the network they belong to (for example an internet provider or a cloud), which helps tell people from automated traffic.</li>
 </ul>
 <p>Requests from AI agents, crawlers and MCP clients are recorded the same way, along with the agent's name where it gives one.</p>
-<p><strong>Ad click feedback:</strong> if a site's owner turns it on, then when a person arrives from one of the site's Reddit or Meta (Facebook, Instagram) ads and engages with the page, we send that ad network the click ID it put on the link, the time of the click, the page address and, for Meta, the browser's user agent, so it can tell which ads reached people. For visits from Meta ads, the browser's user agent is kept with the visit for this. Nothing is sent for visits that didn't come from the site's own ads, and no IP address, name or email is ever sent.</p>
+<p><strong>Ad click feedback:</strong> if a site's owner turns it on, then when a person arrives from one of the site's Reddit or Meta (Facebook, Instagram) ads and engages with the page, we send that ad network the click ID it put on the link, the time of the click, the page address and, for Meta, the browser's user agent, so it can tell which ads reached people. For visits from Meta ads, the browser's user agent is kept with the visit for this. Nothing is sent for visits that didn't come from the site's own ads, or for visitors whose browser sends <a href="https://globalprivacycontrol.org/">Global Privacy Control</a>, and no IP address, name or email is ever sent.</p>
+<p><strong>Privacy mode:</strong> a site's owner can turn on privacy mode, which keeps only page views and counts: clicks and form sends aren't recorded and nothing is sent to ad networks.</p>
 
 <h2>Customers</h2>
 <ul>
@@ -35,7 +36,7 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 </ul>
 
 <h2>This website</h2>
-<p>fetchedby.com measures its own visitors with FetchedBy, as described above.</p>
+<p>fetchedby.com measures its own visitors with FetchedBy, as described above. On fetchedby.com itself, signing in sets a cookie that keeps you signed in, and choosing Agent or Human mode is remembered in your browser's storage.</p>
 
 <h2>Who else handles data</h2>
 <ul>
@@ -47,7 +48,7 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 <p>The analytics data itself is stored on servers we run. Apart from ad click feedback a site's owner turns on, it isn't shared with analytics or advertising companies.</p>
 
 <h2>How long we keep it</h2>
-<p>Analytics data and accounts are kept while the site's account exists, so owners can look back over time. Ask us and we'll delete a site's data, or your account, entirely; <a href="/data-deletion">here's how</a>.</p>
+<p>What people did on a site (their page views, clicks and sessions) is kept for 25 months and then deleted, and so is the record of ad clicks reported to ad networks. Visits by AI agents, crawlers and other automated traffic, and accounts, are kept while the site's account exists, so owners can look back over time. Ask us and we'll delete a site's data, or your account, entirely; <a href="/data-deletion">here's how</a>.</p>
 
 <h2>Your choices</h2>
 <p>Site owners can read, export (through the API) and delete their data. Visitors who want data about them removed can ask the site's owner, or us. To ask anything about privacy, email ${contact}.</p>`;

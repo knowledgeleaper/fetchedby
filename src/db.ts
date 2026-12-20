@@ -8,6 +8,8 @@ import { classifyActor } from './classifier.ts';
 import { recordNetwork } from './eventNetwork.ts';
 import { recountViewOnExit } from './exitReclassification.ts';
 import { adClickProps } from './adClickProps.ts';
+import { serverSessionId } from './serverSession.ts';
+import { sitePrivacyFor } from './sitePrivacy.ts';
 import { linkTagProps } from './linkTags.ts';
 import type {
   ActorType,
@@ -68,7 +70,7 @@ interface EventRow {
 
 // Per-site tables without a cascading foreign key; some are created only when their feature first runs. Payment and
 // checkout records are kept because the law requires them
-const SITE_DATA_TABLES = ['events', 'ad_conversions', 'confessions', 'site_event_limits', 'site_hosts', 'tracking_rules', 'site_goals'];
+const SITE_DATA_TABLES = ['events', 'ad_conversions', 'confessions', 'site_event_limits', 'site_hosts', 'tracking_rules', 'site_goals', 'site_privacy'];
 
 export class AnalyticsStore {
   readonly db: DatabaseSync;
@@ -264,6 +266,7 @@ export class AnalyticsStore {
       }
       const res = this.db.prepare('DELETE FROM sites WHERE site_id = ?').run(siteId);
       this.db.exec('COMMIT');
+      sitePrivacyFor(this.db).forget(siteId);
       return res.changes > 0;
     } catch (err) {
       this.db.exec('ROLLBACK');
@@ -530,7 +533,8 @@ export class AnalyticsStore {
     if (payload.mcpToolName) enrichedProps.mcp_tool = payload.mcpToolName;
     if (typeof payload.mcpSuccess === 'boolean') enrichedProps.mcp_success = payload.mcpSuccess;
     if (payload.mcpClientVersion) enrichedProps.mcp_client_version = payload.mcpClientVersion;
-    Object.assign(enrichedProps, linkTagProps(payload.path), adClickProps(payload.path, payload.userAgent));
+    Object.assign(enrichedProps, linkTagProps(payload.path), adClickProps(payload.path, payload.userAgent, Boolean(payload.gpc) || sitePrivacyFor(this.db).isOn(siteId)));
+    const sessionId = payload.sessionId ?? (payload.surface === 'web_js' && !payload.sessionsOff ? serverSessionId(this.db, siteId, actorId, timestamp) : null);
 
     // Attempt trace-based deduplication merge for pageviews arriving from both Edge and Browser JS
     if (traceId) {
@@ -578,7 +582,7 @@ export class AnalyticsStore {
             nextActorType,
             nextActorName,
             nextSurface,
-            payload.sessionId ?? null,
+            sessionId,
             payload.referrer ?? null,
             payload.statusCode ?? null,
             payload.bytesOut ?? null,
@@ -605,7 +609,7 @@ export class AnalyticsStore {
         timestamp,
         siteId,
         traceId,
-        payload.sessionId ?? null,
+        sessionId,
         actorId,
         classification.actorType,
         classification.actorName,

@@ -35,7 +35,7 @@ If your site runs on a hosted builder such as Webflow, Squarespace or Wix, you c
 
 ### Session and visitor counts don't match
 
-Each tool defines them differently. Google Analytics uses a cookie that lasts up to two years. FetchedBy uses a random ID in `localStorage` that ends after 30 idle minutes, and Cloudflare uses IP addresses. Compare page views between tools rather than visitors: page views are the closest like-for-like number.
+Each tool defines them differently. Google Analytics uses a cookie that lasts up to two years. FetchedBy groups visits on its servers from a visitor hash that changes daily, with a session ending after 30 idle minutes, and Cloudflare uses IP addresses. Compare page views between tools rather than visitors: page views are the closest like-for-like number.
 
 ## A real example
 

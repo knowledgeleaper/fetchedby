@@ -61,6 +61,10 @@ export interface IngestPayload {
   behavior?: BehavioralSignals;
   props?: Record<string, unknown>;
   timestamp?: string;
+  // The page script asks for no sessions; otherwise the server groups its events into sessions
+  sessionsOff?: boolean;
+  // Global Privacy Control: the visitor asked not to have their data sold or shared
+  gpc?: boolean;
 }
 
 export interface StoredEvent {

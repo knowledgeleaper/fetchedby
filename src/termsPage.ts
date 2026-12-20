@@ -20,7 +20,7 @@ export function renderTermsPage(links: PublicPageLinks, headTags = ''): string {
 <h2>Your sites and your visitors</h2>
 <ul>
 <li>Only add the tracking tag to sites you control or have permission to measure.</li>
-<li>You're responsible for telling your visitors about analytics and for any consent your laws require. FetchedBy sets no cookies; its session ID uses local storage and can be turned off with <code>data-sessions="off"</code>.</li>
+<li>You're responsible for telling your visitors about analytics and for any consent your laws require. FetchedBy sets no cookies and stores nothing in visitors' browsers.</li>
 <li>Don't send personal information such as names, emails or payment details in page addresses or custom events.</li>
 </ul>
 <p>Your data is yours. We use it only to run the service for you and to keep it working, never to sell or advertise.</p>

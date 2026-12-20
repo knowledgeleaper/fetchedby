@@ -10,6 +10,7 @@ import { agenticTrends } from './agenticTrends.ts';
 import { scheduleSweepRecount } from './cloudBrowserSweeps.ts';
 import { recountOperatorCrawls } from './operatorCrawlRecount.ts';
 import { scheduleAdConversions } from './adConversionSender.ts';
+import { scheduleRetention } from './retention.ts';
 import { reportMailer } from './reportMailer.ts';
 import { scheduleExpiryReminders } from './expiryReminders.ts';
 import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
@@ -56,6 +57,7 @@ if (command === 'serve') {
   }
   console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);
   console.log(`Ad conversions: ${scheduleAdConversions(store.db)}`);
+  console.log(`Retention: ${scheduleRetention(store.db)}`);
   const server = createAnalyticsServer(store);
   server.listen(port, () => {
     console.log(`FetchedBy listening on http://localhost:${port} (db: ${dbPath})`);

@@ -95,7 +95,7 @@ function fakeBrowser(storage: Map<string, string>, attrs: Record<string, string>
   };
 }
 
-test('the tracker keeps one session across pages and route changes, and records time on page on exit', async () => {
+test('the tracker stores nothing in the browser, sends no session id, and records time on page on exit', async () => {
   const storage = new Map<string, string>();
   const page = fakeBrowser(storage);
   page.runTimers();
@@ -103,24 +103,37 @@ test('the tracker keeps one session across pages and route changes, and records 
   page.fire('pagehide');
   const events = await page.events();
   assert.deepEqual(events.map((e) => `${e.eventName} ${e.path}`), ['pageview /', 'page_exit /', 'pageview /pricing', 'page_exit /pricing']);
-  assert.equal(new Set(events.map((e) => e.sessionId)).size, 1);
+  assert.ok(events.every((e) => e.sessionId === undefined && e.sessionsOff === undefined && e.gpc === undefined));
   assert.equal(events[0].type, 'text/plain');
-
-  const nextPage = fakeBrowser(storage);
-  nextPage.runTimers();
-  assert.equal((await nextPage.events())[0].sessionId, events[0].sessionId);
-
-  const stored = JSON.parse(storage.get('agentpulse_session:site-1')!);
-  storage.set('agentpulse_session:site-1', JSON.stringify({ ...stored, last: Date.now() - 31 * 60_000 }));
-  const afterIdle = fakeBrowser(storage);
-  afterIdle.runTimers();
-  assert.notEqual((await afterIdle.events())[0].sessionId, events[0].sessionId);
+  assert.equal(storage.size, 0);
 });
 
-test('data-sessions="off" sends no session id and stores nothing', async () => {
-  const storage = new Map<string, string>();
-  const page = fakeBrowser(storage, { 'data-sessions': 'off' });
+test('data-sessions="off" asks the server for no sessions', async () => {
+  const page = fakeBrowser(new Map(), { 'data-sessions': 'off' });
   page.runTimers();
-  assert.equal((await page.events())[0].sessionId, undefined);
-  assert.equal(storage.size, 0);
+  assert.equal((await page.events())[0].sessionsOff, true);
+});
+
+test('the server groups a visitor\'s page script events into sessions that end after 30 idle minutes', () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const visitor = { siteId: 's', surface: 'web_js' as const, userAgent: 'Mozilla/5.0 Chrome/130.0', ip: '203.0.113.9', behavior: { pointerEntropy: 0.7 } };
+    const day = new Date().toISOString().slice(0, 10);
+    const t = (minute: number) => `${day}T${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:00.000Z`;
+    const a = store.ingest({ ...visitor, eventName: 'pageview', path: '/', timestamp: t(60) });
+    const b = store.ingest({ ...visitor, eventName: 'pageview', path: '/pricing', timestamp: t(85) });
+    const c = store.ingest({ ...visitor, eventName: 'pageview', path: '/', timestamp: t(120) });
+    const other = store.ingest({ ...visitor, ip: '198.51.100.4', eventName: 'pageview', path: '/', timestamp: t(86) });
+    const off = store.ingest({ ...visitor, sessionsOff: true, eventName: 'pageview', path: '/', timestamp: t(87) });
+    const agent = store.ingest({ siteId: 's', surface: 'edge', eventName: 'pageview', path: '/', userAgent: 'GPTBot/1.0', timestamp: t(88) });
+    assert.ok(a.sessionId);
+    assert.equal(b.sessionId, a.sessionId);
+    assert.notEqual(c.sessionId, a.sessionId);
+    assert.ok(other.sessionId && other.sessionId !== a.sessionId);
+    assert.equal(off.sessionId, null);
+    assert.equal(agent.sessionId, null);
+    assert.equal(store.ingest({ ...visitor, sessionId: 'from-an-old-tracker', eventName: 'pageview', path: '/', timestamp: t(89) }).sessionId, 'from-an-old-tracker');
+  } finally {
+    store.close();
+  }
 });

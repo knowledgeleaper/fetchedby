@@ -69,7 +69,7 @@ FetchedBy is **cookieless by default**. When no explicit `actorId` is provided, 
 SHA256(YYYY-MM-DD | siteId | ip | userAgent | mcpClientName | AGENTPULSE_SALT)
 ```
 
-- Including `YYYY-MM-DD` rotates visitor hashes daily without cookies or `localStorage`.
+- Including `YYYY-MM-DD` rotates visitor hashes daily without cookies or `localStorage`; sessions are grouped from this hash on the server.
 - Including `siteId` ensures the same person visiting two of your websites gets two independent hashes (zero cross-site tracking).
 
 ### Where requests come from

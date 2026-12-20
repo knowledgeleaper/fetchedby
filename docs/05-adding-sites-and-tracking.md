@@ -88,13 +88,19 @@ It's in the weekly email under "What to do this week", on the dashboard, from `G
 
 ### Sessions
 
-The script groups each visitor's pageviews into a **session**. A random ID is kept in `localStorage` on your own domain, shared across tabs. No cookies are used, and a session ends after 30 idle minutes. Single-page-app route changes (`history.pushState`, back/forward) count as pageviews, and a `page_exit` event records time on each page.
+FetchedBy groups each visitor's pageviews into a **session** on its servers, from the daily visitor hash (IP address, browser and site, with a secret that changes every day). **Nothing is stored in the visitor's browser: no cookies and no `localStorage`.** A session ends after 30 idle minutes, and also at midnight UTC, when the hash changes. Visitors who share an IP address and an identical browser, such as people in one office, can end up in one session. Single-page-app route changes (`history.pushState`, back/forward) count as pageviews, and a `page_exit` event records time on each page.
 
 - `GET /api/sessions?siteId=my-blog`: recent sessions, each with its pages in order and time on page
 - `GET /api/metric/session_summary?siteId=my-blog`: sessions, pages per session, bounce rate, duration and entry/exit pages, by actor type
 - MCP tool `list_sessions`
 
-To store nothing in the browser (e.g. before consent), add `data-sessions="off"` to the script tag. Pageviews are still counted, without session grouping.
+To turn session grouping off, add `data-sessions="off"` to the script tag. Pageviews are still counted.
+
+### Privacy
+
+- **Global Privacy Control:** visitors whose browser sends it are never reported to Reddit or Meta through [ad click feedback](/docs/ad-click-feedback).
+- **Privacy mode:** an owner can switch it on in the dashboard, under *Tracking rules & ad feedback*. Only page views and counts are kept: clicks and form sends aren't recorded (so click rules stop counting), and ad click feedback is off. Events you send with `fetchedby.track()` are still kept.
+- **Retention:** what people did (page views, clicks, sessions) is kept for 25 months, then deleted. Visits by AI agents and crawlers are kept while the account exists.
 
 ## Step 3: Add Edge Middleware for AI Fetchers (Recommended)
 

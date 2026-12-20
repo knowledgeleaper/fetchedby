@@ -91,9 +91,18 @@
       }).join('') + '</table>';
   }
 
+  function privacySection(d) {
+    var p = d.privacyMode;
+    var who = p.on ? ' <span class="sub">turned on by ' + esc(p.setBy) + ', ' + when(p.setAt) + '</span>' : '';
+    var toggle = d.canEdit
+      ? '<label class="privacy-toggle"><input type="checkbox" data-privacy' + (p.on ? ' checked' : '') + '> Privacy mode</label>'
+      : '<b>Privacy mode: ' + (p.on ? 'on' : 'off') + '</b>';
+    return '<div class="privacy">' + toggle + who + '<div class="sub">Page views and counts only, like privacy-focused analytics: clicks and form sends aren\'t recorded, so click rules stop counting, and nothing is sent to ad networks. Your own <code>fetchedby.track()</code> events are still kept.</div></div>';
+  }
+
   function render() {
     var d = state.data;
-    box().innerHTML = goalSection(d) + rulesSection(d) + formSection(d) + clickablesSection(d);
+    box().innerHTML = privacySection(d) + goalSection(d) + rulesSection(d) + formSection(d) + clickablesSection(d);
     syncKind();
   }
 
@@ -166,6 +175,11 @@
       syncKind();
       runPreview(true);
     }
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target.hasAttribute || !e.target.hasAttribute('data-privacy')) return;
+    var on = e.target.checked;
+    act(async function () { await api('/privacy', { on: on }); await reload(); });
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'rule-form') return;

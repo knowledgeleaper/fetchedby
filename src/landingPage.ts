@@ -70,7 +70,7 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free 
   data-site="my-site"
   data-endpoint="${u}/api/ingest"&gt;&lt;/script&gt;</code></pre>
 <p>That counts people and browser agents. AI fetchers don't run scripts, so to count them too, send a line per request from your server or CDN to <code>/api/ingest</code>; <a href="/docs/setup-tracking">the setup guide</a> has examples. When both arrive for the same page view, they're merged, not counted twice.</p>
-<p>Visits are grouped into sessions without cookies, using a random ID in <code>localStorage</code> that expires after 30 idle minutes. Add <code>data-sessions="off"</code> to store nothing at all.</p>
+<p>Nothing is stored on visitors' devices: no cookies and no browser storage. Visits are grouped into sessions on the server and end after 30 idle minutes.</p>
 
 <h2>Asking it questions</h2>
 <p>There's a dashboard, a JSON API, and an MCP server, so you can ask Claude or Cursor things like "how much of last week's /docs traffic was AI assistants?" The answers come from fixed, versioned metric definitions rather than SQL written on the fly.</p>

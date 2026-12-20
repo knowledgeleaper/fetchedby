@@ -7,10 +7,6 @@
   var traceMeta = document.querySelector('meta[name="agentpulse-trace"]');
   var traceId = traceMeta ? traceMeta.getAttribute('content') : undefined;
 
-  var SESSION_KEY = 'agentpulse_session:' + siteId;
-  var SESSION_IDLE_MS = 30 * 60 * 1000;
-  var memorySession = null;
-
   var points = [];
   var lastMove = null;
   var clicks = 0;
@@ -22,28 +18,6 @@
   var sentInitial = false;
   var onFirstPage = true;
   var exitSent = false;
-
-  function randomId() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
-  }
-
-  // A session ends after 30 idle minutes; localStorage shares it across tabs, memory is the fallback when storage is blocked
-  function sessionId() {
-    if (sessionsOff) return undefined;
-    var now = Date.now();
-    var session = memorySession;
-    try {
-      session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') || memorySession;
-    } catch (e) { /* storage blocked */ }
-    if (!session || !session.id || now - session.last > SESSION_IDLE_MS) session = { id: randomId(), started: now };
-    session.last = now;
-    memorySession = session;
-    try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    } catch (e) { /* storage blocked */ }
-    return session.id;
-  }
 
   // Mouse only: touch and pen move differently, and a phone has no cursor to move
   function onPointer(e) {
@@ -139,7 +113,9 @@
   function send(eventName, extraProps) {
     var payload = {
       siteId: siteId,
-      sessionId: sessionId(),
+      // Sessions are grouped on the server, so nothing is stored on the visitor's device
+      sessionsOff: sessionsOff || undefined,
+      gpc: navigator.globalPrivacyControl === true || undefined,
       // The first page's exit carries the trace too, so what the visitor did can still change how its view was counted
       traceId: (eventName === 'pageview' && !sentInitial) || (eventName === 'page_exit' && onFirstPage) ? traceId : undefined,
       surface: 'web_js',
