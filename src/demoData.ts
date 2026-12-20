@@ -1,3 +1,4 @@
+import { type Clickable, listClickables } from './clickables.ts';
 import { type NetworkBreakdown, networkBreakdown } from './networkBreakdown.ts';
 import type { AnalyticsStore } from './db.ts';
 import { buildOverviewReport } from './metrics.ts';
@@ -27,6 +28,7 @@ export interface DemoData {
   sources: SourceRow[];
   humanSessions: { sessions: number; pagesPerSession: number; avgDurationSec: number };
   readinessIssues: Array<{ path: string; issue: string; count: number }>;
+  clicks: Clickable[];
 }
 
 const CACHE_MS = 60_000;
@@ -127,6 +129,7 @@ function compute(store: AnalyticsStore, siteId: string, range: DemoRange): DemoD
       avgDurationSec: Math.round(session.seconds ?? 0),
     },
     readinessIssues: overview.aiReadinessIssues.map(({ path, issue, count }) => ({ path, issue, count })),
+    clicks: listClickables(db, siteId, cutoff, undefined, 50).filter((c) => c.peopleSessions > 0).slice(0, 8),
   };
 }
 

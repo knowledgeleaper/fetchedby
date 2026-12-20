@@ -1,4 +1,5 @@
 import { AD_INTRO_STYLES } from './adLandingIntro.ts';
+import { DEMO_CLICKS_STYLES, demoClicksSection } from './demoClicksSection.ts';
 import { networksSection } from './networksSection.ts';
 import { STACKED_STYLES } from './stackedBars.ts';
 import { CHART_SCRIPT, CHART_STYLES, rankedBars, tableView, timelineChart } from './demoCharts.ts';
@@ -135,6 +136,8 @@ ${networksSection(data.networks, data.visits)}
 ${data.topPages.map((p) => `<tr><td><code>${escapeHtml(p.path)}</code></td><td class="num">${formatCount(p.agents)}</td><td class="num">${formatCount(p.people)}</td><td class="num">${formatCount(p.unconfirmed)}</td></tr>`).join('')}
 </tbody></table>
 
+${demoClicksSection(data.clicks, data.humanSessions.sessions, range.label)}
+
 <h2>Pages AI couldn't read</h2>
 ${data.readinessIssues.length
     ? `<table><thead><tr><th>Page</th><th>Problem</th><th class="num">Times</th></tr></thead><tbody>${data.readinessIssues
@@ -150,7 +153,7 @@ ${trialCta(links)}
     current: '/demo',
     wide: true,
     links,
-    head: `<style>${CHART_STYLES}${STACKED_STYLES}${PAGE_STYLES}${AD_INTRO_STYLES}</style>${headTags}`,
+    head: `<style>${CHART_STYLES}${STACKED_STYLES}${PAGE_STYLES}${AD_INTRO_STYLES}${DEMO_CLICKS_STYLES}</style>${headTags}`,
     body: `${body}
 <p class="small muted" style="margin-top:2.5rem">Updated every minute; last at ${data.generatedAt.slice(11, 16)} UTC. Visits by the site's operator aren't counted. Read how visitors are classified, and where that goes wrong, in <a href="/docs/how-it-works">the docs</a>.</p>
 <script>${CHART_SCRIPT}</script>`,
