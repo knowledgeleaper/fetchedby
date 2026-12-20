@@ -34,6 +34,7 @@ import { llmsTxt } from './llmsTxt.ts';
 import { appActivityFor } from './appActivity.ts';
 import { connectedApps } from './appReport.ts';
 import { cachedAdShowcase, REDDIT_AD } from './adShowcase.ts';
+import { adLandingIntro } from './adLandingIntro.ts';
 import { adShowcaseSection } from './adShowcaseSection.ts';
 import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
@@ -808,7 +809,8 @@ export async function handleAnalyticsRequest(
     const tried = agentModeSessions(store.db, selfSiteId(), new Date(Date.now() - DEMO_RANGES[range].hours * 3_600_000).toISOString());
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
     const fromAd = url.searchParams.get('utm_campaign') === REDDIT_AD.campaign;
-    const ad = { html: adShowcaseSection(cachedAdShowcase(store.db, selfSiteId(), REDDIT_AD), REDDIT_AD, fromAd), first: fromAd };
+    const showcase = cachedAdShowcase(store.db, selfSiteId(), REDDIT_AD);
+    const ad = { html: adShowcaseSection(showcase, REDDIT_AD, fromAd), first: fromAd, intro: fromAd ? adLandingIntro(showcase, REDDIT_AD, publicLinks(ctx)) : '' };
     res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried, appsSection(store.db, DEMO_RANGES[range].hours, DEMO_RANGES[range].label), ad));
     return;
   }

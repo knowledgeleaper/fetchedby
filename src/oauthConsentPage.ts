@@ -44,7 +44,7 @@ ${credentials(c.signedInAs)}
 <p class="small muted">It gets the same access as your API token: your sites' traffic, agents, sessions and credit. Access lasts until you disconnect it there, or rotate your token.</p>`;
   return publicPage({
     title: 'Connect · FetchedBy', description: 'Connect an app to FetchedBy', current: '', links: c.links,
-    head: `<meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><style>${BUY_FORM_STYLES} button.secondary{background:none;color:var(--ink-2);margin-left:.5rem}.cta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.9rem 1rem;border-left:3px solid var(--accent);background:var(--bg-2,transparent)}.cta .button{text-decoration:none}</style>`,
+    head: `<meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><style>${BUY_FORM_STYLES} button.secondary{background:none;color:var(--ink-2);margin-left:.5rem}.cta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.9rem 1rem;border-left:3px solid var(--accent);background:var(--bg-2,transparent)}.cta a.button{font-weight:600;padding:.6rem 1.2rem;border-radius:4px;background:var(--accent);color:var(--page);text-decoration:none;white-space:nowrap}</style>`,
     body,
   });
 }

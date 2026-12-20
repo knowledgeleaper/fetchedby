@@ -16,8 +16,10 @@ export function adShowcaseSection(s: AdShowcase, ad: AdCampaign, fromAd: boolean
   return `<section id="ad-live">
 <h2>This page's ${network} ad, live</h2>
 <p>FetchedBy is running a small ${network} ad test. Here is every click it has brought since ${startDate(ad.since)}, sorted by the same rules FetchedBy uses for its customers' sites.${fromAd ? ' If you came from the ad, your visit is in here: it lands in its row about a minute after you leave.' : ''}</p>
-<p class="hero">${formatCount(s.read)} of ${formatCount(s.clicks)}</p>
-<p class="muted">ad clicks were people who read the page. ${formatCount(s.trialPage)} went on to the free-trial page.</p>
+${fromAd
+    ? `<p class="muted">${formatCount(s.trialPage)} of the ${formatCount(s.clicks)} went on to the free-trial page.</p>`
+    : `<p class="hero">${formatCount(s.read)} of ${formatCount(s.clicks)}</p>
+<p class="muted">ad clicks were people who read the page. ${formatCount(s.trialPage)} went on to the free-trial page.</p>`}
 ${rankedBars(rows, s.clicks)}
 ${tableView('Ad clicks', ['What happened', 'Clicks'], rows.map((r) => [r.label, r.value]))}
 ${s.byAd.length > 1 ? `<table><thead><tr><th>Ad</th><th class="num">Clicks</th><th class="num">Read the page</th><th class="num">Went to the trial page</th></tr></thead><tbody>

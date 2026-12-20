@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { adShowcase, type AdCampaign } from '../src/adShowcase.ts';
+import { adLandingIntro } from '../src/adLandingIntro.ts';
 import { adShowcaseSection } from '../src/adShowcaseSection.ts';
 import { AnalyticsStore } from '../src/db.ts';
 
@@ -40,9 +41,14 @@ test('ad clicks are sorted into people who read, glanced or idled, apart from th
 
     const html = adShowcaseSection(s, AD, true);
     assert.match(html, /This page's Reddit ad, live/);
-    assert.match(html, /2 of 5/);
     assert.match(html, /your visit is in here/);
-    assert.doesNotMatch(adShowcaseSection(s, AD, false), /your visit is in here/);
+    assert.match(html, /1 of the 5 went on to the free-trial page/);
+    const intro = adLandingIntro(s, AD, { trial: true } as never);
+    assert.match(intro, /<h1>5 clicks on our Reddit ads\. 2 were people who read the page\.<\/h1>/);
+    assert.match(intro, /href="\/try"/);
+    const elsewhere = adShowcaseSection(s, AD, false);
+    assert.match(elsewhere, /2 of 5/);
+    assert.doesNotMatch(elsewhere, /your visit is in here/);
   } finally {
     store.close();
   }

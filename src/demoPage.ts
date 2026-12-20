@@ -1,3 +1,4 @@
+import { AD_INTRO_STYLES } from './adLandingIntro.ts';
 import { networksSection } from './networksSection.ts';
 import { STACKED_STYLES } from './stackedBars.ts';
 import { CHART_SCRIPT, CHART_STYLES, rankedBars, tableView, timelineChart } from './demoCharts.ts';
@@ -68,7 +69,9 @@ function agentModeLine(tried: number, sessions: number): string {
   return `<p class="small muted">🤖 ${formatCount(tried)} ${tried === 1 ? 'person' : 'people'} switched this site to agent mode${pct}, to see it the way an AI agent reads it. The toggle is at the top.</p>`;
 }
 
-export interface AdSection { html: string; first: boolean }
+const SELF_LEDE = '<p class="lede">This is FetchedBy measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>';
+
+export interface AdSection { html: string; first: boolean; intro?: string }
 
 export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags: string, agentModeTried = 0, appsHtml = '', ad: AdSection = { html: '', first: false }): string {
   const range = DEMO_RANGES[data.range];
@@ -83,9 +86,9 @@ export function renderDemoPage(data: DemoData, links: PublicPageLinks, headTags:
   const body = data.visits === 0
     ? `<h1>Who reads fetchedby.com</h1>${rangePicker(data.range)}${emptyState()}`
     : `
-<h1>Who reads fetchedby.com</h1>
-<p class="lede">This is FetchedBy measuring its own site, live. Every request to the pages, docs, <code>llms.txt</code> and the OpenAPI spec is recorded at the server, so the AI fetchers that never run JavaScript are counted too.</p>
-${ad.first ? `${ad.html}${trialCta(links)}<h2>All visits to fetchedby.com</h2>` : ''}
+${ad.first && ad.intro
+    ? `${ad.intro}${ad.html}${trialCta(links)}<h2>All visits to fetchedby.com</h2>${SELF_LEDE}`
+    : `<h1>Who reads fetchedby.com</h1>${SELF_LEDE}${ad.first ? `${ad.html}${trialCta(links)}<h2>All visits to fetchedby.com</h2>` : ''}`}
 ${rangePicker(data.range)}
 <p class="hero">${share}%</p>
 <p class="muted">of ${formatCount(data.visits)} visits in the ${range.label.toLowerCase()} came from agents and bots. Another ${Math.round((data.unconfirmed / data.visits) * 100)}% looked like browsers but never ran the page script, so they aren't counted as people: most are bots, some are people who block scripts.</p>
@@ -147,7 +150,7 @@ ${trialCta(links)}
     current: '/demo',
     wide: true,
     links,
-    head: `<style>${CHART_STYLES}${STACKED_STYLES}${PAGE_STYLES}</style>${headTags}`,
+    head: `<style>${CHART_STYLES}${STACKED_STYLES}${PAGE_STYLES}${AD_INTRO_STYLES}</style>${headTags}`,
     body: `${body}
 <p class="small muted" style="margin-top:2.5rem">Updated every minute; last at ${data.generatedAt.slice(11, 16)} UTC. Visits by the site's operator aren't counted. Read how visitors are classified, and where that goes wrong, in <a href="/docs/how-it-works">the docs</a>.</p>
 <script>${CHART_SCRIPT}</script>`,
