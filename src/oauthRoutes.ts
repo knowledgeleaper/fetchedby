@@ -19,6 +19,8 @@ export interface OAuthRouteIo {
   // Someone already signed in to the dashboard only has to press Allow
   signedIn: UserRecord | null;
   clientIp: string;
+  // Pageview tag for the approval page; never carries the authorize query (state, PKCE challenge)
+  trackerTags: () => string;
   readBody: () => Promise<string>;
 }
 
@@ -86,7 +88,7 @@ async function register(io: OAuthRouteIo, req: IncomingMessage, res: ServerRespo
 function consent(io: OAuthRouteIo, res: ServerResponse, request: AuthorizeRequest, status = 200, error?: string): void {
   html(res, status, renderConsentPage({
     clientName: request.client.name, redirectHost: new URL(request.redirectUri).host, params: request.params,
-    signedInAs: io.signedIn?.email, error, links: io.links,
+    signedInAs: io.signedIn?.email, error, links: io.links, trackerTags: io.trackerTags(),
   }));
 }
 

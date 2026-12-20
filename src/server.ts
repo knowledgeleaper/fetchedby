@@ -716,6 +716,7 @@ export async function handleAnalyticsRequest(
     const handled = await oauthRoute({
       store, publicUrl: ctx.publicUrl, links: publicLinks(ctx), signedIn: auth?.via === 'session' ? auth.user : null,
       clientIp: clientIp(req), readBody: () => readBody(req),
+      trackerTags: () => (auth ? '' : selfTrackerTags(undefined, ctx.publicUrl, { path: '/oauth/authorize' })),
     }, req, res, pathname, url);
     if (handled) return;
   }

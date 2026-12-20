@@ -42,6 +42,7 @@ test('Claude finds the OAuth server from the MCP 401, and connects with the owne
     const page = await call(store, 'GET', `/oauth/authorize?${authorizeQuery(clientId, challenge)}`);
     assert.equal(page.status, 200);
     assert.match(page.text, /Connect Claude to FetchedBy/);
+    assert.match(page.text, /tracker\.js[^>]*data-path="\/oauth\/authorize"/);
 
     const wrong = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow&token=nope`, FORM);
     assert.equal(wrong.status, 401);
