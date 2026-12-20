@@ -45,6 +45,7 @@ import type { PublicPageLinks } from './publicPage.ts';
 import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
 import { siteHostsFor } from './siteHosts.ts';
 import { oauthGrantsFor } from './oauthGrants.ts';
+import { oauthClientsFor } from './oauthClients.ts';
 import { oauthRoute } from './oauthRoutes.ts';
 import { wordpressPluginRoute } from './wordpressPluginRoute.ts';
 import { renderDataDeletionPage } from './dataDeletionPage.ts';
@@ -163,9 +164,9 @@ function authenticateRequest(store: AnalyticsStore, req: IncomingMessage): AuthC
 
   if (bearer?.startsWith('fbat_')) {
     const grant = oauthGrantsFor(store.db).grantFor(bearer);
-    if (grant?.userId === 0 && envApiToken) return { user: OPERATOR, via: 'oauth', clientId: grant.clientId };
+    if (grant?.userId === 0 && envApiToken) return { user: OPERATOR, via: 'oauth', clientId: grant.clientId, tracking: grant.tracking };
     const user = grant?.userId ? store.getUserById(grant.userId) : null;
-    if (user) return { user, via: 'oauth', clientId: grant!.clientId };
+    if (user) return { user, via: 'oauth', clientId: grant!.clientId, tracking: grant!.tracking };
   }
 
   if (bearer) {
@@ -742,7 +743,7 @@ export async function handleAnalyticsRequest(
       ? MCP_METHOD_NOT_ALLOWED
       : !auth
         ? mcpUnauthorized(ctx.publicUrl)
-        : answerMcpPost(store, auth.via === 'oauth' ? appAccess(store, auth.user, ctx.publicUrl) : userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), body);
+        : answerMcpPost(store, auth.via === 'oauth' ? appAccess(store, auth.user, ctx.publicUrl, { name: oauthClientsFor(store.db).get(auth.clientId ?? '')?.name ?? 'A connected app', tracking: Boolean(auth.tracking) }) : userAccess(store, auth.user, ctx.publicUrl, rotationFor(store, auth, req)), body);
     if (auth?.clientId) appActivityFor(store.db).noteMcpCalls(auth.clientId, auth.user.id, body);
     res.writeHead(reply.status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': CORS_EXPOSE_HEADERS, ...reply.headers });
     res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));

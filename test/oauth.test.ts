@@ -106,7 +106,9 @@ test('directory readiness: read-only tool annotations, no rotate_token or get_cr
     const { token } = apiTokensFor(store.db).rotate(user.id);
     const list = async (auth: string) => (await call(store, 'POST', '/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { authorization: `Bearer ${auth}` })).json.result.tools as Array<{ name: string; annotations: { readOnlyHint: boolean } }>;
     const withToken = await list(token);
-    assert.ok(withToken.every((t) => t.annotations && (t.annotations.readOnlyHint || t.name === 'rotate_token')));
+    const CHANGING = ['rotate_token', 'add_tracking_rule', 'remove_tracking_rule', 'restore_tracking_rule'];
+    assert.ok(withToken.every((t) => t.annotations && (t.annotations.readOnlyHint || CHANGING.includes(t.name))));
+    assert.ok(withToken.some((t) => t.name === 'add_tracking_rule'));
     assert.ok(withToken.some((t) => t.name === 'rotate_token'));
     assert.ok(withToken.some((t) => t.name === 'get_credit'));
 
@@ -174,5 +176,57 @@ test('someone without an account starts a trial from the approval page and comes
     store.close();
     if (saved === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = saved;
+  }
+});
+
+test('an app can change tracking rules only if the person ticked the box, only on sites they own, and every change names it', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const owner = store.createAccountUser('owner');
+    store.addOwnedSite({ siteId: 'shop' }, owner.id, { plan: 'month', paidUntil: '2999-01-01T00:00:00.000Z' });
+    store.addOwnedSite({ siteId: 'other' }, store.createAccountUser('else').id, { plan: 'month', paidUntil: '2999-01-01T00:00:00.000Z' });
+    store.setSiteMembership(owner.id, 'other', 'viewer');
+    const { token } = apiTokensFor(store.db).rotate(owner.id);
+    const clientId = await registeredClient(store);
+
+    const connect = async (extra: string) => {
+      const { verifier, challenge } = pkce();
+      const allowed = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow&token=${token}${extra}`, FORM);
+      const code = new URL(allowed.headers.location).searchParams.get('code')!;
+      return (await call(store, 'POST', '/oauth/token',
+        new URLSearchParams({ grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: REDIRECT, code_verifier: verifier }).toString(), FORM)).json;
+    };
+    const tool = async (access: string, name: string, args: Record<string, unknown>) =>
+      (await call(store, 'POST', '/mcp', { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } }, { authorization: `Bearer ${access}` })).json.result;
+    const names = async (access: string) =>
+      ((await call(store, 'POST', '/mcp', { jsonrpc: '2.0', id: 8, method: 'tools/list' }, { authorization: `Bearer ${access}` })).json.result.tools as Array<{ name: string }>).map((t) => t.name);
+    const rule = { siteId: 'shop', name: 'Book demo', kind: 'click', text: 'Book a demo' };
+
+    const page = await call(store, 'GET', `/oauth/authorize?${authorizeQuery(clientId, pkce().challenge)}`);
+    assert.match(page.text, /name="tracking" value="yes"(?![^>]*checked)/);
+
+    const readOnly = await connect('');
+    assert.equal((await names(readOnly.access_token)).includes('add_tracking_rule'), false);
+    assert.ok((await names(readOnly.access_token)).includes('preview_tracking_rule'));
+    const refused = await tool(readOnly.access_token, 'add_tracking_rule', rule);
+    assert.equal(refused.isError, true);
+    assert.match(refused.content[0].text, /can read analytics but not change tracking/);
+
+    const editor = await connect('&tracking=yes');
+    assert.ok((await names(editor.access_token)).includes('add_tracking_rule'));
+    const added = await tool(editor.access_token, 'add_tracking_rule', rule);
+    assert.equal(added.isError, undefined);
+    const saved = JSON.parse(added.content[0].text).rule;
+    assert.equal(saved.createdBy, `Claude for ${owner.email}`);
+    assert.match((await tool(editor.access_token, 'add_tracking_rule', { ...rule, siteId: 'other' })).content[0].text, /Only an owner/);
+    assert.match((await tool(editor.access_token, 'add_tracking_rule', { ...rule, kind: 'scroll' })).content[0].text, /threshold/);
+
+    const refreshed = (await call(store, 'POST', '/oauth/token', new URLSearchParams({ grant_type: 'refresh_token', refresh_token: editor.refresh_token, client_id: clientId }).toString(), FORM)).json;
+    const removed = await tool(refreshed.access_token, 'remove_tracking_rule', { siteId: 'shop', id: saved.id });
+    assert.equal(removed.isError, undefined);
+    const history = JSON.parse((await tool(readOnly.access_token, 'list_tracking_rules', { siteId: 'shop', includeRemoved: true })).content[0].text).rules;
+    assert.equal(history[0].removedBy, `Claude for ${owner.email}`);
+  } finally {
+    store.close();
   }
 });

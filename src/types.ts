@@ -128,4 +128,6 @@ export interface AuthContext {
   via: 'session' | 'api_token' | 'oauth';
   // The OAuth app making the request, when via is oauth
   clientId?: string;
+  // The person let that app change what's tracked, not just read analytics
+  tracking?: boolean;
 }

@@ -3,6 +3,7 @@ import type { AnalyticsStore } from './db.ts';
 import { buildOverviewReport, querySemanticMetric, SEMANTIC_METRICS } from './metrics.ts';
 import { siteInsights } from './insights.ts';
 import { fullAccess, type McpScope } from './mcpScope.ts';
+import { callTrackingTool, TRACKING_READ_TOOLS, TRACKING_TOOL_NAMES, TRACKING_WRITE_TOOLS } from './mcpTrackingTools.ts';
 import { listSessionJourneys } from './sessionJourneys.ts';
 import type { IngestPayload } from './types.ts';
 
@@ -113,6 +114,8 @@ const MCP_TOOLS = [
     description: 'Replace the bearer token this connection uses. Returns a new token; the current one stops working immediately, so the MCP configuration needs the new token before the next call.',
     inputSchema: { type: 'object', properties: {} },
   },
+  ...TRACKING_READ_TOOLS,
+  ...TRACKING_WRITE_TOOLS,
 ];
 
 export const MCP_TOOL_SUMMARIES = MCP_TOOLS.map((t) => ({ name: t.name, description: t.description }));
@@ -144,8 +147,8 @@ export function handleMcpRequest(
     return {
       jsonrpc: '2.0',
       id: req.id ?? null,
-      // A connection only sees the token and credit tools when it has a token to rotate or credit to read, so directory apps stay read-only
-      result: { tools: MCP_TOOLS.filter((t) => (t.name !== 'rotate_token' || scope.rotateToken) && (t.name !== 'get_credit' || scope.credit)) },
+      // A connection only sees the token, credit and rule-changing tools when it may use them, so directory apps stay read-only unless allowed
+      result: { tools: MCP_TOOLS.filter((t) => (t.name !== 'rotate_token' || scope.rotateToken) && (t.name !== 'get_credit' || scope.credit) && (scope.trackingEditor || !TRACKING_WRITE_TOOLS.includes(t))) },
     };
   }
 
@@ -189,6 +192,8 @@ export function handleMcpRequest(
       } else if (toolName === 'list_sessions') {
         const limit = typeof args.limit === 'number' ? Math.min(args.limit, 100) : 20;
         data = listSessionJourneys(store, siteId, limit);
+      } else if (TRACKING_TOOL_NAMES.has(toolName)) {
+        data = callTrackingTool(store, scope, toolName, siteId, args);
       } else if (toolName === 'list_recent_events') {
         const limit = typeof args.limit === 'number' ? Math.min(args.limit, 200) : 25;
         data = store.listRecent(siteId, limit);

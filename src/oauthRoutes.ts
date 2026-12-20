@@ -124,8 +124,9 @@ async function authorize(io: OAuthRouteIo, req: IncomingMessage, res: ServerResp
     failedSignIns.note(io.clientIp);
     return consent(io, res, request, 401, 'That token, or email and password, didn\'t match an account.');
   }
-  activity.note(request.client.clientId, 'approved', { userId: user.id });
-  const code = oauthGrantsFor(io.store.db).issueCode({ clientId: request.client.clientId, userId: user.id, redirectUri: request.redirectUri, codeChallenge: request.codeChallenge });
+  const tracking = form.get('tracking') === 'yes';
+  activity.note(request.client.clientId, 'approved', { userId: user.id, detail: tracking ? 'can change tracking' : undefined });
+  const code = oauthGrantsFor(io.store.db).issueCode({ clientId: request.client.clientId, userId: user.id, redirectUri: request.redirectUri, codeChallenge: request.codeChallenge, tracking });
   redirect(res, backToClient(request.redirectUri, { code, state: request.state }));
 }
 

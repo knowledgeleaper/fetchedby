@@ -21,6 +21,7 @@ test('top pages merge ad-tagged addresses into one page and say where the tagged
     view('/guide/', 'organic');
     view('/review?status=ready', 'a');
     view('/review?status=done', 'b');
+    store.ingest({ siteId: 's', surface: 'http_edge', eventName: 'pageview', userAgent: 'curl/8.4.0', path: '/terms/' });
     const pages = topPages(store.db, 's', '2000-01-01T00:00:00.000Z');
     const guide = pages.find((p) => p.path === '/guide/')!;
     assert.deepEqual([guide.humanViews, guide.taggedViews, guide.sources], [4, 3, [{ source: 'reddit', views: 3 }]]);

@@ -41,6 +41,8 @@ export function topPages(db: DatabaseSync, siteId: string, since: string, limit 
     }
   }
   return [...pages.values()]
+    // Pages seen only by visitors none of the columns count would show as a row of zeros
+    .filter((p) => p.humanViews + p.aiProxyFetches + p.indexerHits + p.errors > 0)
     .sort((a, b) => b.humanViews + b.aiProxyFetches + b.indexerHits - (a.humanViews + a.aiProxyFetches + a.indexerHits))
     .slice(0, limit)
     .map(({ bySource, ...p }) => ({ ...p, sources: [...bySource].map(([source, views]) => ({ source, views })).sort((a, b) => b.views - a.views).slice(0, 3) }));

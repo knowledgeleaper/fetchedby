@@ -39,13 +39,14 @@ ${c.error ? `<p class="error" role="alert">${escapeHtml(c.error)}</p>` : ''}
 ${c.signedInAs || !c.links.trial ? '' : newAccount(c)}<form class="buy" method="post" action="/oauth/authorize">
 ${hidden(c.params)}
 ${credentials(c.signedInAs)}
+<label class="check"><input type="checkbox" name="tracking" value="yes"> Also let ${escapeHtml(c.clientName)} change what FetchedBy tracks on your sites<small>It can add and remove tracking rules, such as counting clicks on a button. Every change is logged and can be undone. It never sees what visitors type.</small></label>
 <button type="submit" name="decision" value="allow">Allow</button>
 <button type="submit" name="decision" value="deny" class="secondary">Cancel</button>
 </form>
-<p class="small muted">It gets the same access as your API token: your sites' traffic, agents, sessions and credit. Access lasts until you disconnect it there, or rotate your token.</p>`;
+<p class="small muted">It can read your sites' traffic, agents and sessions, and change tracking only if you tick the box. Access lasts until you disconnect it, or rotate your token.</p>`;
   return publicPage({
     title: 'Connect · FetchedBy', description: 'Connect an app to FetchedBy', current: '', links: c.links,
-    head: `<meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><style>${BUY_FORM_STYLES} button.secondary{background:none;color:var(--ink-2);margin-left:.5rem}.cta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.9rem 1rem;border-left:3px solid var(--accent);background:var(--bg-2,transparent)}.cta a.button{font-weight:600;padding:.6rem 1.2rem;border-radius:4px;background:var(--accent);color:var(--page);text-decoration:none;white-space:nowrap}</style>${c.trackerTags ?? ''}`,
+    head: `<meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><style>${BUY_FORM_STYLES} form.buy button.secondary{display:inline-block;width:auto;background:none;border:none;color:var(--ink-2);padding-left:0;padding-right:0;text-decoration:underline}form.buy button[value=allow]{display:inline-block;width:auto}.cta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.9rem 1rem;border-left:3px solid var(--accent);background:var(--bg-2,transparent)}label.check{display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:baseline;font-weight:400}label.check input{width:auto;margin:0}label.check small{flex-basis:100%;color:var(--ink-2)}.cta a.button{font-weight:600;padding:.6rem 1.2rem;border-radius:4px;background:var(--accent);color:var(--page);text-decoration:none;white-space:nowrap}</style>${c.trackerTags ?? ''}`,
     body,
   });
 }

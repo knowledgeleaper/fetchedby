@@ -92,3 +92,22 @@ test('rules are kept per site with a history: removing stamps them, restoring br
     store.close();
   }
 });
+
+test('list_clickables groups what was clicked by element and page, most-used by people first', async () => {
+  const { listClickables } = await import('../src/clickables.ts');
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const click = (session: string, path: string, props: Record<string, unknown>) =>
+      store.ingest({ siteId: 's', surface: 'web_js', eventName: 'action', userAgent: chrome, sessionId: session, path, behavior: { pointerEntropy: 0.6 }, props });
+    const demo = { action: 'Book a demo', kind: 'link', target: '/demo', selector: 'section#hero > a.btn', depth: 10 };
+    click('a', '/pricing?utm_source=x', demo);
+    click('b', '/pricing', demo);
+    click('b', '/blog/one', { action: 'Subscribe', kind: 'click', selector: 'form > button', depth: 90 });
+    const all = listClickables(store.db, 's', SINCE);
+    assert.deepEqual(all.map((c) => [c.text, c.page, c.peopleSessions]), [['Book a demo', '/pricing', 2], ['Subscribe', '/blog/one', 1]]);
+    assert.equal(all[0]!.selector, 'section#hero > a.btn');
+    assert.deepEqual(listClickables(store.db, 's', SINCE, '/blog/*').map((c) => c.text), ['Subscribe']);
+  } finally {
+    store.close();
+  }
+});

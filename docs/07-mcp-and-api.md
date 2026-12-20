@@ -35,7 +35,7 @@ flowchart LR
 
 **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, with the URL `https://fetchedby.com/mcp`. **ChatGPT:** add `https://fetchedby.com/mcp` as a connector (developer mode). Either one opens a FetchedBy page where you approve the connection with your site's API token, or your dashboard email and password. Lost the token? Get a new one by email at `/account/recover` first.
 
-Connected apps get the same access as your API token. Rotating all your tokens, or recovering a lost one by email, disconnects them; connect again afterwards. This uses standard OAuth 2.1 with PKCE and dynamic client registration, so any MCP client that supports OAuth works the same way.
+Connected apps can read your sites' analytics. On the approval page you can also tick **Also let it change what FetchedBy tracks**, which lets the app add and remove [tracking rules](#tracking-rules) on sites you own; leave it unticked and the app stays read-only. Rotating all your tokens, or recovering a lost one by email, disconnects them; connect again afterwards. This uses standard OAuth 2.1 with PKCE and dynamic client registration, so any MCP client that supports OAuth works the same way.
 
 Each app that registers is logged step by step: registered, opened the approval page, approved or cancelled, connected, and which tools it calls. Only the app, step, time and account are kept, never tokens or what was asked. A server owner sees every app in the dashboard's *Connected Apps* section, or with `node src/cli.ts apps [--days 7]`, and gets an email when an app finishes connecting if `AGENTPULSE_NOTIFY_EMAIL` is set. The live-data page shows how many apps registered and connected, and names only apps that are calling tools.
 
@@ -63,6 +63,20 @@ Exposed MCP tools:
 - `get_overview` — Returns the unified multi-actor report, top pages, and correlations.
 - `inspect_ai_readiness` — Surfaces HTTP `403`/`429` blocks, empty JS shells, and AI-to-human correlations.
 - `list_recent_events` — Returns recent raw events across Edge, JS, and MCP surfaces.
+- `list_clickables`, `list_tracking_rules`, `preview_tracking_rule` — What visitors click, and the site's [tracking rules](#tracking-rules).
+- `add_tracking_rule`, `remove_tracking_rule`, `restore_tracking_rule` — Change the rules. Available to API tokens on sites you own, and to apps you allowed to change tracking.
+
+## Tracking rules
+
+A tracking rule names something visitors do, so FetchedBy counts it: a **click** on an element or link, a form **submit**, reaching a **page**, **scroll**ing through at least a percentage of a page, or spending at least some **time** on it. Rules are matched on the server against visits already recorded, so a new rule counts past visits too, and nothing on your site changes. They can't read what visitors type.
+
+Ask Claude something like *"Count people who click Book a demo on the pricing page"*. It calls `list_clickables` to find the element, `preview_tracking_rule` to show what the rule would have counted, then `add_tracking_rule`. For example:
+
+```json
+{ "name": "Book demo", "kind": "click", "page": "/pricing", "selector": "#hero a.btn-primary" }
+```
+
+Selectors use tag, `#id` and `.class` parts only (up to four, e.g. `section#hero > a`), matched against the element path the tracker records with each click. `page`, `text` and `target` take `*` as a wildcard. Removing a rule keeps it in the history with who removed it, and `restore_tracking_rule` brings it back. A site can have up to 50 rules.
 
 ## Rotating your API token
 
