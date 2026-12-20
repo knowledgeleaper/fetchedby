@@ -14,8 +14,9 @@ export const CHART_STYLES = `
 .is-agent { background: var(--agents); }
 .is-people { background: var(--people); }
 .is-unconfirmed { background: var(--unconfirmed); }
-.legend { display: flex; gap: 1.25rem; font-size: .85rem; color: var(--ink-2); margin: 0 0 .5rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .85rem; color: var(--ink-2); margin: 0 0 .5rem; }
 .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.legend strong { color: var(--ink); font-weight: 600; }
 .key-line { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
 .key-box { display: inline-block; width: 10px; height: 10px; border-radius: 0 2px 2px 0; }
 .chart { position: relative; }
@@ -75,6 +76,12 @@ const SERIES: Array<{ key: SeriesKey; label: string; end: string; color: string 
   { key: 'unconfirmed', label: 'Unconfirmed browsers', end: 'Unconfirmed', color: 'var(--unconfirmed)' },
 ];
 
+// Under 1% shows as "<1%" so a small but real share never reads as none
+function percent(part: number, whole: number): string {
+  const p = (part / whole) * 100;
+  return part > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`;
+}
+
 export function timelineChart(points: TimelinePoint[], byHour: boolean): string {
   const W = 680, H = 230, left = 40, right = 92, top = 10, bottom = 26;
   const plotW = W - left - right, plotH = H - top - bottom;
@@ -118,7 +125,9 @@ export function timelineChart(points: TimelinePoint[], byHour: boolean): string 
   const drawn = [...SERIES].reverse();
 
   const data = escapeHtml(JSON.stringify({ byHour, points }));
-  return `<div class="legend">${SERIES.map((s) => `<span><i class="key-line" style="background:${s.color}"></i>${s.label}</span>`).join('')}</div>
+  const total = points.reduce((n, p) => n + p.agents + p.people + p.unconfirmed, 0);
+  const share = (key: SeriesKey) => (total ? ` <strong>${percent(points.reduce((n, p) => n + p[key], 0), total)}</strong>` : '');
+  return `<div class="legend">${SERIES.map((s) => `<span><i class="key-line" style="background:${s.color}"></i>${s.label}${share(s.key)}</span>`).join('')}</div>
 <div class="chart" data-timeline="${data}" data-left="${left}" data-plotw="${plotW}" data-w="${W}">
 <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits per ${byHour ? 'hour' : 'day'}: agents and bots, people, and unconfirmed browsers">
 ${grid.join('')}${xLabels}
@@ -173,9 +182,11 @@ export const CHART_SCRIPT = `
       const cx = left + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
       cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.visibility = 'visible';
       const p = points[i];
+      const all = p.agents + p.people + p.unconfirmed;
+      const pct = (v) => !all ? '' : ' (' + (v > 0 && v / all < 0.01 ? '<1' : Math.round((v / all) * 100)) + '%)';
       const when = document.createElement('div'); when.className = 'when'; when.textContent = fmt(p.bucket) + (i === points.length - 1 ? ' (so far)' : '');
-      tip.replaceChildren(when, row('var(--agents)', p.agents.toLocaleString(), 'agents and bots'), row('var(--people)', p.people.toLocaleString(), 'people'),
-        row('var(--unconfirmed)', p.unconfirmed.toLocaleString(), 'unconfirmed browsers'));
+      tip.replaceChildren(when, row('var(--agents)', p.agents.toLocaleString() + pct(p.agents), 'agents and bots'), row('var(--people)', p.people.toLocaleString() + pct(p.people), 'people'),
+        row('var(--unconfirmed)', p.unconfirmed.toLocaleString() + pct(p.unconfirmed), 'unconfirmed browsers'));
       tip.style.visibility = 'visible';
       place(box.left + window.scrollX + cx * (box.width / W), e.pageY);
     });
