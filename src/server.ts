@@ -42,6 +42,8 @@ import { appAccess, userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
 import { dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTrackingScript.ts';
 import { trackingRoute } from './trackingRoutes.ts';
+import { needsPassword } from './tokenSignIn.ts';
+import { SETUP_PATH, tokenSignInRoute } from './tokenSignInRoutes.ts';
 import { renderWalletBuyPage } from './walletBuyPage.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import { walletPayScript, walletPayVersion } from './walletPayScript.ts';
@@ -248,11 +250,27 @@ function renderLoginHtml(needsSetup: boolean): string {
     <input id="password" type="password" required minlength="8" autocomplete="${needsSetup ? 'new-password' : 'current-password'}" />
     <button type="submit">${title}</button>
     <div class="err" id="err"></div>
+    ${needsSetup ? '' : `<details style="margin-top:14px;font-size:13px;color:var(--muted)">
+      <summary style="cursor:pointer">Bought with a wallet, an agent or a free trial? Sign in with your API token</summary>
+      <p style="margin:10px 0">Works once, until you set a password.</p>
+      <label for="token">API token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" />
+      <button type="button" onclick="submitToken()">Sign in with token</button>
+      <div class="err" id="token-err"></div>
+    </details>`}
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:center;font-size:13px;">
       <a href="/docs" style="color:var(--accent);text-decoration:none;">Read the Public Docs &amp; Architecture →</a>
     </div>
   </form>
   <script>
+    async function submitToken() {
+      const out = document.getElementById('token-err');
+      out.textContent = '';
+      const res = await fetch('/api/auth/token', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: document.getElementById('token').value }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { out.textContent = data.error || 'Sign-in failed'; return; }
+      location.href = data.next || '/';
+    }
     async function submitAuth(e) {
       e.preventDefault();
       document.getElementById('err').textContent = '';
@@ -741,6 +759,15 @@ export async function handleAnalyticsRequest(
 
   const auth = authenticateRequest(store, req);
 
+  if (pathname === '/api/auth/token' || pathname === SETUP_PATH || pathname === '/api/account/setup') {
+    const ctx = paidContext(store);
+    const handled = await tokenSignInRoute({
+      store, auth, links: publicLinks(ctx), readBody: () => readBody(req),
+      sessionCookie: (userId) => buildSessionCookie(store.createSession(userId).token, req),
+    }, req, res, pathname);
+    if (handled) return;
+  }
+
   const mailer = reportMailer();
   if (mailer && (pathname.startsWith('/reports/') || (pathname.startsWith('/api/sites/') && pathname.endsWith('/reports')))) {
     const ctx = paidContext(store);
@@ -1016,6 +1043,11 @@ export async function handleAnalyticsRequest(
         headTags: selfTrackerTags(traceId, ctx.publicUrl),
         cardCheckout: ctx.cardCheckout,
       }));
+      return;
+    }
+    // Signed in without a password of their own yet: choosing one comes first
+    if (auth.via === 'session' && needsPassword(auth.user.email)) {
+      redirect(res, SETUP_PATH);
       return;
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });

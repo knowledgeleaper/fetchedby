@@ -84,20 +84,15 @@
       (r.payment && r.payment.transaction ? ' <a href="https://basescan.org/tx/' + esc(r.payment.transaction) + '" rel="noopener">See the payment on Basescan</a>.' : '') + '</p>' +
       '<h2>Your API token</h2><p><strong>Copy it now: it won\'t be shown again.</strong></p><pre><code>' + esc(r.token) + '</code></pre>' +
       '<h2>Tracking tag</h2><pre><code>' + esc(r.tracker) + '</code></pre>' +
-      '<h2>Dashboard sign-in</h2><p>Add an email and we\'ll send a link to set a dashboard password.</p>' +
-      '<form class="buy" id="wallet-email"><label>Email<input type="email" name="email" required></label><button type="submit">Send the link</button></form><p id="wallet-email-status" role="status"></p>';
+      '<h2>Dashboard</h2><p>Open it now and choose an email and password; after that you sign in with those.</p>' +
+      '<button type="button" id="wallet-dashboard">Open the dashboard</button><p id="wallet-dashboard-status" role="status"></p>';
     form.hidden = true;
-    var emailForm = document.getElementById('wallet-email');
-    emailForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var out = document.getElementById('wallet-email-status');
-      fetch('/api/account/email', {
-        method: 'PUT', credentials: 'omit',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + r.token },
-        body: JSON.stringify({ email: emailForm.email.value }),
-      }).then(function (res) { return res.json().catch(function () { return {}; }); }).then(function (j) {
-        out.textContent = j.message || j.error || 'Done.';
-      }, function () { out.textContent = 'Couldn\'t reach FetchedBy. Your token above still works.'; });
+    document.getElementById('wallet-dashboard').addEventListener('click', function () {
+      var out = document.getElementById('wallet-dashboard-status');
+      fetch('/api/auth/token', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: r.token }) })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { return { ok: res.ok, j: j }; }); })
+        .then(function (x) { if (x.ok) location.href = x.j.next || '/'; else out.textContent = x.j.error || 'Couldn\'t open the dashboard. Sign in with the token at /login.'; },
+          function () { out.textContent = 'Couldn\'t reach FetchedBy. Sign in with the token at /login.'; });
     });
   }
 

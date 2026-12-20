@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { fromOwnPage } from './sameOriginJson.ts';
 import { adConversionLogFor } from './adConversionLog.ts';
 import type { AnalyticsStore } from './db.ts';
 import { appAccess, dashboardAccess, type McpScope, userAccess } from './mcpScope.ts';
@@ -32,12 +33,6 @@ function scopeFor(io: TrackingRouteIo): McpScope {
   if (auth.via === 'session') return dashboardAccess(store, auth.user, publicUrl);
   if (auth.via === 'oauth') return appAccess(store, auth.user, publicUrl, { name: io.appName, tracking: Boolean(auth.tracking) });
   return userAccess(store, auth.user, publicUrl);
-}
-
-// A signed-in browser only changes rules from this site's own pages; JSON bodies also keep plain cross-site forms out
-function fromOwnPage(req: IncomingMessage): boolean {
-  const site = req.headers['sec-fetch-site'];
-  return (!site || site === 'same-origin' || site === 'none') && String(req.headers['content-type'] ?? '').includes('application/json');
 }
 
 function canEdit(scope: McpScope, siteId: string): boolean {

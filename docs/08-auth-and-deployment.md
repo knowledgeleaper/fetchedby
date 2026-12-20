@@ -17,11 +17,14 @@ FetchedBy separates **public collection endpoints** from **authenticated analyti
 | `GET /tracker.js`, `GET /health` | Public | Client script & Docker healthcheck |
 | `POST /api/ingest` | Optional `x-ingest-key` / `?key=` | Event ingestion from browsers, Edge, and MCP |
 | `GET /login`, `/api/auth/*` | Public | First-time owner setup, login, logout |
+| `GET /buy/usdc` | Public | Buy a site with USDC from a browser wallet (x402, signed in the wallet) |
 | `GET /`, `/api/overview`, `/api/metric/*`, `/api/events` | Session cookie or `Bearer` token | Dashboard & queries (checked against `site_memberships`) |
 | `GET/POST/DELETE /api/sites`, `/api/users` | `owner` role | Site & user management |
 | `POST /api/sites` (no credentials) | x402 payment (`PAYMENT-SIGNATURE`) | Agent self-sign-up: new site + site-scoped token ($2/7 days, $5/30 days, $50/365 days) |
 | `POST /api/sites/{siteId}/renew` | x402 payment | Extend a paid site's plan |
 | `GET /llms.txt`, `/openapi.json`, `/.well-known/x402`, `/agents.json`, `/robots.txt` | Public | Agent discovery |
+
+**Signing in with an API token.** Accounts bought by an agent, from a wallet or as a free trial start without a password. On `/login`, *Sign in with your API token* (`POST /api/auth/token`) opens a session for such an account and goes straight to `/account/setup`, where the owner chooses an email and password before reaching the dashboard. It works only until the account has a password: after that the token is refused for sign-in (409) and the owner uses email and password. The token keeps working for the API and MCP.
 
 Passwords are hashed with Node's built-in `scrypt` (`16`-byte random salt, constant-time `timingSafeEqual`), and sessions use `HttpOnly; SameSite=Lax` cookies (`Secure` enabled automatically behind HTTPS or when `AGENTPULSE_SECURE_COOKIES=true`).
 

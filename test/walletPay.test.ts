@@ -38,7 +38,7 @@ function fakePage(store: AnalyticsStore, fields: Record<string, string>, wallet:
   };
   class FakeFormData { get(k: string) { return fields[k] ?? null; } }
   runInNewContext(SCRIPT, {
-    document: { getElementById: (id: string) => ({ 'wallet-buy': form, 'wallet-status': status, 'wallet-result': result, 'wallet-email': { addEventListener() {} } } as Record<string, unknown>)[id] ?? null },
+    document: { getElementById: (id: string) => ({ 'wallet-buy': form, 'wallet-status': status, 'wallet-result': result, 'wallet-dashboard': { addEventListener() {} } } as Record<string, unknown>)[id] ?? null },
     window: { ethereum },
     FormData: FakeFormData, fetch: pageFetch, crypto: globalThis.crypto, TextEncoder, btoa, Promise, Date, Math, Number, String, JSON, Uint8Array, Array, Error, Object,
   });
