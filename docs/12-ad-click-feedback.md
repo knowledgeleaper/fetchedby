@@ -19,6 +19,12 @@ A visit that arrived with the network's click ID on the link, was confirmed as a
 
 Automated visitors, link scanners and people who left without doing anything are never sent.
 
+### Choosing your own goal
+
+That default suits most sites, but you can make it stricter. Pick one of the site's [tracking rules](/docs/mcp-and-api#tracking-rules) as its goal, for example *clicked Sign up* or *saw 50% of the pricing page*, and only ad clicks whose visitor then did that are sent. Ask Claude to *"make Signup clicks the goal for ad feedback"*, or call the MCP tool `set_goal` with the rule's id. It shows how many ad clicks from the last 6 days would count under the goal and under the default, per network, so you can see the change before the network does. `set_goal` with `clear: true` goes back to the default, and if the goal's rule is removed the default applies again.
+
+Choose a goal that still happens often enough for the network to learn from: see *Using it to optimise* below.
+
 ## What is sent
 
 | | Reddit | Meta (Facebook, Instagram) |

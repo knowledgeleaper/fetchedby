@@ -106,7 +106,7 @@ test('directory readiness: read-only tool annotations, no rotate_token or get_cr
     const { token } = apiTokensFor(store.db).rotate(user.id);
     const list = async (auth: string) => (await call(store, 'POST', '/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { authorization: `Bearer ${auth}` })).json.result.tools as Array<{ name: string; annotations: { readOnlyHint: boolean } }>;
     const withToken = await list(token);
-    const CHANGING = ['rotate_token', 'add_tracking_rule', 'remove_tracking_rule', 'restore_tracking_rule'];
+    const CHANGING = ['rotate_token', 'add_tracking_rule', 'remove_tracking_rule', 'restore_tracking_rule', 'set_goal'];
     assert.ok(withToken.every((t) => t.annotations && (t.annotations.readOnlyHint || CHANGING.includes(t.name))));
     assert.ok(withToken.some((t) => t.name === 'add_tracking_rule'));
     assert.ok(withToken.some((t) => t.name === 'rotate_token'));

@@ -111,3 +111,32 @@ test('list_clickables groups what was clicked by element and page, most-used by 
     store.close();
   }
 });
+
+test('set_goal picks a rule as the engaged visit, reports the before and after, and clear goes back to the default', async () => {
+  const { callTrackingTool } = await import('../src/mcpTrackingTools.ts');
+  const { fullAccess } = await import('../src/mcpScope.ts');
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    const scope = fullAccess(store);
+    const call = (name: string, args: Record<string, unknown>) => callTrackingTool(store, scope, name, 's', args) as any;
+    const visit = (session: string, scrollEvents: number, then?: Record<string, unknown>) => {
+      const path = `/?rdt_cid=${session}000000`;
+      store.ingest({ siteId: 's', surface: 'web_js', eventName: 'pageview', userAgent: chrome, sessionId: session, path, behavior: { pointerEntropy: 0.6 } });
+      store.ingest({ siteId: 's', surface: 'web_js', eventName: 'page_exit', userAgent: chrome, sessionId: session, path, durationMs: 9_000, behavior: { pointerEntropy: 0.6, scrollEvents } });
+      if (then) store.ingest({ siteId: 's', surface: 'web_js', eventName: 'action', userAgent: chrome, sessionId: session, path: '/', behavior: { pointerEntropy: 0.6 }, props: then });
+    };
+    visit('1', 4);
+    visit('2', 0, { action: 'Sign up', kind: 'link', target: '/signup', selector: 'a' });
+    const { rule } = call('add_tracking_rule', { name: 'Signup', kind: 'click', target: '/signup' });
+    assert.throws(() => call('set_goal', { id: 999 }), /active rule/);
+    const set = call('set_goal', { id: rule.id });
+    assert.equal(set.goal.engagedVisit, 'goal: Signup');
+    assert.deepEqual(set.last6Days.find((n: any) => n.network === 'reddit'), { network: 'reddit', countedNow: 1, countedByDefault: 2 });
+    assert.equal(call('list_tracking_rules', {}).goal.ruleId, rule.id);
+    const cleared = call('set_goal', { clear: true });
+    assert.match(cleared.goal.engagedVisit, /^default/);
+    assert.equal(cleared.last6Days[0].countedNow, 2);
+  } finally {
+    store.close();
+  }
+});

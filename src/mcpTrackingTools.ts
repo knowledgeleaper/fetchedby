@@ -1,6 +1,8 @@
 import type { AnalyticsStore } from './db.ts';
 import { listClickables } from './clickables.ts';
 import type { McpScope } from './mcpScope.ts';
+import { engagedAdClicks } from './engagedAdClicks.ts';
+import { siteGoalsFor } from './siteGoal.ts';
 import { parseTrackingRule, RULE_KINDS } from './trackingRule.ts';
 import { ruleMatches, summarizeMatches } from './trackingRuleMatches.ts';
 import { trackingRulesFor } from './trackingRuleStore.ts';
@@ -55,6 +57,12 @@ export const TRACKING_WRITE_TOOLS = [
     inputSchema: { type: 'object', properties: { siteId: SITE, id: { type: 'number', description: 'From list_tracking_rules' } }, required: ['id'] },
   },
   {
+    name: 'set_goal',
+    annotations: { title: 'Set the ad feedback goal', ...WRITE, idempotentHint: true },
+    description: 'Choose which tracking rule counts as an engaged visit for ad click feedback: an ad click is reported to Reddit or Meta only when the same visitor then did what the rule describes. Without a goal, scrolling, opening another page or using anything on it counts. Pass clear: true to go back to that. Returns how many ad clicks in the last 6 days would count under the goal and under the default, per network.',
+    inputSchema: { type: 'object', properties: { siteId: SITE, id: { type: 'number', description: 'The rule\'s id, from list_tracking_rules' }, clear: { type: 'boolean', description: 'Remove the goal and use the default' } } },
+  },
+  {
     name: 'restore_tracking_rule',
     annotations: { title: 'Restore a tracking rule', ...WRITE },
     description: 'Bring back a removed tracking rule. list_tracking_rules with includeRemoved shows removed rules and their ids.',
@@ -91,7 +99,7 @@ export function callTrackingTool(store: AnalyticsStore, scope: McpScope, name: s
   }
   if (name === 'list_tracking_rules') {
     const list = rules.list(siteId, { includeRemoved: args.includeRemoved === true });
-    return { siteId, windowHours: hours, rules: list.map((r) => ({ ...r, ...(r.removedAt ? {} : { counted: summary(r) }) })) };
+    return { siteId, windowHours: hours, goal: goalState(store, siteId), rules: list.map((r) => ({ ...r, ...(r.removedAt ? {} : { counted: summary(r) }) })) };
   }
   if (name === 'preview_tracking_rule') {
     const rule = parsedRule(args);
@@ -104,6 +112,7 @@ export function callTrackingTool(store: AnalyticsStore, scope: McpScope, name: s
     if ('error' in added) throw new Error(added.error);
     return { siteId, windowHours: hours, rule: added, counted: summary(added) };
   }
+  if (name === 'set_goal') return setGoal(store, scope, siteId, args);
   const id = Number(args.id);
   if (!Number.isInteger(id)) throw new Error('id is required: the rule\'s id from list_tracking_rules');
   if (name === 'remove_tracking_rule') {
@@ -113,4 +122,41 @@ export function callTrackingTool(store: AnalyticsStore, scope: McpScope, name: s
   const restored = rules.restore(siteId, id);
   if ('error' in restored) throw new Error(restored.error);
   return { siteId, rule: restored, counted: summary(restored) };
+}
+
+// Click IDs of the networks ad click feedback can report to
+const AD_CLICK_IDS = [['reddit', 'rdt_cid'], ['meta', 'fbclid']] as const;
+const FEEDBACK_LOOKBACK_MS = 6 * 86_400_000;
+
+function goalState(store: AnalyticsStore, siteId: string) {
+  const goals = siteGoalsFor(store.db);
+  const goal = goals.get(siteId);
+  if (!goal) return { engagedVisit: 'default: scrolled, opened another page, or used something on it' };
+  const rule = goals.activeRule(siteId);
+  return rule
+    ? { engagedVisit: `goal: ${rule.name}`, ruleId: rule.id, setAt: goal.setAt, setBy: goal.setBy }
+    : { engagedVisit: 'default, because the goal\'s rule was removed', ruleId: goal.ruleId, setAt: goal.setAt, setBy: goal.setBy };
+}
+
+function setGoal(store: AnalyticsStore, scope: McpScope, siteId: string, args: Record<string, unknown>) {
+  const goals = siteGoalsFor(store.db);
+  if (args.clear === true) {
+    goals.clear(siteId);
+  } else {
+    const id = Number(args.id);
+    const rule = Number.isInteger(id) ? trackingRulesFor(store.db).get(siteId, id) : undefined;
+    if (!rule || rule.removedAt) throw new Error('id must be an active rule\'s id from list_tracking_rules, or pass clear: true');
+    goals.set(siteId, id, scope.trackingEditor!.actor);
+  }
+  const since = new Date(Date.now() - FEEDBACK_LOOKBACK_MS).toISOString();
+  const rule = goals.activeRule(siteId);
+  const last6Days = AD_CLICK_IDS.map(([network, param]) => ({
+    network,
+    countedNow: engagedAdClicks(store.db, siteId, since, param).length,
+    countedByDefault: engagedAdClicks(store.db, siteId, since, param, null).length,
+  }));
+  return {
+    siteId, goal: goalState(store, siteId), last6Days,
+    note: rule ? 'From now on only ad clicks that reach this goal are reported. Clicks already reported stay reported.' : 'Ad clicks are reported using the default definition.',
+  };
 }

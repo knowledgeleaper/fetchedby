@@ -150,3 +150,30 @@ test('deleting a site removes its analytics and ad click records, and leaves oth
     store.close();
   }
 });
+
+test('with a goal set, only ad clicks whose visit reached the goal are engaged; removing its rule goes back to the default', async () => {
+  const { siteGoalsFor } = await import('../src/siteGoal.ts');
+  const { trackingRulesFor } = await import('../src/trackingRuleStore.ts');
+  const { parseTrackingRule } = await import('../src/trackingRule.ts');
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    click(store, 'scrolled', '2222222222222222222', 6);
+    click(store, 'booked', '3333333333333333333', 0);
+    store.ingest({ siteId: 's', surface: 'web_js', eventName: 'action', userAgent: chrome, sessionId: 'booked', path: '/', behavior: { pointerEntropy: 0.6 }, props: { action: 'Book a demo', kind: 'link', target: '/demo', selector: 'a.btn' } });
+    const ids = () => engagedAdClicks(store.db, 's', SINCE, 'rdt_cid').map((c) => c.clickId).sort();
+    assert.deepEqual(ids(), ['2222222222222222222', '3333333333333333333']);
+
+    const parsed = parseTrackingRule({ name: 'Book demo', kind: 'click', text: 'Book a demo' });
+    assert.ok('rule' in parsed);
+    const rule = trackingRulesFor(store.db).add('s', parsed.rule, 'test');
+    assert.ok(!('error' in rule));
+    siteGoalsFor(store.db).set('s', rule.id, 'test');
+    assert.deepEqual(ids(), ['3333333333333333333']);
+    assert.equal(engagedAdClicks(store.db, 's', SINCE, 'rdt_cid', null).length, 2);
+
+    trackingRulesFor(store.db).remove('s', rule.id, 'test');
+    assert.deepEqual(ids(), ['2222222222222222222', '3333333333333333333']);
+  } finally {
+    store.close();
+  }
+});

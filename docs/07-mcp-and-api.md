@@ -64,7 +64,7 @@ Exposed MCP tools:
 - `inspect_ai_readiness` — Surfaces HTTP `403`/`429` blocks, empty JS shells, and AI-to-human correlations.
 - `list_recent_events` — Returns recent raw events across Edge, JS, and MCP surfaces.
 - `list_clickables`, `list_tracking_rules`, `preview_tracking_rule` — What visitors click, and the site's [tracking rules](#tracking-rules).
-- `add_tracking_rule`, `remove_tracking_rule`, `restore_tracking_rule` — Change the rules. Available to API tokens on sites you own, and to apps you allowed to change tracking.
+- `add_tracking_rule`, `remove_tracking_rule`, `restore_tracking_rule`, `set_goal` — Change the rules, and choose which rule counts as an engaged visit for [ad click feedback](/docs/ad-click-feedback). Available to API tokens on sites you own, and to apps you allowed to change tracking.
 
 ## Tracking rules
 
