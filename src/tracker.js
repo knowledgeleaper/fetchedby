@@ -61,8 +61,18 @@
     if (!arrived || jumped) teleportClicks += 1;
   }
   window.addEventListener('pointerdown', onPress, { passive: true });
+  // The furthest down the page the bottom of the window has reached, in percent; a short page seen whole is 100
+  var maxSeen = 0;
+  function seenDepth() {
+    var root = document.documentElement;
+    if (!root || !root.scrollHeight) return undefined;
+    var seen = Math.min(100, Math.round((100 * ((window.scrollY || 0) + (window.innerHeight || 0))) / root.scrollHeight));
+    if (seen > maxSeen) maxSeen = seen;
+    return maxSeen;
+  }
   function onScroll() {
     scrollCount += 1;
+    seenDepth();
   }
   window.addEventListener('pointermove', onPointer, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -142,6 +152,7 @@
         webdriver: Boolean(navigator.webdriver),
         viewportMissing: !window.innerWidth || !window.innerHeight,
         scrollEvents: scrollCount,
+        scrollDepth: seenDepth(),
         pointerEntropy: pointerEntropy(),
         pointerSamples: points.length,
         clicks: clicks,
@@ -262,6 +273,7 @@
     actionsOnPage = 0;
     startTime = Date.now();
     scrollCount = 0;
+    maxSeen = 0;
     points = [];
     lastMove = null;
     clicks = 0;

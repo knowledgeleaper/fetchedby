@@ -296,6 +296,12 @@ function renderDashboardHtml(user: UserRecord): string {
     .grid-2 > *, .grid-3 > * { min-width: 0; }
     .card { overflow-x: auto; }
     td.path { overflow-wrap: anywhere; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.num .zero { color: var(--muted); opacity: .5; }
+    td.num.bad { color: var(--red); }
+    table.pages td { vertical-align: top; }
+    table.pages .page { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    table.pages .via { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
     .card h2 { margin: 0 0 12px 0; font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
     .stat { font-size: 28px; font-weight: 700; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -396,6 +402,9 @@ function renderDashboardHtml(user: UserRecord): string {
     let currentSiteId = new URLSearchParams(location.search).get('siteId') || 'default';
     function esc(v) {
       return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function count(n) {
+      return n ? Number(n).toLocaleString() : '<span class="zero">–</span>';
     }
     async function loadSites() {
       const data = await fetch('/api/sites').then(r => r.json());
@@ -538,8 +547,10 @@ function renderDashboardHtml(user: UserRecord): string {
         : '<div class="empty">No AI crawl errors or empty JS shells detected.</div>';
 
       document.getElementById('pages').innerHTML = ov.topPages.length
-        ? '<table><tr><th>Path</th><th>Human</th><th>AI Proxy</th><th>Indexer</th><th>Errors</th></tr>' +
-          ov.topPages.map(r => '<tr><td class="path">' + esc(r.path) + '</td><td>' + r.humanViews + '</td><td>' + r.aiProxyFetches + '</td><td>' + r.indexerHits + '</td><td>' + r.errors + '</td></tr>').join('') + '</table>'
+        ? '<table class="pages"><tr><th>Page</th><th class="num">People</th><th class="num">AI assistants</th><th class="num">Indexers</th><th class="num">Errors</th></tr>' +
+          ov.topPages.map(r => '<tr><td class="path"><span class="page">' + esc(r.path) + '</span>' +
+            (r.taggedViews ? '<span class="via">' + r.taggedViews + ' via ' + (r.sources.length === 1 && r.sources[0].views === r.taggedViews ? esc(r.sources[0].source) : 'tagged links: ' + r.sources.map(s => esc(s.source) + ' ' + s.views).join(', ')) + '</span>' : '') +
+            '</td><td class="num">' + count(r.humanViews) + '</td><td class="num">' + count(r.aiProxyFetches) + '</td><td class="num">' + count(r.indexerHits) + '</td><td class="num' + (r.errors ? ' bad' : '') + '">' + count(r.errors) + '</td></tr>').join('') + '</table>'
         : '<div class="empty">No page traffic yet.</div>';
 
       document.getElementById('mcp').innerHTML = ov.mcpTools.length

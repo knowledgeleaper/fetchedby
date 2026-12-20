@@ -17,6 +17,8 @@ export interface BehavioralSignals {
   headless?: boolean;
   pointerEntropy?: number; // 0 = perfectly linear / synthetic, >0.25 = natural human variance
   scrollEvents?: number;
+  // Furthest point of the page the visitor saw, as a percent of its height
+  scrollDepth?: number;
   dwellMs?: number;
   viewportMissing?: boolean;
   pointerSamples?: number;

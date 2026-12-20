@@ -1,3 +1,4 @@
+import { topPages as topPagesFor, type TopPage } from './topPages.ts';
 import type { AnalyticsStore } from './db.ts';
 import { recommendations } from './insights.ts';
 import { pageActions } from './pageActions.ts';
@@ -12,7 +13,7 @@ export interface OverviewReport {
   totalEvents: number;
   uniqueActors: number;
   byActorType: Array<{ actorType: ActorType; events: number; uniqueActors: number; bytesOut: number }>;
-  topPages: Array<{ path: string; humanViews: number; aiProxyFetches: number; indexerHits: number; errors: number }>;
+  topPages: TopPage[];
   mcpTools: Array<{ toolName: string; calls: number; successRate: number; avgDurationMs: number }>;
   aiReadinessIssues: Array<{ path: string; issue: string; count: number; actors: string[] }>;
   agentToHumanCorrelations: Array<{
@@ -160,21 +161,7 @@ export function buildOverviewReport(store: AnalyticsStore, siteId = 'default', w
 
   const byActorType = SEMANTIC_METRICS.actor_breakdown.compute(store, siteId, windowHours) as OverviewReport['byActorType'];
 
-  const topPages = store.db
-    .prepare(
-      `SELECT
-        path,
-        SUM(CASE WHEN actor_type = 'human' AND event_name = 'pageview' THEN 1 ELSE 0 END) AS humanViews,
-        SUM(CASE WHEN actor_type = 'ai_user_proxy' THEN 1 ELSE 0 END) AS aiProxyFetches,
-        SUM(CASE WHEN actor_type = 'ai_search_indexer' THEN 1 ELSE 0 END) AS indexerHits,
-        SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END) AS errors
-      FROM events
-      WHERE site_id = ? AND timestamp >= ? AND surface IN ('web_js', 'http_edge')
-      GROUP BY path
-      ORDER BY (humanViews + aiProxyFetches + indexerHits) DESC
-      LIMIT 20`
-    )
-    .all(siteId, cutoff) as OverviewReport['topPages'];
+  const topPages = topPagesFor(store.db, siteId, cutoff);
 
   const mcpTools = SEMANTIC_METRICS.mcp_tool_success_rate.compute(store, siteId, windowHours) as OverviewReport['mcpTools'];
 

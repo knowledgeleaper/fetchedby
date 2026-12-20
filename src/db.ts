@@ -68,7 +68,7 @@ interface EventRow {
 
 // Per-site tables without a cascading foreign key; some are created only when their feature first runs. Payment and
 // checkout records are kept because the law requires them
-const SITE_DATA_TABLES = ['events', 'ad_conversions', 'confessions', 'site_event_limits', 'site_hosts'];
+const SITE_DATA_TABLES = ['events', 'ad_conversions', 'confessions', 'site_event_limits', 'site_hosts', 'tracking_rules'];
 
 export class AnalyticsStore {
   readonly db: DatabaseSync;
