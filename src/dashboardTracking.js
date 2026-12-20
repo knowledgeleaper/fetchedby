@@ -79,15 +79,15 @@
       '<label data-for="click submit">Text<input name="text" placeholder="Book a demo"></label>' +
       '<label data-for="click submit">Goes to<input name="target" placeholder="/signup"></label>' +
       '<label data-for="scroll time" hidden><span data-threshold-label>Percent seen</span><input name="threshold" type="number" min="1" max="3600"></label>' +
-      '<div class="form-actions"><button type="submit">Preview</button><button type="button" data-add disabled>Add rule</button></div>' +
+      '<div class="form-actions"><button type="submit">Preview</button><button type="button" class="primary" data-add disabled>Add rule</button></div>' +
       '</form><div id="rule-preview"></div>';
   }
 
   function clickablesSection(d) {
     if (!d.clickables.length) return '<h3>What people click <span class="sub">last 7 days</span></h3><div class="empty">No clicks recorded in the last 7 days.</div>';
-    return '<h3>What people click <span class="sub">last 7 days; pick one to start a rule</span></h3><table class="pages"><tr><th>Text</th><th>Page</th><th>Element</th><th class="num">Down the page</th><th class="num">People</th><th class="num">Agents</th><th></th></tr>' +
+    return '<h3>What people click <span class="sub">last 7 days; “Track this” previews a rule for it</span></h3><table class="pages"><tr><th>Text</th><th>Page</th><th>Element</th><th class="num">Down the page</th><th class="num">People</th><th class="num">Agents</th><th></th></tr>' +
       d.clickables.map(function (c, i) {
-        return '<tr><td>' + esc(c.text || '(no text)') + (c.target ? '<span class="via">→ ' + esc(c.target) + '</span>' : '') + '</td><td class="path"><span class="page">' + esc(c.page) + '</span></td><td class="path"><span class="page">' + esc(c.selector || '') + '</span></td><td class="num">' + (c.depth == null ? '<span class="zero">–</span>' : c.depth + '%') + '</td><td class="num">' + count(c.peopleSessions) + '</td><td class="num">' + count(c.agents) + '</td><td class="row-actions">' + (d.canEdit ? '<button data-use="' + i + '">Use</button>' : '') + '</td></tr>';
+        return '<tr><td>' + esc(c.text || '(no text)') + (c.target ? '<span class="via">→ ' + esc(c.target) + '</span>' : '') + '</td><td class="path"><span class="page">' + esc(c.page) + '</span></td><td class="path"><span class="page">' + esc(c.selector || '') + '</span></td><td class="num">' + (c.depth == null ? '<span class="zero">–</span>' : c.depth + '%') + '</td><td class="num">' + count(c.peopleSessions) + '</td><td class="num">' + count(c.agents) + '</td><td class="row-actions">' + (d.canEdit ? '<button data-use="' + i + '">Track this</button>' : '') + '</td></tr>';
       }).join('') + '</table>';
   }
 
@@ -122,8 +122,9 @@
     var examples = p.recentExamples.length
       ? '<ul class="sub">' + p.recentExamples.map(function (e) { return '<li>' + when(e.at) + ' · <code>' + esc(e.page) + '</code> · ' + esc(e.visitor) + '</li>'; }).join('') + '</ul>'
       : '';
-    out.innerHTML = '<div class="preview"><b>Last 7 days:</b> ' + c.peopleSessions + ' people (' + pct(c.sessionShare) + ' of visits), ' + c.agents + ' agents, ' + c.matches + ' matches in all.' +
-      (c.matches ? '' : ' <span class="sub">Nothing matched yet. Check the element and page, or keep it if the page is new.</span>') + examples + '</div>';
+    out.innerHTML = '<div class="preview"><b>“' + esc(p.rule ? p.rule.name : form().name.value) + '” would have counted, in the last 7 days:</b> ' + c.peopleSessions + ' people (' + pct(c.sessionShare) + ' of visits), ' + c.agents + ' agents, ' + c.matches + ' matches in all.' +
+      (c.matches ? '' : ' <span class="sub">Nothing matched yet. Check the element and page, or keep it if the page is new.</span>') + examples +
+      '<p class="sub">Not saved yet. Change the name or fields above if you like, then <b>Add rule</b>.</p></div>';
     add.disabled = false;
   }
 
@@ -147,25 +148,36 @@
     else if (t.hasAttribute('data-restore')) act(async function () { await api('/restore', { id: Number(t.getAttribute('data-restore')) }); await reload(); });
     else if (t.hasAttribute('data-goal')) act(async function () { await api('/goal', { id: Number(t.getAttribute('data-goal')) }); await reload(); });
     else if (t.hasAttribute('data-goal-clear')) act(async function () { await api('/goal', { clear: true }); await reload(); });
-    else if (t.hasAttribute('data-add')) act(async function () { await api('/add', formRule()); await reload(); });
+    else if (t.hasAttribute('data-add')) act(async function () {
+      var added = await api('/add', formRule());
+      await reload();
+      var row = document.querySelector('[data-remove="' + added.rule.id + '"]');
+      if (row) { row = row.closest('tr'); row.classList.add('just-added'); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    });
     else if (t.hasAttribute('data-use')) {
       var c = state.data.clickables[Number(t.getAttribute('data-use'))];
       var f = form();
       f.kind.value = c.kind === 'submit' ? 'submit' : 'click';
       f.page.value = c.page;
       f.selector.value = c.selector || '';
-      f.text.value = c.text || '';
+      f.text.value = (c.text || '').slice(0, 80);
       f.target.value = '';
-      if (!f.name.value) f.name.value = (c.text || 'Click').slice(0, 60);
+      f.name.value = (c.text || 'Click').replace(/[<>]/g, '').slice(0, 60);
       syncKind();
-      f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      runPreview(true);
     }
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'rule-form') return;
     e.preventDefault();
-    api('/preview', formRule()).then(function (p) { showPreview(p); }, function (err) { showPreview(null, err.message); });
+    runPreview(false);
   });
+  function runPreview(jump) {
+    var out = document.getElementById('rule-preview');
+    out.innerHTML = '<p class="sub">Checking the last 7 days…</p>';
+    if (jump) form().scrollIntoView({ behavior: 'smooth', block: 'start' });
+    api('/preview', formRule()).then(function (p) { showPreview(p); }, function (err) { showPreview(null, err.message); });
+  }
   // Any edit after a preview needs a fresh preview before the rule can be added
   function onEdit(e) {
     if (!e.target.form || e.target.form.id !== 'rule-form') return;

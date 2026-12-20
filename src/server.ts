@@ -320,6 +320,8 @@ function renderDashboardHtml(user: UserRecord): string {
     #tracking .preview ul { margin: 6px 0 0; padding-left: 18px; }
     #tracking .error { color: var(--red); }
     #tracking [hidden] { display: none !important; }
+    #tracking button.primary:not([disabled]) { background: var(--accent); border-color: var(--accent); color: #0b0e14; font-weight: 600; }
+    #tracking tr.just-added td { background: rgba(63,185,80,.12); transition: background 2s; }
     table.pages td { vertical-align: top; }
     table.pages .page { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     table.pages .via { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
