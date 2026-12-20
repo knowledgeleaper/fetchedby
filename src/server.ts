@@ -42,6 +42,9 @@ import { appAccess, userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
 import { dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTrackingScript.ts';
 import { trackingRoute } from './trackingRoutes.ts';
+import { renderWalletBuyPage } from './walletBuyPage.ts';
+import { suggestSiteId } from './siteIdSuggestions.ts';
+import { walletPayScript, walletPayVersion } from './walletPayScript.ts';
 import { sitePrivacyFor } from './sitePrivacy.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -869,6 +872,24 @@ export async function handleAnalyticsRequest(
     const showcase = cachedAdShowcase(store.db, selfSiteId(), REDDIT_AD);
     const ad = { html: adShowcaseSection(showcase, REDDIT_AD, fromAd), first: fromAd, intro: fromAd ? adLandingIntro(showcase, REDDIT_AD, publicLinks(ctx)) : '' };
     res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried, appsSection(store.db, DEMO_RANGES[range].hours, DEMO_RANGES[range].label), ad));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/buy/usdc') {
+    const ctx = paidContext(store);
+    if (!selling(ctx.config)) {
+      redirect(res, '/buy');
+      return;
+    }
+    const traceId = recordOwnRequest(store, req, pathname, 200);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(renderWalletBuyPage(ctx.plans, publicLinks(ctx), `/wallet-pay.js?v=${walletPayVersion}`, suggestSiteId((id) => Boolean(store.getSite(id))), selfTrackerTags(traceId, ctx.publicUrl)));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/wallet-pay.js') {
+    res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' });
+    res.end(walletPayScript);
     return;
   }
 

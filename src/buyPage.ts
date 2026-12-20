@@ -27,7 +27,7 @@ const v = (s: string | null | undefined) => escapeHtml(s ?? '');
 
 const PLAN_WORDS: Record<PlanId, string> = { weekly: 'a week', monthly: '30 days', annual: 'a year' };
 
-function planChoices(plans: Record<PlanId, Plan>, chosen: string | undefined): string {
+export function planChoices(plans: Record<PlanId, Plan>, chosen: string | undefined): string {
   return cardPlans(plans)
     .map((p) => `<label><input type="radio" name="plan" value="${p.id}"${(chosen ?? 'monthly') === p.id ? ' checked' : ''}> $${p.usd} for ${PLAN_WORDS[p.id]}</label>`)
     .join('');
@@ -55,7 +55,7 @@ ${reports && !renewing ? `<label class="check"><input type="checkbox" name="repo
 ` : ''}<p class="no-renew"><strong>Plans do not renew automatically.</strong> You're charged once; nothing is taken again unless you choose to renew.</p>
 <button type="submit">Continue to payment</button>
 </form>
-<p class="small muted">Payment is handled by Stripe; card details never reach FetchedBy. Paying in USDC instead? Agents and wallets can use <a href="/llms.txt">x402</a>. Want your agent to buy sites itself? Give it <a href="/credit">prepaid credit</a>.</p>`;
+<p class="small muted">Payment is handled by Stripe; card details never reach FetchedBy. Paying in USDC instead? <a href="/buy/usdc">Pay from MetaMask or another wallet</a>, or have an agent use <a href="/llms.txt">x402</a>. Want your agent to buy sites itself? Give it <a href="/credit">prepaid credit</a>.</p>`;
   return publicPage({
     title: `${renewing ? 'Renew' : 'Buy'} by card · FetchedBy`,
     description: 'Buy or renew a hosted FetchedBy site by card.',
