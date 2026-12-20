@@ -128,7 +128,17 @@ export function callTrackingTool(store: AnalyticsStore, scope: McpScope, name: s
 const AD_CLICK_IDS = [['reddit', 'rdt_cid'], ['meta', 'fbclid']] as const;
 const FEEDBACK_LOOKBACK_MS = 6 * 86_400_000;
 
-function goalState(store: AnalyticsStore, siteId: string) {
+// Per network: ad clicks of the last 6 days that count as engaged now, and that would under the default definition
+export function goalComparison(store: AnalyticsStore, siteId: string) {
+  const since = new Date(Date.now() - FEEDBACK_LOOKBACK_MS).toISOString();
+  return AD_CLICK_IDS.map(([network, param]) => ({
+    network,
+    countedNow: engagedAdClicks(store.db, siteId, since, param).length,
+    countedByDefault: engagedAdClicks(store.db, siteId, since, param, null).length,
+  }));
+}
+
+export function goalState(store: AnalyticsStore, siteId: string) {
   const goals = siteGoalsFor(store.db);
   const goal = goals.get(siteId);
   if (!goal) return { engagedVisit: 'default: scrolled, opened another page, or used something on it' };
@@ -148,15 +158,9 @@ function setGoal(store: AnalyticsStore, scope: McpScope, siteId: string, args: R
     if (!rule || rule.removedAt) throw new Error('id must be an active rule\'s id from list_tracking_rules, or pass clear: true');
     goals.set(siteId, id, scope.trackingEditor!.actor);
   }
-  const since = new Date(Date.now() - FEEDBACK_LOOKBACK_MS).toISOString();
   const rule = goals.activeRule(siteId);
-  const last6Days = AD_CLICK_IDS.map(([network, param]) => ({
-    network,
-    countedNow: engagedAdClicks(store.db, siteId, since, param).length,
-    countedByDefault: engagedAdClicks(store.db, siteId, since, param, null).length,
-  }));
   return {
-    siteId, goal: goalState(store, siteId), last6Days,
+    siteId, goal: goalState(store, siteId), last6Days: goalComparison(store, siteId),
     note: rule ? 'From now on only ad clicks that reach this goal are reported. Clicks already reported stay reported.' : 'Ad clicks are reported using the default definition.',
   };
 }

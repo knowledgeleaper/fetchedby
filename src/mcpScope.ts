@@ -76,3 +76,8 @@ export function userAccess(
     },
   };
 }
+
+// Someone signed in to the dashboard: changes are logged as theirs, made in the dashboard
+export function dashboardAccess(store: AnalyticsStore, user: UserRecord, publicUrl: string): McpScope {
+  return { ...userAccess(store, user, publicUrl), trackingEditor: ownerEditor(store, user, `${user.email} in the dashboard`) };
+}

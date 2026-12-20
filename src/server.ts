@@ -40,6 +40,8 @@ import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { appAccess, userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
+import { dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTrackingScript.ts';
+import { trackingRoute } from './trackingRoutes.ts';
 import { answerListTokens, answerRotate, rotationFor } from './tokenRoutes.ts';
 import type { PublicPageLinks } from './publicPage.ts';
 import { clientIp, recordOwnRequest, selfSiteId, selfTrackerTags } from './selfTracking.ts';
@@ -300,6 +302,24 @@ function renderDashboardHtml(user: UserRecord): string {
     th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     td.num .zero { color: var(--muted); opacity: .5; }
     td.num.bad { color: var(--red); }
+    #tracking h3 { font-size: 13px; margin: 18px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    #tracking code { font-size: 12px; }
+    #tracking .kind { font-weight: 600; }
+    #tracking .via { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+    #tracking .row-actions { text-align: right; white-space: nowrap; }
+    #tracking .row-actions button { padding: 3px 8px; font-size: 12px; }
+    #tracking .goal { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; }
+    #tracking .goal-name { font-size: 15px; font-weight: 600; }
+    #tracking .goal ul { margin: 0; padding-left: 18px; }
+    #tracking .rule-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+    #tracking .rule-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+    #tracking .rule-form input, #tracking .rule-form select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+    #tracking .form-actions { display: flex; gap: 8px; }
+    #tracking button[disabled] { opacity: .45; cursor: not-allowed; }
+    #tracking .preview { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); background: rgba(88,166,255,.06); }
+    #tracking .preview ul { margin: 6px 0 0; padding-left: 18px; }
+    #tracking .error { color: var(--red); }
+    #tracking [hidden] { display: none !important; }
     table.pages td { vertical-align: top; }
     table.pages .page { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     table.pages .via { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
@@ -389,6 +409,10 @@ function renderDashboardHtml(user: UserRecord): string {
       <h2>Page Actions (24h) <span class="sub">clicks, outbound links, downloads, form submits and track() events</span></h2>
       <div id="page-actions"></div>
     </section>
+    <section class="card">
+      <h2>Tracking rules &amp; ad feedback <span class="sub">what FetchedBy counts on this site, and which ad clicks it reports to Reddit and Meta. Rules apply to past visits too; nothing on your site changes. <a href="/docs/mcp-and-api#tracking-rules">How rules work</a></span></h2>
+      <div id="tracking"><div class="empty">Loading…</div></div>
+    </section>
     ${isOwner ? `<section class="card">
       <h2>Connected Apps (all sites, owner only) <span class="sub">apps that registered with the MCP server, how far they got, and tool calls in the last 7 days. The same for every site, and only the owner account sees it</span></h2>
       <div id="apps"></div>
@@ -399,6 +423,7 @@ function renderDashboardHtml(user: UserRecord): string {
     </section>
   </main>
   <script src="/tracker.js" data-site="default" data-endpoint="/api/ingest"></script>
+  <script src="/dashboard-tracking.js?v=${dashboardTrackingVersion}"></script>
   <script>
     let currentSiteId = new URLSearchParams(location.search).get('siteId') || 'default';
     function esc(v) {
@@ -523,6 +548,7 @@ function renderDashboardHtml(user: UserRecord): string {
             rows.map(r => '<tr><td>' + esc(r.campaign) + '</td><td>' + esc(r.source || '') + '</td><td>' + esc(r.medium || '') + '</td><td>' + r.arrivals + '</td><td>' + r.people + '</td><td>' + r.unconfirmed + '</td><td>' + r.linkScanners + '</td><td>' + r.otherAutomated + '</td><td>' + (r.peopleShare * 100).toFixed(0) + '%</td><td>' + r.conversions + '</td><td>' + variants(r.variants) + '</td></tr>').join('') + '</table>'
           : '<div class="empty">No campaign clicks yet. Add utm_campaign (and utm_source, utm_medium) to the links in your emails or ads.</div>';
       }).catch(() => {});
+      if (window.loadTracking) window.loadTracking(currentSiteId);
       fetch('/api/metric/page_actions?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
         const a = (m.data && m.data.actions) || [];
         document.getElementById('page-actions').innerHTML = a.length
@@ -606,6 +632,12 @@ export async function handleAnalyticsRequest(
       ...ingestHeaders,
     });
     res.end();
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/dashboard-tracking.js') {
+    res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' });
+    res.end(dashboardTrackingScript);
     return;
   }
 
@@ -969,6 +1001,15 @@ export async function handleAnalyticsRequest(
       sendJson(res, 401, { error: 'Authentication required' });
       return;
     }
+  }
+
+  if (auth && (pathname === '/api/tracking' || pathname.startsWith('/api/tracking/'))) {
+    const ctx = paidContext(store);
+    await trackingRoute({
+      store, auth, publicUrl: ctx.publicUrl, readBody: () => readBody(req),
+      appName: oauthClientsFor(store.db).get(auth.clientId ?? '')?.name ?? 'A connected app',
+    }, req, res, url);
+    return;
   }
 
   if (auth && req.method === 'POST' && pathname === '/api/tokens/rotate') {
