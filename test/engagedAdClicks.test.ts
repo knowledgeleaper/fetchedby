@@ -131,3 +131,22 @@ test('engaged Meta clicks carry fbc, the page and the browser, and only fbclid l
     store.close();
   }
 });
+
+test('deleting a site removes its analytics and ad click records, and leaves other sites alone', () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    store.upsertSite({ siteId: 'gone' });
+    store.upsertSite({ siteId: 'kept' });
+    for (const siteId of ['gone', 'kept']) {
+      store.ingest({ siteId, surface: 'web_js', eventName: 'pageview', userAgent: chrome, sessionId: siteId, path: '/' });
+      adConversionLogFor(store.db).record({ network: 'reddit', clickId: siteId, siteId, sessionId: siteId, event: 'PAGE_VISIT', clickedAt: SINCE, sentAt: SINCE });
+    }
+    assert.equal(store.deleteSite('gone'), true);
+    const left = (table: string) => (store.db.prepare(`SELECT site_id s FROM ${table} ORDER BY s`).all() as Array<{ s: string }>).map((r) => r.s);
+    assert.deepEqual(left('events'), ['kept']);
+    assert.deepEqual(left('ad_conversions'), ['kept']);
+    assert.equal(store.deleteSite('gone'), false);
+  } finally {
+    store.close();
+  }
+});

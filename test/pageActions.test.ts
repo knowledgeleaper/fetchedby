@@ -52,12 +52,28 @@ test('the tracker records named clicks, buttons, outbound links, downloads and f
   p.fire('click', element('BUTTON', {}, { type: 'submit', form: {}, textContent: 'Send' }));
   p.fire('submit', element('FORM', { name: 'signup', action: '/join' }, { elements: [{ value: 'secret@example.com' }] }));
   assert.deepEqual(await p.actions(), [
-    { action: 'add_to_cart', kind: 'click' },
-    { action: 'Show pricing details', kind: 'click' },
-    { action: 'outbound', kind: 'outbound', target: 'github.com/acme/repo' },
-    { action: 'download', kind: 'download', target: '/files/guide.pdf' },
-    { action: 'signup', kind: 'submit', target: '/join' },
+    { action: 'add_to_cart', kind: 'click', selector: 'button' },
+    { action: 'Show pricing details', kind: 'click', selector: 'button' },
+    { action: 'outbound', kind: 'outbound', target: 'github.com/acme/repo', selector: 'a' },
+    { action: 'download', kind: 'download', target: '/files/guide.pdf', selector: 'a' },
+    { action: 'link', kind: 'link', target: '/about', selector: 'a' },
+    { action: 'signup', kind: 'submit', target: '/join', selector: 'form' },
   ]);
+});
+
+test('each click carries a short element path for rules to target, masks emails and long numbers, and stops at 50 a page', async () => {
+  const p = page();
+  const hero = element('SECTION', { id: 'hero' });
+  const wrap = element('DIV', { class: 'cta-row css-1x9f2k3 x' });
+  wrap.parentElement = hero;
+  const cta = element('A', { class: 'btn btn-primary big' }, { href: 'https://shop.test/demo?ref=1', textContent: 'Book a demo', parentElement: wrap });
+  p.fire('click', cta);
+  p.fire('click', element('BUTTON', {}, { textContent: 'Email jo@example.com about order 1234567' }));
+  for (let i = 0; i < 60; i++) p.fire('click', element('BUTTON', {}, { textContent: 'More' }));
+  const actions = await p.actions();
+  assert.deepEqual(actions[0], { action: 'Book a demo', kind: 'link', target: '/demo', selector: 'section#hero > div.cta-row.x > a.btn.btn-primary' });
+  assert.equal(actions[1].action, 'Email [email] about order #');
+  assert.equal(actions.length, 50);
 });
 
 test('data-actions="off" records no actions', async () => {
@@ -75,12 +91,14 @@ test('page_actions splits each action into people and agents, alongside track() 
     store.ingest({ ...person, sessionId: 'a', eventName: 'action', path: '/', props: { action: 'add_to_cart', kind: 'click' } });
     store.ingest({ ...agent, sessionId: 'b', eventName: 'action', path: '/', props: { action: 'add_to_cart', kind: 'click' } });
     store.ingest({ ...person, sessionId: 'a', eventName: 'signup', path: '/', props: { plan: 'pro' } });
+    store.ingest({ ...person, sessionId: 'a', eventName: 'action', path: '/', props: { action: 'About us', kind: 'link', target: '/about' } });
     const { data } = querySemanticMetric(store, 'page_actions', 's', 24) as { data: any };
     assert.equal(data.sessions, 2);
     const cart = data.actions.find((a: any) => a.action === 'add_to_cart');
     assert.deepEqual([cart.total, cart.human, cart.agent, cart.sessions, cart.sessionShare], [2, 1, 1, 2, 1]);
     assert.equal(data.actions.find((a: any) => a.action === 'signup').kind, 'custom');
     assert.equal(data.actions.some((a: any) => a.action === 'pageview'), false);
+    assert.equal(data.actions.some((a: any) => a.kind === 'link'), false);
   } finally {
     store.close();
   }

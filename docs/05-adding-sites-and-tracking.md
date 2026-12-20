@@ -66,11 +66,13 @@ Tag the links in your emails with `utm_campaign`, `utm_source`, `utm_medium` and
 
 The script also records what visitors do on a page, with no extra code:
 
-- **Button clicks**, named by the button's `data-fb-action`, `aria-label` or first 40 characters of text
-- **Outbound links** (to another site) and **downloads** (`.pdf`, `.zip`, `.csv` and similar, or links with `download`), with the link's address
+- **Button clicks** (also tabs, menu items, checkboxes and anything with `role="button"`), named by the element's `data-fb-action`, `aria-label` or first 40 characters of text
+- **Links**: within your site, to another site, and **downloads** (`.pdf`, `.zip`, `.csv` and similar, or links with `download`), with the link's address
 - **Form submissions**, named by the form's `data-fb-action`, `name` or `id`, with where it posts to. **What was typed into a form is never sent.**
 
-Ordinary links within your site aren't recorded as actions; the page view on the next page already counts them. To give any element a clear name, add `data-fb-action`:
+Each one also carries a short element path, such as `section#hero > a.btn.btn-primary`, and how far down the page it sits, so you can tell two buttons with the same label apart. Element names that build tools generate, such as `css-1x9f2k3`, are left out because they change with every release. Email addresses and long numbers in a button's text are masked, and at most 50 actions are recorded per page view.
+
+Links within your site are left out of the `page_actions` report, since the next page view already shows where people went. To give any element a clear name, add `data-fb-action`:
 
 ```html
 <button data-fb-action="add_to_cart">Add to cart</button>

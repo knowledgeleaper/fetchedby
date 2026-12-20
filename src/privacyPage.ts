@@ -1,6 +1,7 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export const LEGAL_UPDATED = '14 December 2026';
+const PRIVACY_UPDATED = '20 December 2026';
 export const OPERATOR = 'DecaData, a Delaware corporation';
 
 const contactLine = (links: PublicPageLinks) =>
@@ -9,7 +10,7 @@ const contactLine = (links: PublicPageLinks) =>
 export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string {
   const contact = contactLine(links);
   const body = `<h1>Privacy policy</h1>
-<p class="muted small">Last updated ${LEGAL_UPDATED}</p>
+<p class="muted small">Last updated ${PRIVACY_UPDATED}</p>
 <p class="lede">FetchedBy is analytics that tells people apart from AI agents, run by ${OPERATOR} ("we"). This page says what we collect, why, and who else handles it. We don't sell data, show ads, or track anyone across sites.</p>
 
 <h2>Visitors to sites that use FetchedBy</h2>
@@ -17,11 +18,12 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 <ul>
 <li>the page address, the referring page, the browser's user agent and the site's host name;</li>
 <li>timing, and yes/no signals about the browser (for example whether it is automated or headless), counts of clicks and scrolls, and a measure of how the mouse moved. These tell people from agents; they aren't used to identify anyone;</li>
-<li>the name of a button, link or form that was used, and where a link or form leads. <strong>What is typed into forms is never sent;</strong></li>
+<li>the name of a button, link or form that was used, where on the page it is, and where a link or form leads. <strong>What is typed into forms is never sent;</strong></li>
 <li>a random session ID kept in the browser's local storage for 30 idle minutes, unless the site turns sessions off. FetchedBy sets no cookies on other sites;</li>
 <li>a visitor ID made by hashing the IP address, user agent and site with a secret that changes every day, so the same visitor can't be followed from one day, or one site, to the next. <strong>IP addresses are used while a request is handled and are not stored.</strong></li>
 </ul>
 <p>Requests from AI agents, crawlers and MCP clients are recorded the same way, along with the agent's name where it gives one.</p>
+<p><strong>Ad click feedback:</strong> if a site's owner turns it on, then when a person arrives from one of the site's Reddit or Meta (Facebook, Instagram) ads and engages with the page, we send that ad network the click ID it put on the link, the time of the click, the page address and, for Meta, the browser's user agent, so it can tell which ads reached people. For visits from Meta ads, the browser's user agent is kept with the visit for this. Nothing is sent for visits that didn't come from the site's own ads, and no IP address, name or email is ever sent.</p>
 
 <h2>Customers</h2>
 <ul>
@@ -39,12 +41,13 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 <ul>
 <li><strong>Cloudflare</strong>, which sits in front of fetchedby.com and delivers its pages;</li>
 <li><strong>Stripe</strong>, for card payments;</li>
-<li><strong>Amazon Web Services (SES)</strong>, which delivers our email.</li>
+<li><strong>Amazon Web Services (SES)</strong>, which delivers our email;</li>
+<li><strong>Reddit and Meta</strong>, only for sites whose owners turn on ad click feedback, and only the details described above.</li>
 </ul>
-<p>The analytics data itself is stored on servers we run, not shared with analytics or advertising companies.</p>
+<p>The analytics data itself is stored on servers we run. Apart from ad click feedback a site's owner turns on, it isn't shared with analytics or advertising companies.</p>
 
 <h2>How long we keep it</h2>
-<p>Analytics data and accounts are kept while the site's account exists, so owners can look back over time. Ask us and we'll delete a site's data, or your account, entirely.</p>
+<p>Analytics data and accounts are kept while the site's account exists, so owners can look back over time. Ask us and we'll delete a site's data, or your account, entirely; <a href="/data-deletion">here's how</a>.</p>
 
 <h2>Your choices</h2>
 <p>Site owners can read, export (through the API) and delete their data. Visitors who want data about them removed can ask the site's owner, or us. To ask anything about privacy, email ${contact}.</p>`;

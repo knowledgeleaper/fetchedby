@@ -128,6 +128,10 @@ test('directory readiness: read-only tool annotations, no rotate_token or get_cr
       assert.match(page.text, /Last updated/);
     }
     assert.match((await call(store, 'GET', '/privacy')).text, /never sent/);
+    const deletion = await call(store, 'GET', '/data-deletion');
+    assert.equal(deletion.status, 200);
+    assert.match(deletion.text, /Deleting your data[\s\S]*delete the access token/);
+    assert.notEqual((await call(store, 'GET', '/constructor')).status, 200);
     assert.match((await call(store, 'GET', '/terms')).text, /DecaData, a Delaware corporation[\s\S]*State of Delaware/);
   } finally {
     store.close();

@@ -164,34 +164,74 @@
 
   // Records what was clicked or submitted, by name only: form contents never leave the page
   var DOWNLOAD = /\.(pdf|zip|dmg|exe|msi|pkg|csv|xlsx?|docx?|pptx?|mp[34]|gz|tgz)$/i;
+  var CLICKABLE = '[data-fb-action],a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],summary,input[type=submit],input[type=button],input[type=checkbox],input[type=radio]';
+  var MAX_ACTIONS_PER_PAGE = 50;
+  var actionsOnPage = 0;
+  // Page text only; anything that looks like an email address or a long number is masked in case the page shows one
+  function cleanText(text) {
+    return String(text || '').replace(/\s+/g, ' ').trim().replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/\d{4,}/g, '#').slice(0, 40);
+  }
   function actionName(el) {
-    var named = el.getAttribute('data-fb-action') || el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '';
-    return named.replace(/\s+/g, ' ').trim().slice(0, 40);
+    return cleanText(el.getAttribute('data-fb-action') || el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '');
+  }
+  // A short CSS path a tracking rule can point at: the nearest usable id, else tags with up to two stable-looking classes
+  var STABLE_NAME = /^[A-Za-z][\w-]{0,40}$/;
+  // Build tools generate names like css-1x9f2k3 that change on every release, so skip anything hash-like
+  function hashLike(part) { return part.length >= 5 && /\d/.test(part) && /[a-z]/i.test(part); }
+  function stable(name) { return STABLE_NAME.test(name) && !/\d{3}/.test(name) && !name.split(/[-_]/).some(hashLike); }
+  function selectorOf(el) {
+    var parts = [];
+    for (var n = el, depth = 0; n && n.tagName && depth < 4; n = n.parentElement, depth++) {
+      var tag = String(n.tagName).toLowerCase();
+      var id = n.getAttribute ? n.getAttribute('id') : null;
+      if (id && stable(id)) { parts.unshift(tag + '#' + id); break; }
+      var classes = String((n.getAttribute && n.getAttribute('class')) || '').split(/\s+/).filter(stable).slice(0, 2);
+      parts.unshift(tag + (classes.length ? '.' + classes.join('.') : ''));
+    }
+    return parts.join(' > ').slice(0, 160);
+  }
+  // How far down the page, in percent, so "the button in the hero" and "the one in the footer" stay apart
+  function pageDepth(el) {
+    var root = document.documentElement;
+    if (!el.getBoundingClientRect || !root || !root.scrollHeight) return undefined;
+    var top = el.getBoundingClientRect().top + (window.scrollY || 0);
+    return Math.min(100, Math.max(0, Math.round((100 * top) / root.scrollHeight)));
+  }
+  function sendAction(props, el) {
+    if (actionsOnPage >= MAX_ACTIONS_PER_PAGE) return;
+    actionsOnPage += 1;
+    props.selector = selectorOf(el);
+    var depth = pageDepth(el);
+    if (depth !== undefined) props.depth = depth;
+    send('action', props);
   }
   function onAction(e) {
-    var el = e.target && e.target.closest ? e.target.closest('[data-fb-action],a[href],button,input[type=submit],input[type=button]') : null;
+    var el = e.target && e.target.closest ? e.target.closest(CLICKABLE) : null;
     if (!el) return;
     var named = el.getAttribute('data-fb-action');
     if (el.tagName === 'A') {
       var url;
       try { url = new URL(el.href, location.href); } catch (err) { return; }
-      var download = el.hasAttribute('download') || DOWNLOAD.test(url.pathname);
-      var outbound = url.host !== location.host && /^https?:$/.test(url.protocol);
-      if (!named && !download && !outbound) return;
-      send('action', { action: named || (download ? 'download' : 'outbound'), kind: download ? 'download' : outbound ? 'outbound' : 'click', target: url.host === location.host ? url.pathname : url.host + url.pathname });
-      return;
+      if (/^https?:$/.test(url.protocol)) {
+        var download = el.hasAttribute('download') || DOWNLOAD.test(url.pathname);
+        var outbound = url.host !== location.host;
+        var kind = download ? 'download' : outbound ? 'outbound' : named ? 'click' : 'link';
+        var action = named || (download ? 'download' : outbound ? 'outbound' : actionName(el) || 'link');
+        sendAction({ action: action, kind: kind, target: outbound ? url.host + url.pathname : url.pathname }, el);
+        return;
+      }
     }
     // A submit button's click is reported by the form's own submit event
     if (!named && el.type === 'submit' && el.form) return;
     var name = named || actionName(el);
-    if (name) send('action', { action: name, kind: 'click' });
+    if (name) sendAction({ action: name, kind: 'click' }, el);
   }
   function onSubmit(e) {
     var form = e.target;
     if (!form || form.tagName !== 'FORM') return;
     var path = '';
     try { path = new URL(form.getAttribute('action') || location.href, location.href).pathname; } catch (err) { /* keep empty */ }
-    send('action', { action: form.getAttribute('data-fb-action') || form.getAttribute('name') || form.id || 'form', kind: 'submit', target: path });
+    sendAction({ action: form.getAttribute('data-fb-action') || form.getAttribute('name') || form.id || 'form', kind: 'submit', target: path }, form);
   }
   if (script.getAttribute('data-actions') !== 'off') {
     document.addEventListener('click', onAction, true);
@@ -219,6 +259,7 @@
     sendExit();
     currentPath = path;
     onFirstPage = false;
+    actionsOnPage = 0;
     startTime = Date.now();
     scrollCount = 0;
     points = [];

@@ -66,6 +66,10 @@ interface EventRow {
   props_json: string;
 }
 
+// Per-site tables without a cascading foreign key; some are created only when their feature first runs. Payment and
+// checkout records are kept because the law requires them
+const SITE_DATA_TABLES = ['events', 'ad_conversions', 'confessions', 'site_event_limits', 'site_hosts'];
+
 export class AnalyticsStore {
   readonly db: DatabaseSync;
   private readonly dailySaltSecret: string;
@@ -251,8 +255,20 @@ export class AnalyticsStore {
     if (siteId === 'default') {
       throw new Error("Cannot delete the 'default' site");
     }
-    const res = this.db.prepare('DELETE FROM sites WHERE site_id = ?').run(siteId);
-    return res.changes > 0;
+    this.db.exec('BEGIN');
+    try {
+      for (const table of SITE_DATA_TABLES) {
+        if (this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)) {
+          this.db.prepare(`DELETE FROM ${table} WHERE site_id = ?`).run(siteId);
+        }
+      }
+      const res = this.db.prepare('DELETE FROM sites WHERE site_id = ?').run(siteId);
+      this.db.exec('COMMIT');
+      return res.changes > 0;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
   }
 
   countUsers(): number {

@@ -1,6 +1,7 @@
 import type { SemanticMetricDefinition } from './metrics.ts';
 
-// Auto-captured clicks and submits ('action') plus anything sent with track(); page views and exits are not actions
+// Auto-captured clicks and submits ('action') plus anything sent with track(); page views, exits and plain moves between
+// the site's own pages are not actions
 export const pageActions: SemanticMetricDefinition = {
   name: 'page_actions',
   description:
@@ -22,6 +23,7 @@ export const pageActions: SemanticMetricDefinition = {
                 MAX(json_extract(props_json, '$.target')) AS target
          FROM events
          WHERE site_id = ? AND timestamp >= ? AND surface = 'web_js' AND event_name NOT IN ('pageview', 'page_exit')
+           AND COALESCE(json_extract(props_json, '$.kind'), '') != 'link'
          GROUP BY 1, 2
          ORDER BY total DESC
          LIMIT 50`

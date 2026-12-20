@@ -47,6 +47,7 @@ import { siteHostsFor } from './siteHosts.ts';
 import { oauthGrantsFor } from './oauthGrants.ts';
 import { oauthRoute } from './oauthRoutes.ts';
 import { wordpressPluginRoute } from './wordpressPluginRoute.ts';
+import { renderDataDeletionPage } from './dataDeletionPage.ts';
 import { renderPrivacyPage } from './privacyPage.ts';
 import { renderStoryPage, STORY_PATH } from './storyPage.ts';
 import { renderTermsPage } from './termsPage.ts';
@@ -58,6 +59,8 @@ import { listSessionJourneys } from './sessionJourneys.ts';
 import { planGate, renewSite } from './siteRenewal.ts';
 import { selling, x402ConfigFromEnv } from './x402.ts';
 import type { AuthContext, GlobalRole, IngestPayload, SiteRole, UpsertSiteInput, UserRecord } from './types.ts';
+
+const LEGAL_PAGES = new Map([['/privacy', renderPrivacyPage], ['/terms', renderTermsPage], ['/data-deletion', renderDataDeletionPage]]);
 
 const CORS_ALLOW_HEADERS = 'content-type, x-ingest-key, authorization, payment-signature, x-payment, mcp-session-id, mcp-protocol-version';
 const CORS_EXPOSE_HEADERS = 'payment-required, payment-response, extension-responses';
@@ -886,11 +889,12 @@ export async function handleAnalyticsRequest(
     return;
   }
 
-  if (req.method === 'GET' && (pathname === '/privacy' || pathname === '/terms')) {
+  const legalPage = LEGAL_PAGES.get(pathname);
+  if (req.method === 'GET' && legalPage) {
     const ctx = paidContext(store);
     const tags = selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl);
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-    res.end(pathname === '/privacy' ? renderPrivacyPage(publicLinks(ctx), tags) : renderTermsPage(publicLinks(ctx), tags));
+    res.end(legalPage(publicLinks(ctx), tags));
     return;
   }
 
