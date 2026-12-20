@@ -1,11 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-export interface EngagedAdClick { clickId: string; sessionId: string; clickedAt: string }
+export interface EngagedAdClick { clickId: string; sessionId: string; clickedAt: string; pageUrl?: string; userAgent?: string }
 
 // The ad network's click ID rides on the landing URL; the session it opened is what tells us a person engaged
 const CLICKS_SQL = `
 WITH clicks AS MATERIALIZED (
-  SELECT session_id, MIN(timestamp) AS clicked_at, path
+  SELECT session_id, MIN(timestamp) AS clicked_at, path, json_extract(props_json, '$.click_user_agent') AS user_agent
   FROM events
   WHERE site_id = ? AND event_name = 'pageview' AND timestamp >= ? AND actor_type = 'human'
     AND session_id IS NOT NULL AND instr(path, ? || '=') > 0
@@ -20,20 +20,29 @@ sessions AS (
   WHERE site_id = ? AND timestamp >= ? AND session_id IN (SELECT session_id FROM clicks)
   GROUP BY session_id
 )
-SELECT c.session_id AS sessionId, c.clicked_at AS clickedAt, c.path
+SELECT c.session_id AS sessionId, c.clicked_at AS clickedAt, c.path, c.user_agent AS userAgent
 FROM clicks c JOIN sessions s ON s.session_id = c.session_id
 WHERE s.scrolls > 0 OR s.pages > 1 OR s.actions > 0`;
 
 function clickIdIn(path: string, param: string): string | undefined {
   const query = path.split('?')[1];
   const id = query ? new URLSearchParams(query).get(param)?.trim() : undefined;
-  return id && /^[\w.-]{1,128}$/.test(id) ? id : undefined;
+  return id && /^[\w.-]{1,512}$/.test(id) ? id : undefined;
+}
+
+function siteOrigin(db: DatabaseSync, siteId: string): string | undefined {
+  const row = db.prepare('SELECT domain FROM sites WHERE site_id = ?').get(siteId) as { domain: string | null } | undefined;
+  const host = row?.domain?.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  return host ? `https://${host}` : undefined;
 }
 
 export function engagedAdClicks(db: DatabaseSync, siteId: string, since: string, clickIdParam: string): EngagedAdClick[] {
-  const rows = db.prepare(CLICKS_SQL).all(siteId, since, clickIdParam, siteId, since) as unknown as Array<{ sessionId: string; clickedAt: string; path: string }>;
+  const origin = siteOrigin(db, siteId);
+  const rows = db.prepare(CLICKS_SQL).all(siteId, since, clickIdParam, siteId, since) as unknown as Array<{ sessionId: string; clickedAt: string; path: string; userAgent: string | null }>;
   return rows.flatMap((r) => {
     const clickId = clickIdIn(r.path, clickIdParam);
-    return clickId ? [{ clickId, sessionId: r.sessionId, clickedAt: r.clickedAt }] : [];
+    if (!clickId) return [];
+    const pageUrl = origin ? origin + r.path.split('?')[0] : undefined;
+    return [{ clickId, sessionId: r.sessionId, clickedAt: r.clickedAt, pageUrl, userAgent: r.userAgent ?? undefined }];
   });
 }

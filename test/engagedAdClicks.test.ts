@@ -41,7 +41,11 @@ test('only ad clicks whose visit scrolled, moved on or acted count as engaged, e
 
 test('engaged Reddit clicks are posted once as the chosen standard event, and test mode records nothing', async () => {
   const { redditCapiSettings } = await import('../src/redditCapi.ts');
-  const { sendRedditConversions } = await import('../src/redditConversionSender.ts');
+  const { redditTarget } = await import('../src/redditCapi.ts');
+  const { sendAdConversions } = await import('../src/adConversionSender.ts');
+  const env = { AGENTPULSE_REDDIT_PIXEL_ID: 'a2_x', AGENTPULSE_REDDIT_CAPI_TOKEN: 'tok', AGENTPULSE_REDDIT_SITE: 's' };
+  const target = redditTarget(env)!;
+  const testTarget = redditTarget({ ...env, AGENTPULSE_REDDIT_TEST_ID: 't2_test' })!;
   assert.equal(redditCapiSettings({ AGENTPULSE_REDDIT_PIXEL_ID: 'a2_x', AGENTPULSE_REDDIT_CAPI_TOKEN: '<Conversions API access token>', AGENTPULSE_REDDIT_SITE: 's' }), undefined);
   assert.equal(redditCapiSettings({ AGENTPULSE_REDDIT_PIXEL_ID: 'a2_x', AGENTPULSE_REDDIT_CAPI_TOKEN: 't', AGENTPULSE_REDDIT_SITE: 's', AGENTPULSE_REDDIT_EVENT: 'CUSTOM' }), undefined);
   const settings = redditCapiSettings({ AGENTPULSE_REDDIT_PIXEL_ID: 'a2_x', AGENTPULSE_REDDIT_CAPI_TOKEN: 'tok', AGENTPULSE_REDDIT_SITE: 's' })!;
@@ -58,10 +62,10 @@ test('engaged Reddit clicks are posted once as the chosen standard event, and te
     }) as unknown as typeof fetch;
     const now = new Date(Date.now() + 60_000);
 
-    assert.equal(await sendRedditConversions(store.db, { ...settings, testId: 't2_test' }, now, fake), 1);
+    assert.equal(await sendAdConversions(store.db, testTarget, now, fake), 1);
     assert.equal(calls[0]!.body.data.test_id, 't2_test');
-    assert.equal(await sendRedditConversions(store.db, settings, now, fake), 1);
-    assert.equal(await sendRedditConversions(store.db, settings, now, fake), 0);
+    assert.equal(await sendAdConversions(store.db, target, now, fake), 1);
+    assert.equal(await sendAdConversions(store.db, target, now, fake), 0);
 
     const real = calls[1]!;
     assert.equal(real.url, 'https://ads-api.reddit.com/api/v3/pixels/a2_x/conversion_events');
@@ -75,8 +79,54 @@ test('engaged Reddit clicks are posted once as the chosen standard event, and te
 
     click(store, 'later', '5555555555555555555', 3);
     const failing = (async () => new Response('{"error":{"message":"bad"}}', { status: 400 })) as unknown as typeof fetch;
-    await assert.rejects(sendRedditConversions(store.db, settings, now, failing), /400/);
+    await assert.rejects(sendAdConversions(store.db, target, now, failing), /400/);
     assert.equal(adConversionLogFor(store.db).sent('reddit', '5555555555555555555'), false);
+  } finally {
+    store.close();
+  }
+});
+
+test('engaged Meta clicks carry fbc, the page and the browser, and only fbclid landings keep a user agent', async () => {
+  const { metaCapiSettings, metaTarget } = await import('../src/metaCapi.ts');
+  const { sendAdConversions } = await import('../src/adConversionSender.ts');
+  const env = { AGENTPULSE_META_PIXEL_ID: '123', AGENTPULSE_META_CAPI_TOKEN: 'mtok', AGENTPULSE_META_SITE: 's' };
+  assert.equal(metaCapiSettings({ ...env, AGENTPULSE_META_EVENT: 'PageVisitX' }), undefined);
+  assert.equal(metaCapiSettings({ ...env, AGENTPULSE_META_EVENT: 'lead' })!.event, 'Lead');
+
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    store.upsertSite({ siteId: 's', domain: 'Example.com' });
+    const fbclid = 'IwAR3x_Ab-Cd.9';
+    const visit = (session: string, path: string, scrollEvents: number) => {
+      store.ingest({ siteId: 's', surface: 'web_js', eventName: 'pageview', userAgent: chrome, sessionId: session, path, behavior: { pointerEntropy: 0.6 } });
+      store.ingest({ siteId: 's', surface: 'web_js', eventName: 'page_exit', userAgent: chrome, sessionId: session, path, durationMs: 14_000, behavior: { pointerEntropy: 0.6, scrollEvents } });
+    };
+    visit('meta', `/pricing?utm_source=fb&fbclid=${fbclid}`, 5);
+    visit('plain', '/pricing', 5);
+    const agents = store.db.prepare("SELECT session_id s, json_extract(props_json, '$.click_user_agent') ua FROM events WHERE event_name = 'pageview' ORDER BY s").all() as Array<{ s: string; ua: string | null }>;
+    assert.deepEqual(agents.map((a) => [a.s, a.ua]), [['meta', chrome], ['plain', null]]);
+
+    const calls: Array<{ url: string; body: any }> = [];
+    const fake = (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response('{"events_received":1}', { status: 200 });
+    }) as unknown as typeof fetch;
+    const now = new Date(Date.now() + 60_000);
+    assert.equal(await sendAdConversions(store.db, metaTarget({ ...env, AGENTPULSE_META_TEST_CODE: 'TEST1' })!, now, fake), 1);
+    assert.equal(calls[0]!.body.test_event_code, 'TEST1');
+    assert.equal(await sendAdConversions(store.db, metaTarget(env)!, now, fake), 1);
+    assert.equal(await sendAdConversions(store.db, metaTarget(env)!, now, fake), 0);
+
+    const real = calls[1]!;
+    assert.equal(real.url, 'https://graph.facebook.com/v27.0/123/events?access_token=mtok');
+    assert.equal(real.body.test_event_code, undefined);
+    const [event] = real.body.data;
+    assert.equal(event.event_name, 'ViewContent');
+    assert.equal(event.action_source, 'website');
+    assert.equal(event.event_source_url, 'https://example.com/pricing');
+    assert.equal(event.user_data.client_user_agent, chrome);
+    assert.match(event.user_data.fbc, new RegExp(`^fb\\.1\\.\\d{13}\\.${fbclid.replace('.', '\\.')}$`));
+    assert.equal(event.event_time, Math.floor(Number(event.user_data.fbc.split('.')[2]) / 1000));
   } finally {
     store.close();
   }

@@ -7,6 +7,7 @@ import { generateApiToken, generateSessionToken, hashPassword, hashToken, verify
 import { classifyActor } from './classifier.ts';
 import { recordNetwork } from './eventNetwork.ts';
 import { recountViewOnExit } from './exitReclassification.ts';
+import { adClickProps } from './adClickProps.ts';
 import { linkTagProps } from './linkTags.ts';
 import type {
   ActorType,
@@ -513,7 +514,7 @@ export class AnalyticsStore {
     if (payload.mcpToolName) enrichedProps.mcp_tool = payload.mcpToolName;
     if (typeof payload.mcpSuccess === 'boolean') enrichedProps.mcp_success = payload.mcpSuccess;
     if (payload.mcpClientVersion) enrichedProps.mcp_client_version = payload.mcpClientVersion;
-    Object.assign(enrichedProps, linkTagProps(payload.path));
+    Object.assign(enrichedProps, linkTagProps(payload.path), adClickProps(payload.path, payload.userAgent));
 
     // Attempt trace-based deduplication merge for pageviews arriving from both Edge and Browser JS
     if (traceId) {

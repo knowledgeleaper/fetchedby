@@ -1,3 +1,4 @@
+import type { AdConversionTarget } from './adConversionTarget.ts';
 import type { EngagedAdClick } from './engagedAdClicks.ts';
 
 export const REDDIT_TRACKING_TYPES = ['PAGE_VISIT', 'ADD_TO_CART', 'PURCHASE', 'LEAD', 'SIGN_UP'] as const;
@@ -41,4 +42,14 @@ export async function postRedditConversions(clicks: EngagedAdClick[], s: RedditC
   if (res.ok) return;
   const detail = await res.text().catch(() => '');
   throw new Error(`Reddit conversions API ${res.status}: ${detail.slice(0, 300)}`);
+}
+
+export function redditTarget(env = process.env): AdConversionTarget | undefined {
+  const s = redditCapiSettings(env);
+  if (!s) return undefined;
+  return {
+    network: 'reddit', clickIdParam: 'rdt_cid', siteId: s.siteId, event: s.trackingType, test: Boolean(s.testId),
+    accepts: () => true,
+    post: (clicks, fetchImpl) => postRedditConversions(clicks, s, fetchImpl),
+  };
 }
