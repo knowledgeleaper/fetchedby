@@ -17,7 +17,7 @@ FetchedBy separates **public collection endpoints** from **authenticated analyti
 | `GET /tracker.js`, `GET /health` | Public | Client script & Docker healthcheck |
 | `POST /api/ingest` | Optional `x-ingest-key` / `?key=` | Event ingestion from browsers, Edge, and MCP |
 | `GET /login`, `/api/auth/*` | Public | First-time owner setup, login, logout |
-| `GET /buy/usdc` | Public | Buy a site with USDC from a browser wallet (x402, signed in the wallet) |
+| `GET /buy/usdc`, `GET /buy/usdc/renew?site=…` | Public | Buy or renew a site with USDC from a browser wallet (x402, signed in the wallet) |
 | `GET /`, `/api/overview`, `/api/metric/*`, `/api/events` | Session cookie or `Bearer` token | Dashboard & queries (checked against `site_memberships`) |
 | `GET/POST/DELETE /api/sites`, `/api/users` | `owner` role | Site & user management |
 | `POST /api/sites` (no credentials) | x402 payment (`PAYMENT-SIGNATURE`) | Agent self-sign-up: new site + site-scoped token ($2/7 days, $5/30 days, $50/365 days) |

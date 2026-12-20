@@ -68,7 +68,8 @@ export async function renewSite(
   }
   const outcome = await chargeRenewal(ctx, siteId, planParam, paymentHeader, renewPath(siteId),
     (label) => `Renew site '${siteId}' (paid until ${current.paidUntil}): ${label}. Pay with a PAYMENT-SIGNATURE header`);
-  if (!outcome.paid) return outcome.reply;
+  // The offer says when the plan runs to, so a wallet page can show it and knows the site really has a plan before asking to sign
+  if (!outcome.paid) return outcome.reply.status === 402 ? { ...outcome.reply, body: { ...(outcome.reply.body as Record<string, unknown>), paidUntil: current.paidUntil } } : outcome.reply;
   return reply(200, { siteId, plan: outcome.granted.plan, paidUntil: outcome.granted.paidUntil, settlement: outcome.receipt.settlement }, outcome.headers);
 }
 

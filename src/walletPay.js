@@ -37,10 +37,14 @@
     return body;
   }
 
+  var renewing = form.getAttribute('data-mode') === 'renew';
+
+  // A new site is created at /api/sites; a renewal pays the site's own renew address, with the plan in the query
   function post(body, payment) {
     var headers = { 'content-type': 'application/json' };
     if (payment) headers['PAYMENT-SIGNATURE'] = payment;
-    return fetch('/api/sites', { method: 'POST', headers: headers, body: JSON.stringify(body), credentials: 'omit' }).then(function (r) {
+    var url = renewing ? '/api/sites/' + encodeURIComponent(body.siteId.toLowerCase()) + '/renew?plan=' + encodeURIComponent(body.plan) : '/api/sites';
+    return fetch(url, { method: 'POST', headers: headers, body: renewing ? undefined : JSON.stringify(body), credentials: 'omit' }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (json) { return { status: r.status, json: json }; });
     });
   }
@@ -96,6 +100,12 @@
     });
   }
 
+  function showRenewal(r, before) {
+    result.innerHTML = '<h2>Renewed</h2><p><code>' + esc(r.siteId) + '</code> is now paid until <strong>' + esc(String(r.paidUntil || '').slice(0, 10)) + '</strong>' +
+      (before ? ' (it was ' + esc(String(before).slice(0, 10)) + ')' : '') + '.</p><p><a href="/login">Open the dashboard</a></p>';
+    form.hidden = true;
+  }
+
   async function pay() {
     var eth = window.ethereum;
     if (!eth) throw new Error('No browser wallet found. Install MetaMask or open this page in your wallet\'s browser.');
@@ -106,6 +116,8 @@
     var quote = await post(body);
     if (quote.status === 409) throw new Error(quote.json.error + (quote.json.suggestion ? '. Try ' + quote.json.suggestion + '.' : ''));
     if (quote.status !== 402 || !quote.json.accepts || !quote.json.accepts.length) throw new Error(quote.json.error || 'FetchedBy couldn\'t quote a price just now.');
+    // A site with no plan still gets an offer (for scanners), but without paidUntil; never ask the wallet to sign for it
+    if (renewing && !quote.json.paidUntil) throw new Error('Site \'' + body.siteId + '\' has no paid plan to renew. Check the ID, or buy it as a new site.');
     var offer = quote.json.accepts[0];
     var chainNumber = Number(String(offer.network).split(':')[1]);
 
@@ -125,7 +137,7 @@
       params: [from, JSON.stringify(typedData(offer, from, validAfter, validBefore, nonce, chainNumber))],
     });
 
-    say('Paying and creating your site…');
+    say(renewing ? 'Paying for the renewal…' : 'Paying and creating your site…');
     var payment = b64({
       x402Version: 2,
       resource: quote.json.resource,
@@ -134,9 +146,10 @@
       extensions: quote.json.extensions || {},
     });
     var paid = await post(body, payment);
-    if (paid.status !== 201) throw new Error(paid.json.error || 'The payment didn\'t go through (' + paid.status + ').');
+    if (paid.status !== (renewing ? 200 : 201)) throw new Error(paid.json.error || 'The payment didn\'t go through (' + paid.status + ').');
     say('Paid. ' + usd(offer.amount) + ' USDC from ' + from.slice(0, 6) + '…' + from.slice(-4) + '.');
-    showSite(paid.json);
+    if (renewing) showRenewal(paid.json, quote.json.paidUntil);
+    else showSite(paid.json);
   }
 
   form.addEventListener('submit', function (e) {

@@ -9,12 +9,12 @@ const SCRIPT = readFileSync(new URL('../src/walletPay.js', import.meta.url), 'ut
 const WALLET = '0x1111111111111111111111111111111111111111';
 
 // Just enough DOM and wallet for walletPay.js: one form, status and result boxes, and an EIP-1193 provider
-function fakePage(store: AnalyticsStore, fields: Record<string, string>, wallet: { reject?: boolean; chainId?: string }) {
+function fakePage(store: AnalyticsStore, fields: Record<string, string>, wallet: { reject?: boolean; chainId?: string }, mode = 'signup') {
   const listeners: Record<string, (e: unknown) => void> = {};
   const status = { textContent: '', className: '' };
   const result = { innerHTML: '' };
   const button = { disabled: false };
-  const form = { hidden: false, addEventListener: (t: string, fn: (e: unknown) => void) => { listeners[t] = fn; }, querySelector: () => button };
+  const form = { hidden: false, getAttribute: (k: string) => (k === 'data-mode' ? mode : null), addEventListener: (t: string, fn: (e: unknown) => void) => { listeners[t] = fn; }, querySelector: () => button };
   const walletCalls: Array<{ method: string; params?: unknown[] }> = [];
   let chainId = wallet.chainId ?? '0x2105';
   const ethereum = {
@@ -31,8 +31,8 @@ function fakePage(store: AnalyticsStore, fields: Record<string, string>, wallet:
     },
   };
   const requests: Array<{ url: string; headers: Record<string, string>; body: string }> = [];
-  const pageFetch = async (url: string, init: { method: string; headers: Record<string, string>; body: string }) => {
-    requests.push({ url, headers: init.headers, body: init.body });
+  const pageFetch = async (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
+    requests.push({ url, headers: init.headers, body: init.body ?? '' });
     const r = await call(store, init.method, url, init.body, init.headers);
     return { status: r.status, json: async () => r.json };
   };
@@ -121,6 +121,53 @@ test('/buy/usdc is offered only when USDC selling is configured, and /buy links 
       restoreEnv();
     }
   } finally {
+    store.close();
+  }
+});
+
+test('the wallet page renews an existing site, and refuses a site with no plan before asking the wallet to sign', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  const restoreEnv = withEnv(facilitatorEnv);
+  const facilitator = stubFacilitator();
+  try {
+    const owner = store.createAccountUser('owner');
+    store.addOwnedSite({ siteId: 'shop' }, owner.id, { plan: 'weekly', paidUntil: '2030-01-08T00:00:00.000Z' });
+    const page = fakePage(store, { siteId: 'Shop', plan: 'monthly' }, {}, 'renew');
+    await page.submit();
+    assert.match(page.status.textContent, /^Paid\./);
+    assert.match(page.result.innerHTML, /now paid until <strong>2030-02-07<\/strong> \(it was 2030-01-08\)/);
+    assert.equal(store.getSubscription('shop')!.paidUntil.slice(0, 10), '2030-02-07');
+    const paid = page.requests.find((r) => r.headers['PAYMENT-SIGNATURE'])!;
+    assert.equal(paid.url, '/api/sites/shop/renew?plan=monthly');
+    assert.equal(JSON.parse(Buffer.from(paid.headers['PAYMENT-SIGNATURE'], 'base64').toString('utf8')).resource.url, 'https://fetchedby.com/api/sites/shop/renew');
+
+    const settledBefore = facilitator.calls.length;
+    const missing = fakePage(store, { siteId: 'no-such-site', plan: 'weekly' }, {}, 'renew');
+    await missing.submit();
+    assert.match(missing.status.textContent, /has no paid plan to renew/);
+    assert.equal(missing.walletCalls.length, 0);
+    assert.equal(facilitator.calls.length, settledBefore);
+  } finally {
+    facilitator.restore();
+    restoreEnv();
+    store.close();
+  }
+});
+
+test('/buy/usdc/renew fills in the site, and the card renewal page links to it', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  const restoreEnv = withEnv(facilitatorEnv);
+  try {
+    const page = await call(store, 'GET', '/buy/usdc/renew?site=My-Shop');
+    assert.equal(page.status, 200);
+    assert.match(page.text, /data-mode="renew"/);
+    assert.match(page.text, /name="siteId"[^>]*value="my-shop"/);
+    assert.match((await call(store, 'GET', '/buy/usdc')).text, /href="\/buy\/usdc\/renew"/);
+    const { renderBuyPage } = await import('../src/buyPage.ts');
+    const plans = { weekly: { id: 'weekly', usd: 2, days: 7 }, monthly: { id: 'monthly', usd: 5, days: 30 }, annual: { id: 'annual', usd: 50, days: 365 } } as never;
+    assert.match(renderBuyPage({ form: { kind: 'renewal', siteId: 'my-shop' }, plans, links: {}, reports: false }), /href="\/buy\/usdc\/renew\?site=my-shop"/);
+  } finally {
+    restoreEnv();
     store.close();
   }
 });

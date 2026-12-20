@@ -44,7 +44,7 @@ import { dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTr
 import { trackingRoute } from './trackingRoutes.ts';
 import { needsPassword } from './tokenSignIn.ts';
 import { SETUP_PATH, tokenSignInRoute } from './tokenSignInRoutes.ts';
-import { renderWalletBuyPage } from './walletBuyPage.ts';
+import { renderWalletBuyPage, renderWalletRenewPage } from './walletBuyPage.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import { walletPayScript, walletPayVersion } from './walletPayScript.ts';
 import { sitePrivacyFor } from './sitePrivacy.ts';
@@ -911,6 +911,18 @@ export async function handleAnalyticsRequest(
     const traceId = recordOwnRequest(store, req, pathname, 200);
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
     res.end(renderWalletBuyPage(ctx.plans, publicLinks(ctx), `/wallet-pay.js?v=${walletPayVersion}`, suggestSiteId((id) => Boolean(store.getSite(id))), selfTrackerTags(traceId, ctx.publicUrl)));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/buy/usdc/renew') {
+    const ctx = paidContext(store);
+    if (!selling(ctx.config)) {
+      redirect(res, '/buy');
+      return;
+    }
+    const traceId = recordOwnRequest(store, req, pathname, 200);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(renderWalletRenewPage(ctx.plans, publicLinks(ctx), `/wallet-pay.js?v=${walletPayVersion}`, (url.searchParams.get('site') ?? '').trim().toLowerCase().slice(0, 64), selfTrackerTags(traceId, ctx.publicUrl)));
     return;
   }
 
