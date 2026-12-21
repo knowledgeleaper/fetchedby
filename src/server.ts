@@ -36,6 +36,7 @@ import { renderLandingPage } from './landingPage.ts';
 import { llmsTxt } from './llmsTxt.ts';
 import { appActivityFor } from './appActivity.ts';
 import { connectedApps } from './appReport.ts';
+import { recentChecks } from './aiCheckReport.ts';
 import { cachedAdShowcase, REDDIT_AD } from './adShowcase.ts';
 import { adLandingIntro } from './adLandingIntro.ts';
 import { adShowcaseSection } from './adShowcaseSection.ts';
@@ -453,6 +454,10 @@ function renderDashboardHtml(user: UserRecord): string {
     ${isOwner ? `<section class="card">
       <h2>Connected Apps <span class="sub">Apps that registered with the MCP server, how far they got, and tool calls in the last 7 days.</span><span class="sub">Covers all sites; only the owner account sees it.</span></h2>
       <div id="apps"></div>
+    </section>
+    <section class="card">
+      <h2>AI Checks (7 days) <span class="sub">Sites people ran through the free check at /check, the latest result, and the ad or link that brought them.</span><span class="sub">Covers the whole service; only the owner account sees it.</span></h2>
+      <div id="checks"></div>
     </section>` : ''}
     <section class="card">
       <h2>Recent Unified Event Stream</h2>
@@ -554,8 +559,21 @@ function renderDashboardHtml(user: UserRecord): string {
           m.apps.map(a => '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.host) + '</td><td>' + esc(stage[a.stage] || a.stage) + (a.cancelled ? ' (cancelled once)' : '') + '</td><td>' + when(a.registeredAt) + '</td><td>' + when(a.lastSeen) + '</td><td>' + a.toolCalls + '</td><td>' + a.topTools.map(t => esc(t.tool) + ' ' + t.calls).join(', ') + '</td><td>' + esc(a.accounts.join(', ')) + '</td></tr>').join('') + '</table>'
         : '<div class="empty">No apps have registered yet.</div>';
     }
+    async function loadChecks() {
+      const el = document.getElementById('checks');
+      if (!el) return;
+      const m = await fetch('/api/checks', { credentials: 'same-origin' }).then(r => r.json()).catch(() => null);
+      if (!m || !m.checks) { el.innerHTML = '<div class="empty">No checks in the last 7 days.</div>'; return; }
+      const result = { good: 'Yes', warn: 'Partly', bad: 'No' };
+      const when = (t) => esc(String(t).slice(0, 16).replace('T', ' '));
+      el.innerHTML = '<p style="color:var(--muted);margin:0 0 10px">' + m.checks + ' checks of ' + m.sites + ' sites, ' + m.wordpress + ' on WordPress' + (m.refused ? '; ' + m.refused + ' refused (busy or not an address)' : '') + '. By source: ' +
+          m.bySource.map(s => esc(s.source) + ' ' + s.checks + (s.sites !== s.checks ? ' (' + s.sites + ' sites)' : '')).join(', ') + '</p>' +
+        '<table><tr><th>Site</th><th>Result</th><th>Built with</th><th>Checks</th><th>Source</th><th>Last checked (UTC)</th></tr>' +
+        m.recent.map(c => '<tr><td><a href="https://' + esc(c.host) + '" target="_blank" rel="noopener noreferrer">' + esc(c.host) + '</a>' + (c.paths.length ? ' <span style="color:var(--muted)">' + esc(c.paths.slice(0, 3).join(', ')) + '</span>' : '') + '</td><td>' + esc(result[c.tone] || c.tone) + '</td><td>' + esc(c.builtWith || '') + '</td><td>' + c.checks + '</td><td>' + esc(c.sources.join(', ')) + '</td><td>' + when(c.lastChecked) + '</td></tr>').join('') + '</table>';
+    }
     async function load() {
       loadApps();
+      loadChecks();
       await loadSites();
       const q = 'siteId=' + encodeURIComponent(currentSiteId);
       const [ov, rec] = await Promise.all([
@@ -1190,6 +1208,15 @@ export async function handleAnalyticsRequest(
       return;
     }
     sendJson(res, 200, { apps: connectedApps(store.db) });
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/checks') {
+    if (auth.user.role !== 'owner') {
+      sendJson(res, 403, { error: 'Owner role required' });
+      return;
+    }
+    sendJson(res, 200, recentChecks(store.db, new Date(Date.now() - 7 * 86_400_000).toISOString()));
     return;
   }
 

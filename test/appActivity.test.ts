@@ -66,6 +66,8 @@ test('each app is reported by how far it got and which tools it used; the public
     const { token: ownerToken } = apiTokensFor(store.db).rotate(owner.id);
     assert.equal((await call(store, 'GET', '/api/apps', undefined, { authorization: `Bearer ${token}` })).status, 403);
     assert.equal((await call(store, 'GET', '/api/apps', undefined, { authorization: `Bearer ${ownerToken}` })).json.apps.length, 3);
+    assert.equal((await call(store, 'GET', '/api/checks', undefined, { authorization: `Bearer ${token}` })).status, 403);
+    assert.equal((await call(store, 'GET', '/api/checks', undefined, { authorization: `Bearer ${ownerToken}` })).json.checks, 0);
   } finally {
     useReportMailer(undefined);
     delete process.env.AGENTPULSE_NOTIFY_EMAIL;

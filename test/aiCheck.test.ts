@@ -114,3 +114,21 @@ test('the /check page and /api/check answer, refuse private addresses, and log o
   const json = await get('/api/check?url=other.example', site, '203.0.113.2');
   assert.equal(JSON.parse(json.body).advice.tone, 'good');
 });
+
+test('the owner-only checks report groups by site and by source, leaving out refused attempts', async () => {
+  const { recentChecks } = await import('../src/aiCheckReport.ts');
+  const { aiCheckLogFor } = await import('../src/aiCheckLog.ts');
+  const store = new AnalyticsStore(':memory:', 'salt');
+  const log = aiCheckLogFor(store.db);
+  const at = (m: number) => new Date(Date.UTC(2026, 11, 21, 12, m));
+  log.record({ host: 'shop.example', path: '/', tone: 'warn', builtWith: 'WordPress', outcome: 'checked', via: 'page', campaign: 'reddit-check-2027-01' }, at(1));
+  log.record({ host: 'shop.example', path: '/cart', tone: 'warn', builtWith: 'WordPress', outcome: 'cached', via: 'page', campaign: null }, at(2));
+  log.record({ host: 'blog.example', path: '/', tone: 'good', outcome: 'checked', via: 'api', campaign: 'reddit-check-2027-01' }, at(3));
+  log.record({ host: '(invalid)', path: 'nope', outcome: 'invalid', via: 'page' }, at(4));
+  log.record({ host: 'old.example', tone: 'good', outcome: 'checked', via: 'page' }, new Date(Date.UTC(2026, 11, 1)));
+  const r = recentChecks(store.db, '2026-12-20T00:00:00.000Z');
+  assert.deepEqual({ checks: r.checks, sites: r.sites, wordpress: r.wordpress, refused: r.refused }, { checks: 3, sites: 2, wordpress: 1, refused: 1 });
+  assert.deepEqual(r.bySource, [{ source: 'reddit-check-2027-01', checks: 2, sites: 2 }, { source: '(direct)', checks: 1, sites: 1 }]);
+  assert.deepEqual(r.recent.map((s) => [s.host, s.checks, s.paths, s.sources]), [['blog.example', 1, [], ['reddit-check-2027-01']], ['shop.example', 2, ['/cart'], ['(direct)', 'reddit-check-2027-01']]]);
+  store.close();
+});
