@@ -28,10 +28,15 @@ const TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 4;
 const KEPT_HEADERS = ['content-type', 'server', 'cf-mitigated', 'x-robots-tag', 'location'];
 
+// Addresses get pasted from Markdown and chat, so quotes, backticks and brackets around them are dropped
+const WRAPPING = /^[\s`'"<([]+|[\s`'">)\],.;]+$/g;
+const HOSTNAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+
 export function publicUrl(input: string): URL | null {
+  const address = input.replace(WRAPPING, '');
   let url: URL;
   try {
-    url = new URL(/^https?:\/\//i.test(input.trim()) ? input.trim() : `https://${input.trim()}`);
+    url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
   } catch {
     return null;
   }
@@ -39,7 +44,7 @@ export function publicUrl(input: string): URL | null {
   if (url.port && url.port !== '80' && url.port !== '443') return null;
   if (url.username || url.password) return null;
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  if (isIP(host) ? isPrivateAddress(host) : !host.includes('.')) return null;
+  if (isIP(host) ? isPrivateAddress(host) : !HOSTNAME.test(host)) return null;
   return url;
 }
 

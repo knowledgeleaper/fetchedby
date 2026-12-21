@@ -48,6 +48,11 @@ test('only public web addresses are fetched', async () => {
     assert.equal(publicUrl(bad), null, bad);
   }
   assert.equal(publicUrl('example.com/shop')?.toString(), 'https://example.com/shop');
+  // Copied out of Markdown (an agent read `.../api/check?url=example.com` in llms.txt and kept the backtick)
+  assert.equal(publicUrl('example.com`')?.toString(), 'https://example.com/');
+  assert.equal(publicUrl('"<https://shop.example/a>".')?.toString(), 'https://shop.example/a');
+  assert.equal(publicUrl('exa mple.com'), null);
+  assert.equal(publicUrl('ex"ample.com'), null);
   assert.ok(isPrivateAddress('192.168.1.24') && isPrivateAddress('::ffff:127.0.0.1') && !isPrivateAddress('93.184.216.34'));
   const refused = await safeFetch('http://localhost.', 'test');
   assert.equal(refused.status, 0);
