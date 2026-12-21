@@ -3,12 +3,15 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-// Raw on purpose: sanitize_text_field would strip the %XX escapes that campaign links rely on
+// Not sanitize_text_field: it strips the %XX escapes that campaign links rely on. Control characters are removed and
+// the value is only ever sent as JSON to the FetchedBy server, never printed or stored by WordPress.
 function fetchedby_request_value($key) {
 	if (!isset($_SERVER[$key])) {
 		return null;
 	}
-	$value = preg_replace('/[\x00-\x1F\x7F]/', '', wp_unslash((string) $_SERVER[$key]));
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned on the next line, see above
+	$raw   = wp_unslash((string) $_SERVER[$key]);
+	$value = preg_replace('/[\x00-\x1F\x7F]/', '', $raw);
 	return $value === '' ? null : substr($value, 0, 2048);
 }
 

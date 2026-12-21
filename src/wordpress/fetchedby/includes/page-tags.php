@@ -3,24 +3,42 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-add_action('wp_head', 'fetchedby_print_page_tags', 1);
+add_action('wp_enqueue_scripts', 'fetchedby_enqueue_tracker');
+add_action('wp_head', 'fetchedby_print_trace_meta', 1);
+add_filter('script_loader_tag', 'fetchedby_tracker_attributes', 10, 2);
 
-function fetchedby_print_page_tags() {
-	$settings = fetchedby_settings();
-	if ($settings['site_id'] === '' || !fetchedby_is_counted_request()) {
+function fetchedby_tracker_wanted() {
+	return fetchedby_is_configured() && fetchedby_is_counted_request();
+}
+
+// The tracker is FetchedBy's service script, loaded from the FetchedBy server the site reports to
+function fetchedby_enqueue_tracker() {
+	if (!fetchedby_tracker_wanted()) {
 		return;
 	}
+	$settings = fetchedby_settings();
+	wp_enqueue_script('fetchedby-tracker', $settings['endpoint'] . '/tracker.js', array(), FETCHEDBY_VERSION, array('strategy' => 'defer', 'in_footer' => false));
+}
+
+function fetchedby_tracker_attributes($tag, $handle) {
+	if ($handle !== 'fetchedby-tracker') {
+		return $tag;
+	}
+	$settings = fetchedby_settings();
 	$ingest = $settings['endpoint'] . '/api/ingest';
 	if ($settings['ingest_key'] !== '') {
 		$ingest .= '?key=' . rawurlencode($settings['ingest_key']);
 	}
-	if ($settings['server_events']) {
-		printf("<meta name=\"agentpulse-trace\" content=\"%s\">\n", esc_attr(fetchedby_trace_id()));
+	$attributes = sprintf(' data-site="%s" data-endpoint="%s"', esc_attr($settings['site_id']), esc_url($ingest));
+	if (strpos($tag, ' defer') === false) {
+		$attributes .= ' defer';
 	}
-	printf(
-		"<script defer src=\"%s\" data-site=\"%s\" data-endpoint=\"%s\"></script>\n",
-		esc_url($settings['endpoint'] . '/tracker.js'),
-		esc_attr($settings['site_id']),
-		esc_url($ingest)
-	);
+	return preg_replace('/<script\b/', '<script' . $attributes, $tag, 1);
+}
+
+function fetchedby_print_trace_meta() {
+	if (!fetchedby_tracker_wanted() || !fetchedby_settings()['server_events']) {
+		return;
+	}
+	printf("<meta name=\"agentpulse-trace\" content=\"%s\">\n", esc_attr(fetchedby_trace_id()));
 }

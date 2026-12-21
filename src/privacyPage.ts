@@ -1,6 +1,6 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
-export const LEGAL_UPDATED = '20 December 2026';
+export const LEGAL_UPDATED = '21 December 2026';
 const PRIVACY_UPDATED = '20 December 2026';
 export const OPERATOR = 'DecaData, a Delaware corporation';
 
@@ -36,7 +36,7 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 </ul>
 
 <h2>This website</h2>
-<p>fetchedby.com measures its own visitors with FetchedBy, as described above. On fetchedby.com itself, signing in sets a cookie that keeps you signed in, and choosing Agent or Human mode is remembered in your browser's storage.</p>
+<p>fetchedby.com measures its own visitors with FetchedBy, as described above. On fetchedby.com itself, signing in sets a cookie that keeps you signed in, and choosing Agent or Human mode is remembered in your browser's storage. When you use the free AI check, we keep the web address you checked and its result, but not who asked; the site you check is fetched from our server, once as a normal browser and once as each AI agent.</p>
 
 <h2>Who else handles data</h2>
 <ul>

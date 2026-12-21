@@ -1,10 +1,10 @@
 === FetchedBy ===
-Contributors: decadata
+Contributors: fetchedby
 Tags: analytics, ai, bots, crawlers, chatgpt
 Requires at least: 5.6
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -20,6 +20,8 @@ Most AI fetchers never run JavaScript, so script-based analytics never sees them
 * Email and CRM campaigns: real clicks separated from email-security link scanners
 * Weekly email report, and answers in Claude or ChatGPT through the FetchedBy connector
 * Logged-in editors and administrators are not counted
+
+Not sure whether AI can read your site at all? The free check at https://fetchedby.com/check shows what ChatGPT, Claude, Perplexity and AI search crawlers get from your pages, no account needed.
 
 = External service =
 
@@ -47,6 +49,10 @@ Yes. Cached pages are served without WordPress running, so those visits are coun
 The page script loads with defer. The server-side report is sent after the page has been delivered where the server supports it (PHP-FPM), and otherwise with a half-second limit.
 
 == Changelog ==
+
+= 1.1.0 =
+* The page script is now loaded with wp_enqueue_script (deferred), so caching and optimisation plugins can handle it.
+* Tidier handling of request details sent to FetchedBy.
 
 = 1.0.0 =
 * First release.

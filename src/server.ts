@@ -13,6 +13,8 @@ import { agentBenchmark, BENCHMARK_DAYS } from './agentBenchmark.ts';
 import { renderAgentsPage } from './agentsPage.ts';
 import { answerConfession, answerVerdict } from './caughtApi.ts';
 import { renderCaughtPage } from './caughtPage.ts';
+import { CHECK_PATH } from './aiCheckPage.ts';
+import { aiCheckRoute } from './aiCheckRoutes.ts';
 import { confessionsFor } from './confessions.ts';
 import { cardRoute } from './cardRoutes.ts';
 import { trialLimit } from './trialLimit.ts';
@@ -1020,6 +1022,12 @@ export async function handleAnalyticsRequest(
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
     res.end(renderAgentsPage(agentBenchmark(store, selfSiteId()), tally, confessionsFor(store.db).selfTests(selfSiteId()), publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
     return;
+  }
+
+  if (pathname === CHECK_PATH || pathname === '/api/check') {
+    const ctx = paidContext(store);
+    const traceId = pathname === CHECK_PATH ? recordOwnRequest(store, req, pathname, 200) : undefined;
+    if (await aiCheckRoute({ store, links: publicLinks(ctx), headTags: selfTrackerTags(traceId, ctx.publicUrl), ip: clientIp(req) }, req, res, pathname)) return;
   }
 
   if (req.method === 'GET' && pathname === '/caught') {

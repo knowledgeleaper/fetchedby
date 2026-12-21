@@ -46,8 +46,9 @@ function fetchedby_server_event($site_id, $method) {
 		'statusCode'   => http_response_code() ?: 200,
 		'props'        => array('method' => $method),
 	);
-	if (isset($_SERVER['REQUEST_TIME_FLOAT'])) {
-		$event['durationMs'] = (int) round((microtime(true) - (float) $_SERVER['REQUEST_TIME_FLOAT']) * 1000);
+	$started = fetchedby_request_value('REQUEST_TIME_FLOAT');
+	if ($started !== null && is_numeric($started)) {
+		$event['durationMs'] = (int) round((microtime(true) - (float) $started) * 1000);
 	}
 	// Every current browser sends these; a "browser" without them is a program posing as one
 	$mode = fetchedby_request_value('HTTP_SEC_FETCH_MODE');

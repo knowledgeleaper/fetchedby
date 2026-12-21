@@ -46,7 +46,8 @@ ${liveLine(opts.week)}
   <li><strong>What to do next.</strong> Weekly advice from your own data, and answers in Claude or ChatGPT through the MCP connector.</li>
 </ul>
 ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${weekly.usd} a week, $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
-` : ''}
+` : ''}<p class="muted">Not sure AI can read your site at all? <a href="/check">Run the free check</a>: no sign-up, about ten seconds.</p>
+
 <h2>Who it tells apart</h2>
 <p>Most analytics tools never see AI fetchers, because they don't run JavaScript, or file them away as bot noise. FetchedBy counts each kind separately:</p>
 <dl class="kinds">

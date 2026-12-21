@@ -65,7 +65,7 @@ const navLink = (href: string, label: string, current: string, cls = '') =>
 
 // Pages about the product on the left; account actions on the right. llms.txt and the source live in the footer
 function nav(current: string, links: PublicPageLinks): string {
-  const pages: Array<[string, string]> = [['/demo', 'Live data'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs']];
+  const pages: Array<[string, string]> = [['/demo', 'Live data'], ['/check', 'AI check'], ['/agents', 'Agents'], ['/caught', 'Bot test'], ['/docs', 'Docs']];
   if (links.cardCheckout) pages.push(['/buy', 'Pricing']);
   const account = AGENT_MODE_TOGGLE + navLink('/login', 'Sign in', current) + (links.trial ? navLink('/try', 'Try free', current, 'try') : '');
   return `<span class="pages">${pages.map(([href, label]) => navLink(href, label, current)).join('')}</span><span class="account">${account}</span>`;
