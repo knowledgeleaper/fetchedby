@@ -15,8 +15,8 @@ test('unauthenticated POST /api/sites without payment gets an x402 v2 challenge'
     assert.equal(decoded.x402Version, 2);
     assert.deepEqual(decoded.accepts[0], {
       scheme: 'exact', network: 'eip155:8453', amount: '5000000',
-      asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', payTo: PAY_TO, maxTimeoutSeconds: 120,
-      extra: { name: 'USD Coin', version: '2' },
+      asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', payTo: PAY_TO, maxTimeoutSeconds: 300,
+      extra: { name: 'USD Coin', version: '2', assetTransferMethod: 'eip3009' },
     });
     assert.equal(decoded.extensions.bazaar.routeTemplate, '/api/sites');
     assert.ok(r.headers['access-control-expose-headers'].includes('payment-required'));

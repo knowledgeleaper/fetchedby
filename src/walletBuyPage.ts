@@ -28,7 +28,7 @@ ${fields}
 </form>
 <p id="wallet-status" role="status" aria-live="polite"></p>
 <div id="wallet-result"></div>
-<p class="small muted">FetchedBy never sees your keys: your wallet signs a one-time USDC authorisation for this amount only, valid for two minutes. ${other}</p>
+<p class="small muted">FetchedBy never sees your keys: your wallet signs a one-time USDC authorisation for this amount only, valid for five minutes. ${other}</p>
 <script src="${scriptSrc}" defer></script>`;
   return publicPage({
     title: `${title} · FetchedBy`,

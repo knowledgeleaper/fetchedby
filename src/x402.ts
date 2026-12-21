@@ -18,7 +18,7 @@ export interface Requirements {
   asset: string;
   payTo: string;
   maxTimeoutSeconds: number;
-  extra: { name: string; version: string };
+  extra: { name: string; version: string; assetTransferMethod: 'eip3009' };
 }
 
 export interface Resource { url: string; description: string; mimeType: string }
@@ -74,8 +74,9 @@ export function requirements(config: X402Config, usd: number): Requirements {
     amount: String(Math.round(usd * 1_000_000)),
     asset: config.usdcAddress,
     payTo: config.payTo,
-    maxTimeoutSeconds: 120,
-    extra: { name: 'USD Coin', version: '2' },
+    // Matches the fields of offers the Bazaar has indexed
+    maxTimeoutSeconds: 300,
+    extra: { name: 'USD Coin', version: '2', assetTransferMethod: 'eip3009' },
   };
 }
 
