@@ -84,8 +84,8 @@
   }
 
   function clickablesSection(d) {
-    if (!d.clickables.length) return '<h3>What people click <span class="sub">last 7 days</span></h3><div class="empty">No clicks recorded in the last 7 days.</div>';
-    return '<h3>What people click <span class="sub">last 7 days; “Track this” previews a rule for it</span></h3><table class="pages"><tr><th>Text</th><th>Page</th><th>Element</th><th class="num">Down the page</th><th class="num">People</th><th class="num">Agents</th><th></th></tr>' +
+    if (!d.clickables.length) return '<h3>What people click <span class="sub">Last 7 days.</span></h3><div class="empty">No clicks recorded in the last 7 days.</div>';
+    return '<h3>What people click <span class="sub">Last 7 days. “Track this” previews a rule for it.</span></h3><table class="pages"><tr><th>Text</th><th>Page</th><th>Element</th><th class="num">Down the page</th><th class="num">People</th><th class="num">Agents</th><th></th></tr>' +
       d.clickables.map(function (c, i) {
         return '<tr><td>' + esc(c.text || '(no text)') + (c.target ? '<span class="via">→ ' + esc(c.target) + '</span>' : '') + '</td><td class="path"><span class="page">' + esc(c.page) + '</span></td><td class="path"><span class="page">' + esc(c.selector || '') + '</span></td><td class="num">' + (c.depth == null ? '<span class="zero">–</span>' : c.depth + '%') + '</td><td class="num">' + count(c.peopleSessions) + '</td><td class="num">' + count(c.agents) + '</td><td class="row-actions">' + (d.canEdit ? '<button data-use="' + i + '">Track this</button>' : '') + '</td></tr>';
       }).join('') + '</table>';

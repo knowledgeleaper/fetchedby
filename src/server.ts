@@ -304,7 +304,7 @@ function renderDashboardHtml(user: UserRecord): string {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>FetchedBy — Agent-Native Web Analytics</title>
   <style>
-    :root { color-scheme: dark; --bg: #0b0e14; --card: #131823; --border: #232b3b; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950; --amber: #d29922; --red: #f85149; }
+    :root { color-scheme: dark; --bg: #0b0e14; --card: #131823; --border: #232b3b; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950; --amber: #d29922; --red: #f85149; --title: #f2cc60; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
     header { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; border-bottom: 1px solid var(--border); }
@@ -324,7 +324,7 @@ function renderDashboardHtml(user: UserRecord): string {
     th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     td.num .zero { color: var(--muted); opacity: .5; }
     td.num.bad { color: var(--red); }
-    #tracking h3 { font-size: 13px; margin: 18px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    #tracking h3 { font-size: 13px; margin: 18px 0 8px; color: var(--title); text-transform: uppercase; letter-spacing: .04em; }
     #tracking code { font-size: 12px; }
     #tracking .kind { font-weight: 600; }
     #tracking .via { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
@@ -349,7 +349,9 @@ function renderDashboardHtml(user: UserRecord): string {
     table.pages td { vertical-align: top; }
     table.pages .page { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     table.pages .via { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
-    .card h2 { margin: 0 0 12px 0; font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card h2 { margin: 0 0 12px 0; font-size: 14px; color: var(--title); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card h2 .sub, #tracking h3 .sub { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; line-height: 1.45; }
+    .card h2 .sub + .sub { margin-top: 1px; }
     .stat { font-size: 28px; font-weight: 700; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
@@ -420,27 +422,27 @@ function renderDashboardHtml(user: UserRecord): string {
       </section>
     </div>
     <section class="card">
-      <h2>What to do <span class="sub">tailored advice from the last 7 days of this site's data</span></h2>
+      <h2>What to do <span class="sub">Tailored advice from the last 7 days of this site's data</span></h2>
       <div id="insights"></div>
     </section>
     <section class="card">
-      <h2>Traffic Sources (24h) <span class="sub">where visits arrived from, with top landing pages and utm_campaign</span></h2>
+      <h2>Traffic Sources (24h) <span class="sub">Where visits arrived from, with top landing pages and utm_campaign</span></h2>
       <div id="sources"></div>
     </section>
     <section class="card">
-      <h2>Campaigns (7 days) <span class="sub">clicks on links tagged with utm_campaign, with email-security scanners separated from people. <a href="/docs/email-campaigns">How to tag links</a></span></h2>
+      <h2>Campaigns (7 days) <span class="sub">Clicks on links tagged with utm_campaign, with email-security scanners separated from people.</span><span class="sub"><a href="/docs/email-campaigns">How to tag links →</a></span></h2>
       <div id="campaigns"></div>
     </section>
     <section class="card">
-      <h2>Page Actions (24h) <span class="sub">clicks, outbound links, downloads, form submits and track() events</span></h2>
+      <h2>Page Actions (24h) <span class="sub">Clicks, outbound links, downloads, form submits and track() events</span></h2>
       <div id="page-actions"></div>
     </section>
     <section class="card">
-      <h2>Tracking rules &amp; ad feedback <span class="sub">what FetchedBy counts on this site, and which ad clicks it reports to Reddit and Meta. Rules apply to past visits too; nothing on your site changes. <a href="/docs/mcp-and-api#tracking-rules">How rules work</a></span></h2>
+      <h2>Tracking rules &amp; ad feedback <span class="sub">What FetchedBy counts on this site, and which ad clicks it reports to Reddit and Meta.</span><span class="sub">Rules apply to past visits too; nothing on your site changes.</span><span class="sub"><a href="/docs/mcp-and-api#tracking-rules">How rules work →</a></span></h2>
       <div id="tracking"><div class="empty">Loading…</div></div>
     </section>
     ${isOwner ? `<section class="card">
-      <h2>Connected Apps (all sites, owner only) <span class="sub">apps that registered with the MCP server, how far they got, and tool calls in the last 7 days. The same for every site, and only the owner account sees it</span></h2>
+      <h2>Connected Apps <span class="sub">Apps that registered with the MCP server, how far they got, and tool calls in the last 7 days.</span><span class="sub">Covers all sites; only the owner account sees it.</span></h2>
       <div id="apps"></div>
     </section>` : ''}
     <section class="card">
