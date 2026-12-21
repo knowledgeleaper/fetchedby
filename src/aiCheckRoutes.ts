@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type AiCheckReport, runAiCheck } from './aiCheck.ts';
 import { type AiCheckAdvice, aiCheckAdvice } from './aiCheckAdvice.ts';
-import { aiCheckLogFor } from './aiCheckLog.ts';
+import { aiCheckLogFor, type CheckLogEntry } from './aiCheckLog.ts';
+import { checkSource } from './aiCheckSource.ts';
 import { CHECK_PATH, renderAiCheckPage } from './aiCheckPage.ts';
 import type { AnalyticsStore } from './db.ts';
 import { IngestRateLimit } from './ingestRateLimit.ts';
@@ -27,16 +28,27 @@ const overall = new IngestRateLimit(0.5, 30);
 
 export const clearAiCheckCache = () => cache.clear();
 
-async function check(url: URL, io: AiCheckIo): Promise<Outcome | { error: string }> {
+type LogContext = Pick<CheckLogEntry, 'via' | 'campaign'>;
+
+async function check(url: URL, io: AiCheckIo, context: LogContext): Promise<Outcome | { error: string }> {
+  const log = (outcome: CheckLogEntry['outcome'], found?: Outcome) => aiCheckLogFor(io.store.db).record({
+    ...context, host: url.hostname, path: url.pathname, outcome, tone: found?.advice.tone, builtWith: found?.report.browser.signals.builtWith,
+  });
   const key = url.toString();
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.outcome;
-  if (perVisitor.take(io.ip, 1) || overall.take('all', 1)) return { error: 'Too many checks right now. Try again in a minute.' };
+  if (hit && Date.now() - hit.at < CACHE_MS) {
+    log('cached', hit.outcome);
+    return hit.outcome;
+  }
+  if (perVisitor.take(io.ip, 1) || overall.take('all', 1)) {
+    log('busy');
+    return { error: 'Too many checks right now. Try again in a minute.' };
+  }
   const report = await runAiCheck(url, io.fetchPage ?? safeFetch);
   const outcome = { report, advice: aiCheckAdvice(report) };
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
   cache.set(key, { at: Date.now(), outcome });
-  aiCheckLogFor(io.store.db).record(url.hostname, outcome.advice.tone, report.browser.signals.builtWith);
+  log('checked', outcome);
   return outcome;
 }
 
@@ -46,7 +58,9 @@ export async function aiCheckRoute(io: AiCheckIo, req: IncomingMessage, res: Ser
   if (req.method !== 'GET' || (pathname !== CHECK_PATH && pathname !== '/api/check')) return false;
   const input = requested(req);
   const url = input ? publicUrl(input) : null;
-  const result = !input ? undefined : url ? await check(url, io) : { error: "That doesn't look like a public web address. Try something like example.com." };
+  const context: LogContext = { via: pathname === CHECK_PATH ? 'page' : 'api', campaign: checkSource(req) };
+  if (input && !url) aiCheckLogFor(io.store.db).record({ ...context, host: '(invalid)', path: input.slice(0, 100), outcome: 'invalid' });
+  const result = !input ? undefined : url ? await check(url, io, context) : { error: "That doesn't look like a public web address. Try something like example.com." };
   if (pathname === '/api/check') {
     const status = !result ? 400 : 'error' in result ? (url ? 429 : 400) : 200;
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });

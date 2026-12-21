@@ -80,13 +80,12 @@ test('a page that is empty until JavaScript runs, or robots.txt that shuts out A
   assert.ok(shut.findings.some((f) => /AI answers and AI search will leave it out/.test(f.text)));
 });
 
-async function get(path: string, fetchPage: PageFetcher, ip = '203.0.113.9') {
-  const store = new AnalyticsStore(':memory:', 'salt');
+async function get(path: string, fetchPage: PageFetcher, ip = '203.0.113.9', referer?: string, store = new AnalyticsStore(':memory:', 'salt')) {
   const res = new PassThrough() as unknown as import('node:http').ServerResponse & { statusCode: number };
   let status = 0;
   let body = '';
   Object.assign(res, { writeHead: (s: number) => { status = s; return res; }, end: (b: string) => { body = b; } });
-  const req = { method: 'GET', url: path } as import('node:http').IncomingMessage;
+  const req = { method: 'GET', url: path, headers: referer ? { referer } : {} } as unknown as import('node:http').IncomingMessage;
   const handled = await aiCheckRoute({ store, links: { trial: true }, headTags: '', ip, fetchPage }, req, res, new URL(path, 'http://x').pathname);
   return { handled, status, body, store };
 }
@@ -98,7 +97,16 @@ test('the /check page and /api/check answer, refuse private addresses, and log o
   assert.match(html.body, /Yes: ChatGPT, Claude and Perplexity can read this page/);
   assert.match(html.body, /Get the WordPress plugin/);
   assert.match(html.body, /noindex/);
-  assert.deepEqual(html.store.db.prepare('SELECT host, tone, built_with FROM ai_checks').all().map((r) => ({ ...r })), [{ host: 'shop.example', tone: 'good', built_with: 'WordPress' }]);
+  await get('/check?url=shop.example/shop', site, '203.0.113.1', 'https://fetchedby.com/check?utm_campaign=reddit-check-2027-01', html.store);
+  await get('/check?url=shop.example/shop', site, '203.0.113.1', 'https://news.ycombinator.com/item?id=1', html.store);
+  await get('/check?url=localhost', site, '203.0.113.1', undefined, html.store);
+  const rows = html.store.db.prepare('SELECT host, path, tone, built_with, outcome, via, campaign FROM ai_checks ORDER BY id').all().map((r) => ({ ...r }));
+  assert.deepEqual(rows, [
+    { host: 'shop.example', path: '/', tone: 'good', built_with: 'WordPress', outcome: 'checked', via: 'page', campaign: null },
+    { host: 'shop.example', path: '/shop', tone: 'good', built_with: 'WordPress', outcome: 'checked', via: 'page', campaign: 'reddit-check-2027-01' },
+    { host: 'shop.example', path: '/shop', tone: 'good', built_with: 'WordPress', outcome: 'cached', via: 'page', campaign: 'news.ycombinator.com' },
+    { host: '(invalid)', path: 'localhost', tone: '', built_with: null, outcome: 'invalid', via: 'page', campaign: null },
+  ]);
   const blank = await get('/check', site);
   assert.doesNotMatch(blank.body, /noindex/);
   const api = await get('/api/check?url=http://192.168.1.1/', site);
