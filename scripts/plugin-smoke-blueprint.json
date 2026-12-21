@@ -1,0 +1,22 @@
+{
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "steps": [
+    {
+      "step": "activatePlugin",
+      "pluginPath": "fetchedby/fetchedby.php"
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "fetchedby_site_id": "smoke-test-site"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php define('WP_DISABLE_FATAL_ERROR_HANDLER', true); ini_set('display_errors', '1'); error_reporting(E_ALL); require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; wp_set_current_user(0); do_action('wp_enqueue_scripts'); ob_start(); fetchedby_print_trace_meta(); wp_print_scripts(); $head = ob_get_clean(); $ok = strpos($head, 'data-site=\"smoke-test-site\"') !== false && strpos($head, 'defer') !== false && strpos($head, 'agentpulse-trace') !== false; $event = fetchedby_server_event('smoke-test-site', 'GET'); file_put_contents('/wordpress/fetchedby-smoke.txt', 'WordPress ' . get_bloginfo('version') . ' | PHP ' . PHP_VERSION . ' | active: ' . (is_plugin_active('fetchedby/fetchedby.php') ? 'yes' : 'no') . ' | tracker tag: ' . ($ok ? 'ok' : 'MISSING') . ' | server event fields: ' . implode(',', array_keys($event)) . PHP_EOL . $head); echo PHP_EOL . '=== FETCHEDBY SMOKE TEST ===' . PHP_EOL . file_get_contents('/wordpress/fetchedby-smoke.txt'); exit(3);"
+    }
+  ]
+}

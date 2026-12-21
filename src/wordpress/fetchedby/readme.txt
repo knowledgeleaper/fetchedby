@@ -2,7 +2,7 @@
 Contributors: fetchedby
 Tags: analytics, ai, bots, crawlers, chatgpt
 Requires at least: 5.6
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.0
 License: MIT
