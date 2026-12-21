@@ -241,11 +241,14 @@ function renderLoginHtml(needsSetup: boolean): string {
     button { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--accent); background: rgba(88,166,255,.15); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
     button:hover { background: rgba(88,166,255,.25); }
     .err { color: var(--red); font-size: 13px; margin-top: 12px; min-height: 18px; }
+    a.home { display: inline-block; margin-bottom: 14px; font-size: 13px; color: var(--muted); text-decoration: none; }
+    a.home:hover { color: var(--accent); }
   </style>
 </head>
 <body>
   <form class="box" onsubmit="submitAuth(event)">
-    <h1>FetchedBy</h1>
+    <a class="home" href="/">← fetchedby.com</a>
+    <h1><a href="/" style="color:inherit;text-decoration:none;">FetchedBy</a></h1>
     <p>${subtitle}</p>
     <label for="email">Email</label>
     <input id="email" type="email" required autocomplete="email" placeholder="you@example.com" />
@@ -262,7 +265,10 @@ function renderLoginHtml(needsSetup: boolean): string {
       <div class="err" id="token-err"></div>
     </details>`}
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:center;font-size:13px;">
-      <a href="/docs" style="color:var(--accent);text-decoration:none;">Read the Public Docs &amp; Architecture →</a>
+      <a href="/" style="color:var(--accent);text-decoration:none;">Home</a> ·
+      <a href="/demo" style="color:var(--accent);text-decoration:none;">Live data</a> ·
+      <a href="/check" style="color:var(--accent);text-decoration:none;">Free AI check</a> ·
+      <a href="/docs" style="color:var(--accent);text-decoration:none;">Docs</a>
     </div>
   </form>
   <script>
@@ -526,7 +532,7 @@ function renderDashboardHtml(user: UserRecord): string {
 
     async function logout() {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-      location.href = '/login';
+      location.href = '/';
     }
     async function loadCredit() {
       const res = await fetch('/api/credit', { credentials: 'same-origin' }).catch(() => null);
