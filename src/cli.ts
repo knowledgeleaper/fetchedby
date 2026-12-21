@@ -13,6 +13,7 @@ import { scheduleAdConversions } from './adConversionSender.ts';
 import { scheduleRetention } from './retention.ts';
 import { reportMailer } from './reportMailer.ts';
 import { scheduleExpiryReminders } from './expiryReminders.ts';
+import { scheduleInstallNudges } from './installNudges.ts';
 import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
 import { APP_COMMANDS, runAppCommand } from './appCli.ts';
 import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
@@ -54,6 +55,7 @@ if (command === 'serve') {
   if (mailer) {
     scheduleWeeklyReports({ store, mailer, publicUrl });
     scheduleExpiryReminders({ store, mailer, publicUrl });
+    scheduleInstallNudges({ store, mailer, publicUrl, contactEmail: process.env.AGENTPULSE_CONTACT_EMAIL?.trim() || undefined });
   }
   console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);
   console.log(`Ad conversions: ${scheduleAdConversions(store.db)}`);
