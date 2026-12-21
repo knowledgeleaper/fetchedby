@@ -57,6 +57,7 @@ test('a visit from Hacker News is counted once, keeps its session, and shows on 
 test('a site\'s own hosts, learned from its tag, are not sources; campaigns and landing pages are kept', async () => {
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
+    store.upsertSite({ siteId: 'blog' });
     const human = { siteId: 'blog', surface: 'web_js', eventName: 'pageview', userAgent: chrome, behavior: { pointerEntropy: 0.6 }, pageHost: 'www.blog.test' };
     await call(store, 'POST', '/api/ingest', [
       { ...human, sessionId: 'a', path: '/launch?utm_source=producthunt&utm_campaign=launch-day' },

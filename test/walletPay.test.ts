@@ -97,7 +97,7 @@ test('the wallet page takes nothing when the wallet rejects, and refuses a taken
     store.upsertSite({ siteId: 'taken' });
     const taken = fakePage(store, { siteId: 'taken', plan: 'weekly' }, {});
     await taken.submit();
-    assert.match(taken.status.textContent, /already exists/);
+    assert.match(taken.status.textContent, /is taken\. Try /);
     assert.equal(taken.walletCalls.length, 0);
   } finally {
     facilitator.restore();

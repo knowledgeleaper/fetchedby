@@ -19,6 +19,7 @@ test('the trial confirmation page sends a signup goal once, and traffic sources 
     assert.match(started.text, /sessionStorage\.getItem\("fb-goal:ph-visitor"\)/);
 
     // What the visitor's browser then sends: a landing from Product Hunt, and the goal in the same session
+    store.upsertSite({ siteId: 'useagentpulse' });
     const visitor = { siteId: 'useagentpulse', surface: 'web_js', sessionId: 'v1', userAgent: 'Mozilla/5.0 Chrome/130.0', behavior: { pointerEntropy: 0.6 }, pageHost: 'fetchedby.com' };
     await call(store, 'POST', '/api/ingest', [
       { ...visitor, eventName: 'pageview', path: '/', referrer: 'https://www.producthunt.com/posts/fetchedby' },

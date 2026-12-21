@@ -14,6 +14,7 @@ test('the old domain sends pages to fetchedby.com but keeps answering tags, agen
 
     assert.equal((await call(store, 'GET', '/tracker.js', undefined, old)).status, 200);
     assert.equal((await call(store, 'GET', '/openapi.json', undefined, old)).status, 200);
+    store.upsertSite({ siteId: 'old-tag' });
     const ingest = await call(store, 'POST', '/api/ingest', { siteId: 'old-tag', surface: 'web_js', eventName: 'pageview', path: '/' }, old);
     assert.equal(ingest.status, 202);
 

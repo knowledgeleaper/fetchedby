@@ -44,6 +44,8 @@ Place this in the `<head>` of your site to track human visits, Web Vitals durati
 If you configured an `ingestKey` on that site, append `?key=your-ingest-key` to `data-endpoint` (for example, `https://fetchedby.com/api/ingest?key=your-ingest-key`).
 :::
 
+The site has to exist before it collects: events for a site ID FetchedBy doesn't know are refused with `404`. Capitals and stray spaces in `data-site` don't matter.
+
 Send custom conversion or product events anywhere in your frontend JavaScript:
 
 ```js

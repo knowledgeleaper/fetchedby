@@ -1,6 +1,6 @@
 import type { AnalyticsStore } from './db.ts';
 import { extendedUntil } from './plans.ts';
-import { SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
+import { EXAMPLE_SITE_ID_RULE, EXAMPLE_SITE_IDS, SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
 import { looksLikeEmail } from './reportSignup.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
@@ -15,6 +15,7 @@ const takenMessage = (store: AnalyticsStore, siteId: string) =>
 
 function invalid(store: AnalyticsStore, r: TrialRequest): string | null {
   if (!SITE_ID_PATTERN.test(r.siteId)) return SITE_ID_RULE;
+  if (EXAMPLE_SITE_IDS.has(r.siteId)) return EXAMPLE_SITE_ID_RULE;
   if (store.getSite(r.siteId)) return takenMessage(store, r.siteId);
   // Email and password are optional: the password adds a dashboard sign-in, the email that and the weekly report
   if (!r.email && !r.password) return null;

@@ -50,6 +50,16 @@ test('a paid request creates a site and a token scoped to that site only, and th
     const replay = await call(store, 'POST', '/api/sites', { siteId: 'other-site' }, { 'PAYMENT-SIGNATURE': header });
     assert.equal(replay.status, 402);
     assert.match(replay.json.error, /already been used/);
+
+    // The Bazaar is told about the generic example, never the buyer's site, and an unpaid replay of the buyer's request still gets the offer
+    assert.equal(fac.calls[1].body.paymentPayload.extensions.bazaar.info.input.body.siteId, 'my-site');
+    const unpaidReplay = await call(store, 'POST', '/api/sites', { siteId: 'agent-site', name: 'Agent' });
+    assert.equal(unpaidReplay.status, 402);
+    assert.equal(unpaidReplay.json.siteIdTaken, true);
+    assert.ok(unpaidReplay.headers['payment-required']);
+    const example = await call(store, 'POST', '/api/sites', { siteId: 'my-site', name: 'My Site', domain: 'example.com', plan: 'monthly' });
+    assert.equal(example.status, 402);
+    assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'my-site' }, { 'PAYMENT-SIGNATURE': paymentHeader('n9') })).status, 400);
   } finally {
     fac.restore();
     store.close();

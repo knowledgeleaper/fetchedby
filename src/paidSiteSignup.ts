@@ -5,7 +5,7 @@ import { extendedUntil, parsePlan, PLAN_CHOICES, type PlanId } from './plans.ts'
 import { normaliseRefCode } from './referralCode.ts';
 import { attributeSignup } from './referralEarnings.ts';
 import { earnFromUsdc } from './referralPayments.ts';
-import { normaliseSiteId, SITE_ID_PATTERN } from './siteIds.ts';
+import { EXAMPLE_SITE_ID_RULE, EXAMPLE_SITE_IDS, normaliseSiteId, SITE_ID_PATTERN } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { UpsertSiteInput } from './types.ts';
 import { challenge, charge, type HttpReply, reply } from './x402Charge.ts';
@@ -35,11 +35,13 @@ function isEmptyProbe(raw: string): boolean {
   }
 }
 
-function probeChallenge(ctx: PaidContext): HttpReply {
+// The published example, never the buyer's own site: the Bazaar lists it publicly and may replay it to check for a 402
+const exampleBazaar = (plan: string) => siteSignupBazaar({ siteId: 'my-site', name: 'My Site', domain: 'example.com', plan });
+
+function probeChallenge(ctx: PaidContext, note = ''): HttpReply {
   const plan = ctx.plans.monthly;
-  const example = { siteId: 'my-site', name: 'My Site', domain: 'example.com', plan: plan.id };
-  const offer = planOffer(ctx, plan, SITE_SIGNUP_ROUTE, SITE_SIGNUP_DESCRIPTION, { bazaar: siteSignupBazaar(example) });
-  return challenge(offer, `Create a site: ${planLabel(plan)} (or "weekly"/"annual"), up to 100,000 events a month. ` +
+  const offer = planOffer(ctx, plan, SITE_SIGNUP_ROUTE, SITE_SIGNUP_DESCRIPTION, { bazaar: exampleBazaar(plan.id) });
+  return challenge(offer, `${note}Create a site: ${planLabel(plan)} (or "weekly"/"annual"), up to 100,000 events a month. ` +
     `POST JSON {"siteId":"my-site","plan":"monthly"} and pay with a PAYMENT-SIGNATURE header`);
 }
 
@@ -57,15 +59,23 @@ export async function paidSiteSignup(ctx: PaidContext, rawBody: string, paymentH
   } catch (err) {
     return reply(400, { error: err instanceof Error ? err.message : 'Invalid site payload' });
   }
+  const taken = Boolean(ctx.store.getSite(input.site.siteId));
+  // Unpaid requests always get the offer, so a replayed example or an earlier buyer's request still sees a 402
+  if (!paymentHeader && (taken || EXAMPLE_SITE_IDS.has(input.site.siteId))) {
+    const suggestion = suggestSiteId((id) => Boolean(ctx.store.getSite(id)));
+    const offer = probeChallenge(ctx, `Site '${input.site.siteId}' ${taken ? 'already exists' : 'is an example'}; to buy, use another siteId such as '${suggestion}'. `);
+    return { ...offer, body: { ...(offer.body as Record<string, unknown>), siteIdTaken: true, suggestion } };
+  }
+  if (EXAMPLE_SITE_IDS.has(input.site.siteId)) return reply(400, { error: EXAMPLE_SITE_ID_RULE });
   // Refuse before payment so nobody pays for a name that is taken
-  if (ctx.store.getSite(input.site.siteId)) {
+  if (taken) {
     const suggestion = suggestSiteId((id) => Boolean(ctx.store.getSite(id)));
     return reply(409, { error: `Site '${input.site.siteId}' already exists`, suggestion });
   }
 
   const plan = ctx.plans[input.plan];
   const offer = planOffer(ctx, plan, SITE_SIGNUP_ROUTE, SITE_SIGNUP_DESCRIPTION, {
-    bazaar: siteSignupBazaar({ ...input.site, plan: plan.id }),
+    bazaar: exampleBazaar(plan.id),
   });
   const paidUntil = extendedUntil(null, plan.days);
 

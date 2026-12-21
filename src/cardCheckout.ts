@@ -1,7 +1,7 @@
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
 import { normaliseRefCode } from './referralCode.ts';
-import { normaliseSiteId, SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
+import { EXAMPLE_SITE_ID_RULE, EXAMPLE_SITE_IDS, normaliseSiteId, SITE_ID_PATTERN, SITE_ID_RULE } from './siteIds.ts';
 import { suggestSiteId } from './siteIdSuggestions.ts';
 import { createCheckoutSession, type StripeConfig } from './stripeClient.ts';
 
@@ -24,6 +24,7 @@ export function readCheckoutForm(form: URLSearchParams): CheckoutForm {
 function refusal(ctx: PaidContext, f: CheckoutForm): string | undefined {
   if (!parseCardPlan(f.plan)) return 'Choose a plan.';
   if (!SITE_ID_PATTERN.test(f.siteId)) return SITE_ID_RULE;
+  if (EXAMPLE_SITE_IDS.has(f.siteId)) return EXAMPLE_SITE_ID_RULE;
   if (f.kind === 'signup' && ctx.store.getSite(f.siteId)) {
     return `The site ID "${f.siteId}" is taken. How about "${suggestSiteId((id) => Boolean(ctx.store.getSite(id)))}"?`;
   }

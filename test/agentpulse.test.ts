@@ -346,9 +346,14 @@ test('supports multiple websites via sites table, ingest key verification, HTTP 
     );
     assert.equal(authRes.status, 202);
 
-    // Unknown siteId auto-registers on ingest for zero-config multi-site usage
+    // An unknown siteId is refused (and noted), a capitalised one matches its site
+    const unknownRes = await dispatchMockRequest(store, 'POST', '/api/ingest', { siteId: 'no-such-site', surface: 'web_js', eventName: 'pageview', path: '/', pageHost: 'typo.example' });
+    assert.equal(unknownRes.status, 404);
+    assert.equal(store.getSite('no-such-site'), null);
+    assert.deepEqual({ ...(store.db.prepare('SELECT site_id, host, surface, events FROM unknown_site_ingest').get() as object) }, { site_id: 'no-such-site', host: 'typo.example', surface: 'web_js', events: 1 });
+    store.upsertSite({ siteId: 'marketing-blog' });
     const autoRes = await dispatchMockRequest(store, 'POST', '/api/ingest', {
-      siteId: 'marketing-blog',
+      siteId: ' Marketing-Blog',
       surface: 'http_edge',
       eventName: 'pageview',
       path: '/launch-post',

@@ -30,11 +30,11 @@ test('site IDs are stored lowercase, so a capitalised copy of a taken name is re
     assert.match(page.text, /id="site-id"[^>]*value="[a-z]+-[a-z]+-[a-z]+"/);
     assert.match(page.text, /Suggest another/);
 
-    const created = await call(store, 'POST', '/api/trial', { siteId: 'My-Site' }, { 'cf-connecting-ip': '203.0.113.20' });
+    const created = await call(store, 'POST', '/api/trial', { siteId: 'Bright-Owl' }, { 'cf-connecting-ip': '203.0.113.20' });
     assert.equal(created.status, 201);
-    assert.ok(store.getSite('my-site'));
+    assert.ok(store.getSite('bright-owl'));
 
-    const copy = await call(store, 'POST', '/api/trial', { siteId: 'MY-SITE' }, { 'cf-connecting-ip': '203.0.113.21' });
+    const copy = await call(store, 'POST', '/api/trial', { siteId: 'BRIGHT-OWL' }, { 'cf-connecting-ip': '203.0.113.21' });
     assert.equal(copy.status, 400);
     assert.match(copy.text, /How about/);
 

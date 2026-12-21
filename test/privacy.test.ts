@@ -21,6 +21,7 @@ function adVisit(session: string, extra: Record<string, unknown> = {}) {
 
 test('a visitor sending Global Privacy Control is never reported to ad networks, by header or by the page script', async () => {
   const store = new AnalyticsStore(':memory:', 'salt');
+  store.upsertSite({ siteId: 'shop' });
   try {
     await call(store, 'POST', '/api/ingest', adVisit('1'));
     await call(store, 'POST', '/api/ingest', adVisit('2'), { 'sec-gpc': '1' });
@@ -36,6 +37,7 @@ test('a visitor sending Global Privacy Control is never reported to ad networks,
 
 test('privacy mode drops clicks and form sends, keeps page views and track() events, and stops ad feedback', async () => {
   const store = new AnalyticsStore(':memory:', 'salt');
+  store.upsertSite({ siteId: 'shop' });
   try {
     await call(store, 'POST', '/api/ingest', adVisit('before'));
     sitePrivacyFor(store.db).set('shop', true, 'test');

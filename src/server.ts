@@ -15,6 +15,7 @@ import { answerConfession, answerVerdict } from './caughtApi.ts';
 import { renderCaughtPage } from './caughtPage.ts';
 import { CHECK_PATH } from './aiCheckPage.ts';
 import { aiCheckRoute } from './aiCheckRoutes.ts';
+import { sortBySiteExistence } from './knownSiteItems.ts';
 import { confessionsFor } from './confessions.ts';
 import { cardRoute } from './cardRoutes.ts';
 import { trialLimit } from './trialLimit.ts';
@@ -713,7 +714,12 @@ export async function handleAnalyticsRequest(
       const parsed = JSON.parse(raw) as IngestPayload | IngestPayload[];
       const privacy = sitePrivacyFor(store.db);
       // In privacy mode clicks and form sends aren't kept, so they don't count against the month either
-      const items = (Array.isArray(parsed) ? parsed : [parsed]).filter((i) => !(i?.surface === 'web_js' && i.eventName === 'action' && privacy.isOn(i.siteId ?? 'default')));
+      const sorted = sortBySiteExistence(store, (Array.isArray(parsed) ? parsed : [parsed]).filter((i) => i && typeof i === 'object'), req);
+      if (!sorted.known.length && sorted.unknownIds.length) {
+        sendJson(res, 404, { error: `No site '${sorted.unknownIds[0]}' on this server. Check the site ID in your FetchedBy dashboard: a site has to be added before it collects events.` }, ingestHeaders);
+        return;
+      }
+      const items = sorted.known.filter((i) => !(i.surface === 'web_js' && i.eventName === 'action' && privacy.isOn(i.siteId ?? 'default')));
       const gpcHeader = req.headers['sec-gpc'] === '1';
       const reqUa = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
       const reqIp = extractClientIp(req);

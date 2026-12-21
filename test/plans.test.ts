@@ -126,6 +126,7 @@ test('cross-site trackers can send: ingest echoes the origin with credentials an
     const preflight = await call(store, 'OPTIONS', '/api/ingest', undefined, { origin: 'https://customer.example' });
     assert.equal(preflight.headers['access-control-allow-origin'], 'https://customer.example');
     assert.equal(preflight.headers['access-control-allow-credentials'], 'true');
+    store.upsertSite({ siteId: 'beacon' });
     const sent = await call(store, 'POST', '/api/ingest', { siteId: 'beacon', surface: 'web_js', eventName: 'pageview' },
       { origin: 'https://customer.example', 'content-type': 'text/plain' });
     assert.equal(sent.status, 202);

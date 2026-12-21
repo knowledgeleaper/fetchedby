@@ -114,7 +114,8 @@
 
     say('Checking the price…');
     var quote = await post(body);
-    if (quote.status === 409) throw new Error(quote.json.error + (quote.json.suggestion ? '. Try ' + quote.json.suggestion + '.' : ''));
+    // A taken name still gets a 402 (so x402 crawlers always see an offer), flagged so the page never asks the wallet to sign for it
+    if (quote.status === 409 || quote.json.siteIdTaken) throw new Error('Site \'' + body.siteId + '\' is taken' + (quote.json.suggestion ? '. Try ' + quote.json.suggestion + '.' : '.'));
     if (quote.status !== 402 || !quote.json.accepts || !quote.json.accepts.length) throw new Error(quote.json.error || 'FetchedBy couldn\'t quote a price just now.');
     // A site with no plan still gets an offer (for scanners), but without paidUntil; never ask the wallet to sign for it
     if (renewing && !quote.json.paidUntil) throw new Error('Site \'' + body.siteId + '\' has no paid plan to renew. Check the ID, or buy it as a new site.');
