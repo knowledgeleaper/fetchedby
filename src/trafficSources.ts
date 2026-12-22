@@ -1,3 +1,4 @@
+import { CLICK_ID_SOURCE_SQL, clickIdSource } from './adClickIds.ts';
 import type { AnalyticsStore } from './db.ts';
 import type { SemanticMetricDefinition } from './metrics.ts';
 import { CONVERSION_SQL } from './insightData.ts';
@@ -32,7 +33,7 @@ const KNOWN_HOSTS: Array<[RegExp, string]> = [
 const KNOWN_TAGS: Record<string, string> = {
   hn: 'Hacker News', hackernews: 'Hacker News', ycombinator: 'Hacker News',
   reddit: 'Reddit', lobsters: 'Lobsters', twitter: 'X', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn',
-  github: 'GitHub', google: 'Google', chatgpt: 'ChatGPT', perplexity: 'Perplexity', newsletter: 'Newsletter',
+  github: 'GitHub', google: 'Google', bing: 'Bing', tiktok: 'TikTok', chatgpt: 'ChatGPT', perplexity: 'Perplexity', newsletter: 'Newsletter',
   producthunt: 'Product Hunt', ph: 'Product Hunt', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', threads: 'Threads',
 };
 
@@ -44,7 +45,7 @@ export function sourceTag(path: string | undefined): string | undefined {
   if (!query) return undefined;
   const params = new URLSearchParams(query);
   const tag = params.get('utm_source') ?? params.get('ref') ?? params.get('source');
-  return tag ? tag.trim().toLowerCase().slice(0, 64) || undefined : undefined;
+  return (tag ? tag.trim().toLowerCase().slice(0, 64) || undefined : undefined) ?? clickIdSource(params);
 }
 
 export function campaignTag(path: string | undefined): string | undefined {
@@ -97,7 +98,7 @@ export function arrivalsBySource(store: AnalyticsStore, siteId: string, cutoff: 
   const own = ownHosts(store, siteId);
   const rows = store.db
     .prepare(
-      `SELECT referrer, json_extract(props_json, '$.source_tag') AS tag, json_extract(props_json, '$.campaign') AS campaign,
+      `SELECT referrer, COALESCE(json_extract(props_json, '$.source_tag'), ${CLICK_ID_SOURCE_SQL}) AS tag, json_extract(props_json, '$.campaign') AS campaign,
               CASE WHEN instr(path, '?') > 0 THEN substr(path, 1, instr(path, '?') - 1) ELSE COALESCE(path, '/') END AS landing,
               SUM(actor_type = 'human') AS people, SUM(actor_type = 'unconfirmed_browser') AS unconfirmed,
               SUM(actor_type NOT IN ('human', 'unconfirmed_browser')) AS agents,

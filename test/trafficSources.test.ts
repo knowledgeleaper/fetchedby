@@ -3,7 +3,7 @@ import test from 'node:test';
 import { AnalyticsStore } from '../src/db.ts';
 import { clearDemoCache } from '../src/demoData.ts';
 import { querySemanticMetric } from '../src/metrics.ts';
-import { sourceLabel, sourceTag } from '../src/trafficSources.ts';
+import { arrivalsBySource, sourceLabel, sourceTag } from '../src/trafficSources.ts';
 import { call } from './httpHarness.ts';
 
 const chrome = 'Mozilla/5.0 Chrome/130.0';
@@ -72,6 +72,24 @@ test('a site\'s own hosts, learned from its tag, are not sources; campaigns and 
     assert.deepEqual(ph.landingPages.map((p) => p.name).sort(), ['/launch', '/pricing']);
     assert.deepEqual(ph.campaigns.map((c) => c.name), ['launch-day']);
     assert.ok(sources.find((s) => s.source === 'Facebook'));
+  } finally {
+    store.close();
+  }
+});
+
+test('an ad click with no referrer and no utm_source is credited by its click ID, including page views stored before', () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    assert.equal(sourceTag('/check?rdt_cid=123&utm_campaign=c'), 'reddit');
+    assert.equal(sourceTag('/?fbclid=x'), 'facebook');
+    assert.equal(sourceTag('/?utm_source=newsletter&gclid=x'), 'newsletter');
+    store.upsertSite({ siteId: 'shop' });
+    const visit = { siteId: 'shop', surface: 'web_js' as const, eventName: 'pageview', userAgent: 'Mozilla/5.0 (iPhone) Safari/604.1', behavior: { pointerEntropy: 0.6 } };
+    store.ingest({ ...visit, sessionId: 'a', path: '/check?rdt_cid=1&utm_campaign=reddit-check' });
+    store.ingest({ ...visit, sessionId: 'b', path: '/check?utm_campaign=reddit-check&rdt_cid=2' });
+    store.db.prepare("UPDATE events SET props_json = json_remove(props_json, '$.source_tag') WHERE session_id = 'b'").run();
+    const rows = arrivalsBySource(store, 'shop', '2000-01-01', true);
+    assert.deepEqual(rows.map((r) => [r.source, r.people + r.unconfirmed]), [['Reddit', 2]]);
   } finally {
     store.close();
   }
