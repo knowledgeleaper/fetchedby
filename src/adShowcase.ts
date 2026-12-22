@@ -10,13 +10,21 @@ export const REDDIT_AD: AdCampaign = {
   ads: { live_ad: 'Live results', analytics: 'Analytics & SEO', wordpress: 'WordPress', agencies: 'Agencies', stores: 'Store owners' },
 };
 
-export interface AdOutcome { clicks: number; read: number; trialPage: number }
+// Lands on /check; starts after Reddit's review clicks at 15:38Z
+export const CHECK_AD: AdCampaign = {
+  campaign: 'reddit-check-2027-01',
+  network: 'Reddit',
+  since: '2026-12-21T16:00:00.000Z',
+  ads: { firewall: 'Is your firewall hiding your site?', check_question: 'Can ChatGPT read your site?' },
+};
+
+export interface AdOutcome { clicks: number; read: number; trialPage: number; ranCheck: number }
 export interface AdShowcase extends AdOutcome {
   automated: number; noScript: number; leftQuickly: number; stayedIdle: number;
   byAd: Array<AdOutcome & { ad: string }>;
 }
 
-interface Arrival { actor: string; content: string | null; pages: number; longestMs: number | null; scrolls: number; actions: number; trialPage: number }
+interface Arrival { actor: string; content: string | null; pages: number; longestMs: number | null; scrolls: number; actions: number; trialPage: number; ranCheck: number }
 
 const READ_MS = 10_000;
 const QUICK_MS = 3_000;
@@ -36,13 +44,14 @@ sessions AS (
     MAX(CASE WHEN event_name = 'page_exit' THEN duration_ms END) AS longestMs,
     SUM(CASE WHEN event_name = 'page_exit' THEN COALESCE(json_extract(props_json, '$.behavior.scrollEvents'), 0) ELSE 0 END) AS scrolls,
     SUM(event_name NOT IN ('pageview', 'page_exit')) AS actions,
-    SUM(event_name = 'pageview' AND path LIKE '/try%') AS trialPage
+    SUM(event_name = 'pageview' AND path LIKE '/try%') AS trialPage,
+    SUM(event_name = 'lead' AND json_extract(props_json, '$.via') = 'check') AS ranCheck
   FROM events
   WHERE site_id = ? AND timestamp >= ? AND session_id IN (SELECT session_id FROM tagged WHERE session_id IS NOT NULL)
   GROUP BY session_id
 )
 SELECT t.actor_type AS actor, t.content, COALESCE(s.pages, 0) AS pages, s.longestMs, COALESCE(s.scrolls, 0) AS scrolls,
-  COALESCE(s.actions, 0) AS actions, COALESCE(s.trialPage, 0) AS trialPage
+  COALESCE(s.actions, 0) AS actions, COALESCE(s.trialPage, 0) AS trialPage, COALESCE(s.ranCheck, 0) AS ranCheck
 FROM tagged t LEFT JOIN sessions s ON s.session_id = t.session_id`;
 
 const read = (a: Arrival) => (a.scrolls > 0 && (a.longestMs ?? 0) >= READ_MS) || a.pages > 1 || a.actions > 0;
@@ -50,7 +59,10 @@ const isClick = (a: Arrival) => a.actor === 'human' || a.actor === 'unconfirmed_
 
 function outcome(arrivals: Arrival[]): AdOutcome {
   const people = arrivals.filter((a) => a.actor === 'human');
-  return { clicks: arrivals.filter(isClick).length, read: people.filter(read).length, trialPage: people.filter((a) => a.trialPage > 0).length };
+  return {
+    clicks: arrivals.filter(isClick).length, read: people.filter(read).length,
+    trialPage: people.filter((a) => a.trialPage > 0).length, ranCheck: people.filter((a) => a.ranCheck > 0).length,
+  };
 }
 
 export function adShowcase(db: DatabaseSync, siteId: string, ad: AdCampaign): AdShowcase {

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { adShowcase, type AdCampaign } from '../src/adShowcase.ts';
 import { adLandingIntro } from '../src/adLandingIntro.ts';
 import { adShowcaseSection } from '../src/adShowcaseSection.ts';
+import { checkAdSection } from '../src/checkAdSection.ts';
 import { AnalyticsStore } from '../src/db.ts';
 
 const AD: AdCampaign = { campaign: 'ad-test', network: 'Reddit', since: '2020-01-01T00:00:00.000Z', ads: { docs: 'Docs', demo: 'Demo' } };
@@ -35,8 +36,8 @@ test('ad clicks are sorted into people who read, glanced or idled, apart from th
     assert.equal(s.leftQuickly, 2);
     assert.equal(s.stayedIdle, 1);
     assert.deepEqual(s.byAd, [
-      { ad: 'Demo', clicks: 4, read: 1, trialPage: 1 },
-      { ad: 'Docs', clicks: 1, read: 1, trialPage: 0 },
+      { ad: 'Demo', clicks: 4, read: 1, trialPage: 1, ranCheck: 0 },
+      { ad: 'Docs', clicks: 1, read: 1, trialPage: 0, ranCheck: 0 },
     ]);
 
     const html = adShowcaseSection(s, AD, true);
@@ -58,6 +59,24 @@ test('no clicks yet means no section', () => {
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
     assert.equal(adShowcaseSection(adShowcase(store.db, 's', AD), AD, false), '');
+  } finally {
+    store.close();
+  }
+});
+
+test('the AI-check ad counts visitors whose check finished, by ad', () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  try {
+    visit(store, 'bounce', 'demo', 1_000, 0);
+    visit(store, 'looked', 'demo', 20_000, 4);
+    visit(store, 'checker', 'docs', 15_000, 0);
+    store.ingest({ siteId: 's', surface: 'web_js', eventName: 'lead', userAgent: chrome, sessionId: 'checker', path: '/check', props: { via: 'check', result: 'warn' }, behavior: { pointerEntropy: 0.6 } });
+    const s = adShowcase(store.db, 's', AD);
+    assert.equal(s.ranCheck, 1);
+    const html = checkAdSection(s, AD);
+    assert.match(html, /<p class="hero">1 of 3<\/p>/);
+    assert.match(html, /<td>Docs<\/td><td class="num">1<\/td><td class="num">1<\/td>/);
+    assert.match(html, /Stayed, but didn't run a check/);
   } finally {
     store.close();
   }

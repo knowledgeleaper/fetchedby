@@ -37,9 +37,10 @@ import { llmsTxt } from './llmsTxt.ts';
 import { appActivityFor } from './appActivity.ts';
 import { connectedApps } from './appReport.ts';
 import { recentChecks } from './aiCheckReport.ts';
-import { cachedAdShowcase, REDDIT_AD } from './adShowcase.ts';
+import { cachedAdShowcase, CHECK_AD, REDDIT_AD } from './adShowcase.ts';
 import { adLandingIntro } from './adLandingIntro.ts';
 import { adShowcaseSection } from './adShowcaseSection.ts';
+import { checkAdSection } from './checkAdSection.ts';
 import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { appAccess, userAccess } from './mcpScope.ts';
@@ -931,7 +932,8 @@ export async function handleAnalyticsRequest(
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
     const fromAd = url.searchParams.get('utm_campaign') === REDDIT_AD.campaign;
     const showcase = cachedAdShowcase(store.db, selfSiteId(), REDDIT_AD);
-    const ad = { html: adShowcaseSection(showcase, REDDIT_AD, fromAd), first: fromAd, intro: fromAd ? adLandingIntro(showcase, REDDIT_AD, publicLinks(ctx)) : '' };
+    const checkAd = checkAdSection(cachedAdShowcase(store.db, selfSiteId(), CHECK_AD), CHECK_AD);
+    const ad = { html: adShowcaseSection(showcase, REDDIT_AD, fromAd) + checkAd, first: fromAd, intro: fromAd ? adLandingIntro(showcase, REDDIT_AD, publicLinks(ctx)) : '' };
     res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried, appsSection(store.db, DEMO_RANGES[range].hours, DEMO_RANGES[range].label), ad));
     return;
   }
