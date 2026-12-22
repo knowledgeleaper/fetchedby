@@ -1,6 +1,6 @@
 import { type AwsCredentials, signJsonPost } from './awsSigV4.ts';
 
-export interface MailMessage { to: string; subject: string; html: string; text: string; headers?: Record<string, string> }
+export interface MailMessage { to: string; subject: string; html: string; text: string; replyTo?: string; headers?: Record<string, string> }
 export interface Mailer { send(message: MailMessage): Promise<void> }
 
 export interface SesConfig extends AwsCredentials { from: string }
@@ -27,11 +27,13 @@ export class SesMailer implements Mailer {
     const body = JSON.stringify({
       FromEmailAddress: this.config.from,
       Destination: { ToAddresses: [m.to] },
+      // SES refuses Reply-To as a custom header; it has its own field
+      ...(m.replyTo ? { ReplyToAddresses: [m.replyTo] } : {}),
       Content: {
         Simple: {
           Subject: { Data: m.subject, Charset: 'UTF-8' },
           Body: { Text: { Data: m.text, Charset: 'UTF-8' }, Html: { Data: m.html, Charset: 'UTF-8' } },
-          Headers: Object.entries(m.headers ?? {}).map(([Name, Value]) => ({ Name, Value })),
+          ...(m.headers ? { Headers: Object.entries(m.headers).map(([Name, Value]) => ({ Name, Value })) } : {}),
         },
       },
     });

@@ -28,6 +28,6 @@ export function installEmail(to: string, site: QuietTrial, publicUrl: string, co
     subject,
     html: emailPage(subject, html, `<span style="${MUTED}">You get this once, because this address started the trial for ${e(site.name)}.</span>`),
     text,
-    headers: contactEmail ? { 'Reply-To': contactEmail } : undefined,
+    replyTo: contactEmail,
   };
 }

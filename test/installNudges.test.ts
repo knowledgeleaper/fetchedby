@@ -34,7 +34,8 @@ test('a trial with no events two days in gets one install email, with its tag an
   assert.match(mail.text, /data-site="quiet" data-endpoint="https:\/\/fb\.test\/api\/ingest"/);
   assert.match(mail.text, /on quiet\.example/);
   assert.match(mail.html, /https:\/\/fb\.test\/docs\/wordpress/);
-  assert.deepEqual(mail.headers, { 'Reply-To': 'help@fb.test' });
+  assert.equal(mail.replyTo, 'help@fb.test');
+  assert.equal(mail.headers, undefined);
 
   assert.deepEqual(await sendInstallNudges(ctx, NOW), { sent: 0, failed: 0 }, 'only once per site');
   assert.deepEqual(await sendInstallNudges(ctx, new Date(NOW.getTime() + DAY)), { sent: 1, failed: 0 });

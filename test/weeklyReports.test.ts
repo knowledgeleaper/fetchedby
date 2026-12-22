@@ -99,11 +99,13 @@ test('SES mail is a signed POST to the region endpoint', async () => {
     return new Response('{"MessageId":"x"}', { status: 200 });
   }) as unknown as typeof fetch;
   const mailer = new SesMailer({ region: 'eu-west-1', accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'secret', from: 'FetchedBy <r@example.com>' }, fake);
-  await mailer.send({ to: 'me@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi', headers: { 'List-Unsubscribe': '<https://x>' } });
+  await mailer.send({ to: 'me@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi', replyTo: 'help@example.com', headers: { 'List-Unsubscribe': '<https://x>' } });
   assert.equal(seen?.url, 'https://email.eu-west-1.amazonaws.com/v2/email/outbound-emails');
   const headers = seen?.init.headers as Record<string, string>;
   assert.match(headers.authorization, /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-west-1\/ses\/aws4_request, SignedHeaders=content-type;host;x-amz-date, Signature=[0-9a-f]{64}$/);
   const body = JSON.parse(String(seen?.init.body));
   assert.deepEqual(body.Destination.ToAddresses, ['me@example.com']);
   assert.deepEqual(body.Content.Simple.Headers, [{ Name: 'List-Unsubscribe', Value: '<https://x>' }]);
+  // SES rejects Reply-To as a header, so it must travel in ReplyToAddresses
+  assert.deepEqual(body.ReplyToAddresses, ['help@example.com']);
 });
