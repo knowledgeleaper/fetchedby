@@ -1,6 +1,7 @@
 import type { AgentResult, AiCheckReport } from './aiCheck.ts';
 import { type AiCheckAdvice, fetchBlocked, type Tone } from './aiCheckAdvice.ts';
 import { PURPOSE_LABELS, type AgentPurpose } from './aiCheckAgents.ts';
+import { installButton, NEXT_STEP_STYLES, readableNextStep } from './aiCheckNextStep.ts';
 import { type CheckPitch, EXAMPLE_RESULT, EXAMPLE_STYLES, pitchCopy } from './aiCheckPitch.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
@@ -53,10 +54,7 @@ function agentTable(report: AiCheckReport): string {
 }
 
 function cta(report: AiCheckReport, links: PublicPageLinks): string {
-  const wordpress = report.browser.signals.builtWith === 'WordPress';
-  const install = wordpress
-    ? '<a class="button primary" href="/docs/wordpress">Get the WordPress plugin</a>'
-    : links.trial ? '<a class="button primary" href="/try">Start a free 14-day trial</a>' : '';
+  const install = installButton(report, links);
   return `<div class="cta"><strong>This shows whether AI <em>can</em> read your site. FetchedBy shows which AI actually does.</strong>
 <p>It counts ChatGPT, Claude, Perplexity and other AI visits next to your human visitors, including the AI fetchers that never run JavaScript and that other analytics miss. Open source, or hosted from $2 a week.</p>
 ${install}<a class="button" href="/demo">See it on live data</a></div>`;
@@ -73,8 +71,8 @@ ${form(input)}`;
     const { report, advice } = result;
     body += `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}"><p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
 <ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul></div>
-${agentTable(report)}${cta(report, links)}`;
+${advice.tone === 'good' ? readableNextStep(report, links) : ''}${agentTable(report)}${cta(report, links)}`;
   }
-  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}</style>` + headTags;
+  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}</style>` + headTags;
   return publicPage({ title: 'Can ChatGPT read your site? Free AI access check | FetchedBy', description: 'Free check: see whether ChatGPT, Claude, Perplexity and AI search can read your site, and what robots.txt and your firewall let through.', current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });
 }
