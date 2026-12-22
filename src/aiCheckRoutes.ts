@@ -4,6 +4,8 @@ import { type AiCheckAdvice, aiCheckAdvice } from './aiCheckAdvice.ts';
 import { aiCheckLogFor, type CheckLogEntry } from './aiCheckLog.ts';
 import { checkSource } from './aiCheckSource.ts';
 import { CHECK_PATH, renderAiCheckPage } from './aiCheckPage.ts';
+import { pitchFor } from './aiCheckPitch.ts';
+import type { Conversion } from './conversionTag.ts';
 import type { AnalyticsStore } from './db.ts';
 import { IngestRateLimit } from './ingestRateLimit.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -12,7 +14,7 @@ import { type PageFetcher, publicUrl, safeFetch } from './safeFetch.ts';
 export interface AiCheckIo {
   store: AnalyticsStore;
   links: PublicPageLinks;
-  headTags: string;
+  headTags: (conversion?: Conversion) => string;
   ip: string;
   fetchPage?: PageFetcher;
 }
@@ -68,6 +70,9 @@ export async function aiCheckRoute(io: AiCheckIo, req: IncomingMessage, res: Ser
     return true;
   }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(renderAiCheckPage(io.links, io.headTags, input, result));
+  // A finished check counts as a lead, once per site per visit, so campaigns show how many visitors ran one
+  const lead: Conversion | undefined = url && result && !('error' in result) ? { name: 'lead', props: { via: 'check', result: result.advice.tone }, once: `check:${url.hostname}` } : undefined;
+  const pitch = pitchFor(new URL(req.url ?? '/', 'http://x').searchParams.get('utm_content'));
+  res.end(renderAiCheckPage(io.links, io.headTags(lead), input, result, pitch));
   return true;
 }

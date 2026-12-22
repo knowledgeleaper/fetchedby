@@ -4,6 +4,7 @@ import test from 'node:test';
 import { runAiCheck } from '../src/aiCheck.ts';
 import { aiCheckAdvice } from '../src/aiCheckAdvice.ts';
 import { aiCheckRoute } from '../src/aiCheckRoutes.ts';
+import { conversionScript } from '../src/conversionTag.ts';
 import { AnalyticsStore } from '../src/db.ts';
 import { pageSignals } from '../src/pageSignals.ts';
 import { robotsVerdict } from '../src/robotsTxt.ts';
@@ -91,7 +92,7 @@ async function get(path: string, fetchPage: PageFetcher, ip = '203.0.113.9', ref
   let body = '';
   Object.assign(res, { writeHead: (s: number) => { status = s; return res; }, end: (b: string) => { body = b; } });
   const req = { method: 'GET', url: path, headers: referer ? { referer } : {} } as unknown as import('node:http').IncomingMessage;
-  const handled = await aiCheckRoute({ store, links: { trial: true }, headTags: '', ip, fetchPage }, req, res, new URL(path, 'http://x').pathname);
+  const handled = await aiCheckRoute({ store, links: { trial: true }, headTags: (c) => (c ? conversionScript(c) : ''), ip, fetchPage }, req, res, new URL(path, 'http://x').pathname);
   return { handled, status, body, store };
 }
 
@@ -102,6 +103,8 @@ test('the /check page and /api/check answer, refuse private addresses, and log o
   assert.match(html.body, /Yes: ChatGPT, Claude and Perplexity can read this page/);
   assert.match(html.body, /Get the WordPress plugin/);
   assert.match(html.body, /noindex/);
+  assert.match(html.body, /fetchedby\.track\("lead",\{"via":"check","result":"good"\}\)/);
+  assert.match(html.body, /fb-goal:check:shop\.example/);
   await get('/check?url=shop.example/shop', site, '203.0.113.1', 'https://fetchedby.com/check?utm_campaign=reddit-check-2027-01', html.store);
   await get('/check?url=shop.example/shop', site, '203.0.113.1', 'https://news.ycombinator.com/item?id=1', html.store);
   await get('/check?url=localhost', site, '203.0.113.1', undefined, html.store);
@@ -113,6 +116,13 @@ test('the /check page and /api/check answer, refuse private addresses, and log o
     { host: '(invalid)', path: 'localhost', tone: '', built_with: null, outcome: 'invalid', via: 'page', campaign: null },
   ]);
   const blank = await get('/check', site);
+  assert.doesNotMatch(blank.body, /fetchedby\.track/);
+  assert.match(blank.body, /Example result/);
+  assert.match(blank.body, /<h1>Can ChatGPT read your site\?<\/h1>/);
+  assert.match(blank.body, /class="menu"/);
+  assert.doesNotMatch(html.body, /Example result/);
+  const fromAd = await get('/check?utm_campaign=reddit-check-2027-01&utm_content=firewall', site);
+  assert.match(fromAd.body, /<h1>Is your firewall hiding your site from ChatGPT\?<\/h1>/);
   assert.doesNotMatch(blank.body, /noindex/);
   const api = await get('/api/check?url=http://192.168.1.1/', site);
   assert.equal(api.status, 400);

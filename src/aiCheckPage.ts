@@ -1,6 +1,7 @@
 import type { AgentResult, AiCheckReport } from './aiCheck.ts';
 import { type AiCheckAdvice, fetchBlocked, type Tone } from './aiCheckAdvice.ts';
 import { PURPOSE_LABELS, type AgentPurpose } from './aiCheckAgents.ts';
+import { type CheckPitch, EXAMPLE_RESULT, EXAMPLE_STYLES, pitchCopy } from './aiCheckPitch.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export const CHECK_PATH = '/check';
@@ -61,10 +62,12 @@ function cta(report: AiCheckReport, links: PublicPageLinks): string {
 ${install}<a class="button" href="/demo">See it on live data</a></div>`;
 }
 
-export function renderAiCheckPage(links: PublicPageLinks, headTags: string, input = '', result?: { report: AiCheckReport; advice: AiCheckAdvice } | { error: string }): string {
-  let body = `<h1>Can ChatGPT read your site?</h1>
-<p class="lede">A free check: FetchedBy loads your page the way ChatGPT, Claude, Perplexity and other AI agents do, reads your robots.txt, and tells you what each one gets. No sign-up.</p>
+export function renderAiCheckPage(links: PublicPageLinks, headTags: string, input = '', result?: { report: AiCheckReport; advice: AiCheckAdvice } | { error: string }, pitch: CheckPitch = 'question'): string {
+  const copy = pitchCopy(pitch);
+  let body = `<h1>${copy.headline}</h1>
+<p class="lede">${copy.lede}</p>
 ${form(input)}`;
+  if (!result) body += EXAMPLE_RESULT;
   if (result && 'error' in result) body += `<div class="answer bad"><p class="call">${escapeHtml(result.error)}</p></div>`;
   if (result && 'report' in result) {
     const { report, advice } = result;
@@ -72,6 +75,6 @@ ${form(input)}`;
 <ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul></div>
 ${agentTable(report)}${cta(report, links)}`;
   }
-  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}</style>` + headTags;
+  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}</style>` + headTags;
   return publicPage({ title: 'Can ChatGPT read your site? Free AI access check | FetchedBy', description: 'Free check: see whether ChatGPT, Claude, Perplexity and AI search can read your site, and what robots.txt and your firewall let through.', current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });
 }

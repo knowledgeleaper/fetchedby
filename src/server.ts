@@ -1057,7 +1057,7 @@ export async function handleAnalyticsRequest(
   if (pathname === CHECK_PATH || pathname === '/api/check') {
     const ctx = paidContext(store);
     const traceId = pathname === CHECK_PATH ? recordOwnRequest(store, req, pathname, 200) : undefined;
-    if (await aiCheckRoute({ store, links: publicLinks(ctx), headTags: selfTrackerTags(traceId, ctx.publicUrl), ip: clientIp(req) }, req, res, pathname)) return;
+    if (await aiCheckRoute({ store, links: publicLinks(ctx), headTags: (conversion) => selfTrackerTags(traceId, ctx.publicUrl, { conversion }), ip: clientIp(req) }, req, res, pathname)) return;
   }
 
   if (req.method === 'GET' && pathname === '/caught') {

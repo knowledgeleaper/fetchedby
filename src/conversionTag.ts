@@ -1,4 +1,4 @@
-export interface Conversion { name: 'signup' | 'purchase'; props: Record<string, string>; once: string }
+export interface Conversion { name: 'signup' | 'purchase' | 'lead'; props: Record<string, string>; once: string }
 
 // Sent from the visitor's own page, so FetchedBy ties the goal to their session and where it came from.
 // The tracker is deferred and runs before DOMContentLoaded; sessionStorage keeps a refresh from counting twice.
