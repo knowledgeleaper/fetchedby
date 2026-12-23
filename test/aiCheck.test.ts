@@ -147,3 +147,13 @@ test('the owner-only checks report groups by site and by source, leaving out ref
   assert.deepEqual(r.recent.map((s) => [s.host, s.checks, s.paths, s.sources]), [['blog.example', 1, [], ['reddit-check-2027-01']], ['shop.example', 2, ['/cart'], ['(direct)', 'reddit-check-2027-01']]]);
   store.close();
 });
+
+test('a firewall that turns away only training crawlers is a calm note, not a warning', async () => {
+  const report = await runAiCheck(new URL('https://shop.example/'), fakeSite({ blockUa: /GPTBot|ClaudeBot/ }));
+  const advice = aiCheckAdvice(report);
+  assert.equal(advice.tone, 'good');
+  assert.ok(!advice.findings.some((f) => f.tone === 'bad'));
+  assert.ok(advice.findings.some((f) => f.tone === 'info' && /turns away AI training crawlers \(GPTBot, ClaudeBot\)/.test(f.text)));
+  assert.ok(!advice.findings.some((f) => /impostor|Cloudflare/.test(f.text)));
+  assert.equal(advice.readiness.parts[0].got, 4);
+});

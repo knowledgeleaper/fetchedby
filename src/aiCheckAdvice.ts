@@ -25,13 +25,19 @@ function headline(report: AiCheckReport, thin: boolean): Pick<AiCheckAdvice, 'to
 
 function firewallFindings(report: AiCheckReport): Finding[] {
   const turnedAway = report.agents.filter(fetchBlocked);
-  if (!turnedAway.length) return [];
+  const visible = turnedAway.filter((r) => r.agent.purpose !== 'training');
+  const training = turnedAway.filter((r) => r.agent.purpose === 'training');
+  // Turning away training crawlers is a common, deliberate choice that doesn't touch AI answers, so it isn't a warning
+  const trainingNote: Finding[] = training.length
+    ? [{ tone: 'info', text: `Your firewall ${visible.length ? 'also ' : ''}turns away AI training crawlers (${names(training)}). That only keeps your pages out of future model training; AI answers and search aren't affected by it.` }]
+    : [];
+  if (!visible.length) return trainingNote;
   const findings: Finding[] = [
-    { tone: 'bad', text: `Your server or firewall turned away requests from ${names(turnedAway)}, while a normal browser got the page.` },
+    { tone: 'bad', text: `Your server or firewall turned away requests from ${names(visible)}, while a normal browser got the page.` },
     { tone: 'info', text: "This check sends each AI's name from FetchedBy's server. Firewalls that confirm AI agents by their network turn away an impostor like this but may let the real one in. If you haven't blocked AI on purpose, check your firewall's bot settings." },
   ];
   if (report.cloudflare) findings.push({ tone: 'info', text: "Your site is behind Cloudflare. Look at its AI bot settings (Block AI bots and AI Crawl Control): they're often switched on by default." });
-  return findings;
+  return [...findings, ...trainingNote];
 }
 
 function robotsFindings(report: AiCheckReport): Finding[] {
