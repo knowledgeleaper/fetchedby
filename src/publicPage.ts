@@ -107,7 +107,7 @@ ${AGENT_MODE_BANNER}
 <main>
 ${opts.body}
 </main>
-<footer class="site">${source}<a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${contact}<span class="build">Version ${escapeHtml(BUILD.version)}${BUILD.updatedAt ? ` · Updated <time datetime="${escapeHtml(BUILD.updatedAt)}">${updatedLabel(BUILD.updatedAt)}</time>` : ''}</span></footer>
+<footer class="site">${source}<a href="/agencies">For agencies</a><a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${contact}<span class="build">Version ${escapeHtml(BUILD.version)}${BUILD.updatedAt ? ` · Updated <time datetime="${escapeHtml(BUILD.updatedAt)}">${updatedLabel(BUILD.updatedAt)}</time>` : ''}</span></footer>
 </div>
 ${AGENT_MODE_SCRIPT}
 ${MOBILE_NAV_SCRIPT}

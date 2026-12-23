@@ -1,8 +1,9 @@
 import type { AgentResult, AiCheckReport } from './aiCheck.ts';
+import { aeoFindings } from './aeoFindings.ts';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'info';
 export interface Finding { tone: Tone; text: string }
-export interface AiCheckAdvice { tone: Tone; headline: string; findings: Finding[] }
+export interface AiCheckAdvice { tone: Tone; headline: string; findings: Finding[]; aeo: Finding[] }
 
 const THIN_TEXT = 300;
 const ok = (status: number) => status >= 200 && status < 400;
@@ -64,8 +65,8 @@ export function aiCheckAdvice(report: AiCheckReport): AiCheckAdvice {
   const b = report.browser;
   if (!ok(b.status) || b.signals.challenge) {
     const why = b.signals.challenge ? 'it showed a bot challenge even to a normal browser' : b.error ? `the request failed (${b.error})` : `it answered ${b.status}`;
-    return { tone: 'bad', headline: "We couldn't load this page.", findings: [{ tone: 'bad', text: `FetchedBy's server couldn't load the page: ${why}. If it loads for you, your site may turn away all automated visitors, AI included.` }, ...robotsFindings(report)] };
+    return { tone: 'bad', headline: "We couldn't load this page.", findings: [{ tone: 'bad', text: `FetchedBy's server couldn't load the page: ${why}. If it loads for you, your site may turn away all automated visitors, AI included.` }, ...robotsFindings(report)], aeo: [] };
   }
   const thin = b.signals.textChars < THIN_TEXT;
-  return { ...headline(report, thin), findings: [...accessFindings(report), ...contentFindings(report, thin)] };
+  return { ...headline(report, thin), findings: [...accessFindings(report), ...contentFindings(report, thin)], aeo: aeoFindings(b.aeo, new Date(report.checkedAt)) };
 }

@@ -13,6 +13,7 @@ function liveLine(week: DemoData): string {
 }
 
 const LANDING_STYLES = `
+.vs { margin: 0 0 1rem; }
 .live { border-left: 2px solid var(--agents); padding: .1rem 0 .1rem .9rem; margin: 1.5rem 0 2rem; }
 .prices td:first-child { white-space: nowrap; }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin: 0 0 2rem; }
@@ -38,6 +39,7 @@ export function renderLandingPage(opts: {
   const body = `
 <h1>AI agents are visiting your site. See what they do there.</h1>
 <p class="lede">Which assistants read your pages, which agents try to buy, where they fail, and which ones send you customers. Shown next to your real human numbers, with advice on what to fix each week.</p>
+<p class="vs"><strong>Already on Cloudflare?</strong> It shows you the bots, and your analytics shows the clicks. FetchedBy shows the AI answers that used your pages without sending a click, and the AI agents your analytics count as people.</p>
 ${liveLine(opts.week)}
 <p class="small"><a href="/stories/three-tools-three-answers">Cloudflare said no bots. Google Analytics said bot farms. Here's what really visited one small shop's site →</a></p>
 <ul class="plain benefits">
@@ -85,16 +87,17 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free 
 <h2>Price</h2>
 <table class="prices">
 ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licensed</a>, Node 24 and SQLite, no dependencies to install. One Docker container.</td></tr>
-` : ''}  <tr><td>Hosted, free trial</td><td>14 days, no card. <a href="/try">Start one</a>, or agents can <code>POST /api/trial</code></td></tr>
+` : ''}  <tr><td>Hosted, free</td><td>Every feature free for 14 days, no card. After that the site stays free with up to 10,000 events a month and the last 30 days kept. <a href="/try">Start free</a>, or agents can <code>POST /api/trial</code></td></tr>
   <tr><td>Hosted, a week</td><td>$${weekly.usd} per site</td></tr>
   <tr><td>Hosted, 30 days</td><td>$${monthly.usd} per site</td></tr>
   <tr><td>Hosted, a year</td><td>$${annual.usd} per site</td></tr>
+  <tr><td>Agencies</td><td>Up to 10 client sites for $25 per 30 days. <a href="/agencies">For agencies</a></td></tr>
 </table>
 <p><strong>No plan renews automatically.</strong> You pay once for the time you choose, and nothing is charged again unless you renew.</p>
 <p>You can also give your email and get a weekly report: how many people and AI agents visited your site, which agents they were and what they read, plus what's new in AI agent traffic across the web.</p>
-<p class="small muted">Every hosted plan includes up to 100,000 events a month per site.${opts.links.contactEmail ? ` Need more? <!--email_off--><a href="mailto:${escapeHtml(opts.links.contactEmail)}">Email us</a><!--/email_off-->.` : ''}</p>
+<p class="small muted">Every paid plan includes up to 100,000 events a month per site and keeps your full history.${opts.links.contactEmail ? ` Need more? <!--email_off--><a href="mailto:${escapeHtml(opts.links.contactEmail)}">Email us</a><!--/email_off-->.` : ''}</p>
 ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, let an agent pay in USDC over x402, below, or buy <a href="/credit">prepaid credit</a> your agent can spend through the API with no wallet.</p>
-` : ''}<p>If a plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
+` : ''}<p>If a paid plan lapses, events keep being collected; you just can't read them until it's renewed.</p>
 
 <h2>Agents can sign up by themselves</h2>
 <p>Hosted sites are bought over <a href="https://x402.org">x402</a>: an agent posts to <code>/api/sites</code>, gets an HTTP 402 with the price, pays in USDC on Base, and receives a site and an API token. No account, form or card${opts.cardCheckout ? ' (people can still <a href="/buy">pay by card</a>)' : ''}. What agents need to know is in <a href="/llms.txt">llms.txt</a> and <a href="/openapi.json">the OpenAPI spec</a>.${repoUrl && !opts.cardCheckout ? " If you'd rather not touch crypto, self-host it." : ''}</p>

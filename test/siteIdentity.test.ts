@@ -26,3 +26,12 @@ test('public pages carry a schema.org summary, a version and an email link Cloud
     delete process.env.AGENTPULSE_CONTACT_EMAIL;
   }
 });
+
+test('the agency page pitches AEO proof, offers the free audit and is linked from every page', async () => {
+  const store = new AnalyticsStore(':memory:', 'salt');
+  const page = await call(store, 'GET', '/agencies');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Prove your AEO work to clients/);
+  assert.match(page.text, /<form class="audit" method="get" action="\/check">/);
+  assert.match((await call(store, 'GET', '/')).text, /href="\/agencies">For agencies/);
+});

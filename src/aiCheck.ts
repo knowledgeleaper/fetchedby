@@ -1,4 +1,5 @@
 import { BROWSER_UA, CHECKED_AGENTS, type CheckedAgent } from './aiCheckAgents.ts';
+import { type AeoSignals, aeoSignals } from './aeoSignals.ts';
 import { pageSignals, type PageSignals } from './pageSignals.ts';
 import { robotsVerdict } from './robotsTxt.ts';
 import type { PageFetcher } from './safeFetch.ts';
@@ -14,7 +15,7 @@ export interface AgentResult {
 export interface AiCheckReport {
   url: string;
   checkedAt: string;
-  browser: { status: number; error?: string; signals: PageSignals };
+  browser: { status: number; error?: string; signals: PageSignals; aeo: AeoSignals };
   robotsFound: boolean;
   llmsTxtFound: boolean;
   cloudflare: boolean;
@@ -65,7 +66,7 @@ export async function runAiCheck(url: URL, fetchPage: PageFetcher, now = new Dat
   return {
     url: browserPage.url || url.toString(),
     checkedAt: now.toISOString(),
-    browser: { status: browserPage.status, error: browserPage.error, signals: pageSignals(browserPage.body, browserPage.status, browserPage.headers) },
+    browser: { status: browserPage.status, error: browserPage.error, signals: pageSignals(browserPage.body, browserPage.status, browserPage.headers), aeo: aeoSignals(browserPage.body, now) },
     robotsFound: Boolean(robots),
     llmsTxtFound: llmsPage.status === 200 && isText(llmsPage.headers['content-type']) && llmsPage.body.trim().length > 0 && !/<html/i.test(llmsPage.body.slice(0, 500)),
     cloudflare: /cloudflare|challenge/i.test(server),

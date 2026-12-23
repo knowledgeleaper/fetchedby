@@ -464,7 +464,7 @@ export class AnalyticsStore {
   }
 
   recordPayment(p: {
-    paymentHash: string; payer: string; usd: number; network: string; kind: 'signup' | 'renewal' | 'credit'; plan: string;
+    paymentHash: string; payer: string; usd: number; network: string; kind: 'signup' | 'renewal' | 'credit' | 'agency'; plan: string;
     transactionId: string; settlement: 'settled' | 'pending'; userId: number | null; siteId: string | null;
   }): void {
     this.db

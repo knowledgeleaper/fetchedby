@@ -18,7 +18,8 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 - **Free 14-day trial.** \`POST /api/trial\` with \`{"siteId":"my-site"}\` (or \`{}\` for a generated name) returns a site and token with no payment, or people can use [/try](/try). One trial per network per day; a refusal answers 429 with Retry-After and ways to get a site now.${ctx.contactEmail ? `
 - **Contact:** ${ctx.contactEmail} (higher event limits, problems, a lost token).` : ''}
 - Paid with [x402](https://x402.org) version 2: USDC on Base (eip155:8453), settled through Coinbase's CDP facilitator. No account, card or email.
-- When a plan lapses, events **keep being collected**. Reading them answers 402 until the site is renewed.
+- When a trial ends, the site moves to the **free plan**: still readable, up to 10,000 events a month, and only the last 30 days kept. Renewing (below) moves it back to a paid plan.
+- When a paid plan lapses, events **keep being collected**. Reading them answers 402 until the site is renewed.
 
 ## Buy a site
 

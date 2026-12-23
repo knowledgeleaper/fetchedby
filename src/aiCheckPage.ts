@@ -22,6 +22,8 @@ ul.findings li.good::before { content: "✓"; color: #2e9e5b; } ul.findings li.w
 ul.findings li.bad::before { content: "✕"; color: #d1453b; } ul.findings li.info::before { content: "i"; color: var(--ink-2); font-style: italic; }
 th.group span { font-weight: 400; margin-left: .35rem; }
 td.ok { color: #2e9e5b; } td.no { color: #d1453b; }
+h2.aeo { font-size: 1rem; margin: 0 0 .25rem; } ul.findings.aeo { margin: 0 0 1.5rem; }
+details.agents { margin: 0 0 1.5rem; } details.agents summary { cursor: pointer; color: var(--accent); margin-bottom: .75rem; }
 .cta { border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 1rem 1.25rem; margin: 2rem 0; }
 .cta a.button { display: inline-block; margin: .5rem .5rem 0 0; padding: .5rem .9rem; border-radius: 6px; border: 1px solid var(--accent); text-decoration: none; font-weight: 600; }
 .cta a.button.primary { background: var(--accent); color: var(--page); }
@@ -33,6 +35,8 @@ const form = (value: string) => `<form class="check-form" method="get" action="$
 <input name="url" type="text" inputmode="url" autocomplete="url" placeholder="yoursite.com" value="${escapeHtml(value)}" required aria-label="Your site's address">
 <button type="submit">Check my site</button>
 </form>`;
+
+const aeoSection = (aeo: AiCheckAdvice['aeo']) => aeo.length ? `<h2 class="aeo">AEO basics</h2><ul class="findings aeo">${aeo.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>` : '';
 
 function fetchCell(r: AgentResult): string {
   if (!r.fetch) return '<td class="muted">Not tested</td>';
@@ -49,8 +53,8 @@ function agentTable(report: AiCheckReport): string {
       group.map((r) => `<tr><td>${escapeHtml(r.agent.token)}</td><td class="muted">${escapeHtml(r.agent.operator)}</td>` +
         `<td class="${r.robotsAllowed ? 'ok' : 'no'}">${r.robotsAllowed ? 'Allowed' : 'Blocked'}${r.robotsNamed ? ' <span class="muted small">(named)</span>' : ''}</td>${fetchCell(r)}</tr>`).join('');
   }).join('');
-  return `<table><thead><tr><th>Agent</th><th>Company</th><th>robots.txt</th><th>Test fetch</th></tr></thead><tbody>${rows}</tbody></table>
-<p class="small muted">${report.robotsFound ? 'robots.txt rules are read exactly as the agents read them.' : 'No robots.txt was found, so every agent is allowed.'} “Named” means robots.txt has rules for that agent by name. Google-Extended, Applebot-Extended and CCBot are checked against robots.txt only. Checked ${escapeHtml(report.checkedAt.slice(0, 16).replace('T', ' '))} UTC.</p>`;
+  return `<details class="agents"><summary>Show all ${report.agents.length} AI agents we tested</summary><table><thead><tr><th>Agent</th><th>Company</th><th>robots.txt</th><th>Test fetch</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="small muted">${report.robotsFound ? 'robots.txt rules are read exactly as the agents read them.' : 'No robots.txt was found, so every agent is allowed.'} “Named” means robots.txt has rules for that agent by name. Google-Extended, Applebot-Extended and CCBot are checked against robots.txt only. Checked ${escapeHtml(report.checkedAt.slice(0, 16).replace('T', ' '))} UTC.</p></details>`;
 }
 
 function cta(report: AiCheckReport, links: PublicPageLinks): string {
@@ -71,7 +75,7 @@ ${form(input)}`;
     const { report, advice } = result;
     body += `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}"><p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
 <ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul></div>
-${advice.tone === 'good' ? readableNextStep(report, links) : ''}${agentTable(report)}${cta(report, links)}`;
+${advice.tone === 'good' ? readableNextStep(report, links) : ''}${aeoSection(advice.aeo)}${advice.tone === 'good' ? agentTable(report) : agentTable(report) + cta(report, links)}`;
   }
   const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}</style>` + headTags;
   return publicPage({ title: 'Can ChatGPT read your site? Free AI access check | FetchedBy', description: 'Free check: see whether ChatGPT, Claude, Perplexity and AI search can read your site, and what robots.txt and your firewall let through.', current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });

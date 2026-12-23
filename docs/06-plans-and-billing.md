@@ -2,7 +2,7 @@
 id: plans-and-billing
 title: Plans, Trial & Billing
 sidebar_position: 6
-description: The free trial, paying by card or with x402, the monthly event allowance, and what happens when a plan ends.
+description: The free trial and free plan, paying by card or with x402, the agency bundle, the monthly event allowance, and what happens when a plan ends.
 ---
 
 # Plans, Trial & Billing
@@ -11,22 +11,29 @@ A hosted site on fetchedby.com is paid for per site, in advance. **Nothing renew
 
 | Plan | Price | How to pay |
 |---|---|---|
-| Free trial | 14 days, free | No payment |
+| Free trial | 14 days, every feature | No payment |
+| Free | After the trial, for as long as you like | No payment |
 | Weekly | $2 per 7 days | Card, or USDC over x402 |
 | Monthly | $5 per 30 days | Card, or USDC over x402 |
 | Yearly | $50 per 365 days | Card, or USDC over x402 |
+| Agency bundle | $25 per 30 days for up to 10 sites on one account | Card |
 
-Every plan, the trial included, covers **up to 100,000 events a month** per site.
+Paid plans, the agency bundle and the trial cover **up to 100,000 events a month** per site and keep full history. The free plan covers **up to 10,000 events a month** and keeps **the last 30 days**: anything older is deleted.
 
-```mermaid title="A hosted site's life: trial, paid plan, lapse and renewal"
+```mermaid title="A hosted site's life: trial, free plan, paid plan, lapse and renewal"
 flowchart LR
   NEW(["New site"]) -->|"/try"| TRIAL["Free trial<br/>14 days"]
   NEW -->|"/buy or x402"| PAID["Paid plan"]
   TRIAL -->|"buy a plan"| PAID
-  TRIAL -->|"trial ends"| LAPSED["Lapsed<br/>events still collected,<br/>reading asks for payment"]
-  PAID -->|"plan runs out"| LAPSED
+  TRIAL -->|"trial ends"| FREE["Free plan<br/>10,000 events a month,<br/>last 30 days kept"]
+  FREE -->|"buy a plan"| PAID
+  PAID -->|"plan runs out"| LAPSED["Lapsed<br/>events still collected,<br/>reading asks for payment"]
   LAPSED -->|"renew"| PAID
 ```
+
+## Agency bundle
+
+An account that manages several client sites can buy the agency bundle at [/buy/agency](https://fetchedby.com/buy/agency) while signed in: $25 for 30 days, covering up to 10 sites. The account's existing sites move onto it, oldest first, and more can be added from the dashboard's **+ Add Site** button or with `POST /api/sites` (no payment needed while a slot is free). Buying again adds 30 days. When the bundle runs out, its sites lapse like any paid plan.
 
 ## Free trial
 

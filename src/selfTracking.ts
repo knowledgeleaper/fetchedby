@@ -11,7 +11,7 @@ import { WORDPRESS_PLUGIN_PATH } from './wordpressPluginRoute.ts';
 // (/api/ingest), the tracker itself, the API, health checks and the operator's own visits are not, so measuring
 // can't feed on itself.
 const TRACKED_PATHS = new Set([
-  '/', '/demo', '/check', '/mcp-analytics', '/contact', '/agents', '/caught', '/buy', '/llms.txt', '/llm.txt', '/openapi.json', '/.well-known/x402', '/agents.json', '/.well-known/agents.json', '/robots.txt', '/stories/three-tools-three-answers', WORDPRESS_PLUGIN_PATH,
+  '/', '/demo', '/check', '/mcp-analytics', '/contact', '/agencies', '/agents', '/caught', '/buy', '/llms.txt', '/llm.txt', '/openapi.json', '/.well-known/x402', '/agents.json', '/.well-known/agents.json', '/robots.txt', '/stories/three-tools-three-answers', WORDPRESS_PLUGIN_PATH,
 ]);
 
 export const selfSiteId = () => process.env.AGENTPULSE_SELF_SITE?.trim() || 'useagentpulse';

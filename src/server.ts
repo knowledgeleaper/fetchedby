@@ -17,6 +17,7 @@ import { CHECK_PATH } from './aiCheckPage.ts';
 import { aiCheckRoute } from './aiCheckRoutes.ts';
 import { MCP_ANALYTICS_PATH } from './mcpAnalyticsPage.ts';
 import { CONTACT_PATH, renderContactPage } from './contactPage.ts';
+import { AGENCY_PATH, renderAgencyPage } from './agencyPage.ts';
 import { mcpAnalyticsRoute } from './mcpAnalyticsRoutes.ts';
 import type { Conversion } from './conversionTag.ts';
 import { sortBySiteExistence } from './knownSiteItems.ts';
@@ -31,6 +32,10 @@ import { referralRoute } from './referralRoutes.ts';
 import { agentModeSessions } from './modeToggles.ts';
 import { reportRoute } from './reportRoutes.ts';
 import { type CreditAttempt, type CreditNote, creditRenewal, creditSiteSignup } from './creditPurchases.ts';
+import { agencySiteSignup } from './agencySites.ts';
+import { type AgencySlot, agencySlot } from './agencyBundle.ts';
+import { AGENCY_BUY_PATH } from './agencyBuyPage.ts';
+import { agencyRoute } from './agencyRoutes.ts';
 import type { HttpReply } from './x402Charge.ts';
 import { creditRoute } from './creditRoutes.ts';
 import { legacyHostsFromEnv, movedTo } from './legacyHost.ts';
@@ -78,7 +83,7 @@ import { planGate, renewSite } from './siteRenewal.ts';
 import { selling, x402ConfigFromEnv } from './x402.ts';
 import type { AuthContext, GlobalRole, IngestPayload, SiteRole, UpsertSiteInput, UserRecord } from './types.ts';
 
-const LEGAL_PAGES = new Map([['/privacy', renderPrivacyPage], ['/terms', renderTermsPage], ['/data-deletion', renderDataDeletionPage], [CONTACT_PATH, renderContactPage]]);
+const LEGAL_PAGES = new Map([['/privacy', renderPrivacyPage], ['/terms', renderTermsPage], ['/data-deletion', renderDataDeletionPage], [CONTACT_PATH, renderContactPage], [AGENCY_PATH, renderAgencyPage]]);
 
 const CORS_ALLOW_HEADERS = 'content-type, x-ingest-key, authorization, payment-signature, x-payment, mcp-session-id, mcp-protocol-version';
 const CORS_EXPOSE_HEADERS = 'payment-required, payment-response, extension-responses';
@@ -310,9 +315,10 @@ function renderLoginHtml(needsSetup: boolean): string {
 </html>`;
 }
 
-function renderDashboardHtml(user: UserRecord): string {
+function renderDashboardHtml(user: UserRecord, agency: AgencySlot | null = null): string {
   const safeEmail = user.email.replace(/[<>&"']/g, '');
   const isOwner = user.role === 'owner';
+  const agencyNote = agency ? `<div class="sub">Agency bundle: ${agency.used} of ${agency.siteLimit} client sites, until ${agency.paidUntil.slice(0, 10)}. <a href="/buy/agency">Renew</a></div>` : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -389,10 +395,11 @@ function renderDashboardHtml(user: UserRecord): string {
     <div>
       <h1>FetchedBy</h1>
       <div class="sub">MIT-licensed unified telemetry for Humans, Browser Agents, AI Crawlers, and MCP Servers</div>
+      ${agencyNote}
     </div>
     <div class="actions">
       <select id="site-select" onchange="onSiteChange()"></select>
-      ${isOwner ? '<button onclick="addSite()">+ Add Site</button>' : ''}
+      ${isOwner || agency ? '<button onclick="addSite()">+ Add Site</button>' : ''}
       <button onclick="seedDemo()">Simulate Multi-Actor Traffic</button>
       <button onclick="load()">Refresh</button>
       <button onclick="location.href='/docs'">Docs</button>
@@ -974,6 +981,16 @@ export async function handleAnalyticsRequest(
   }
 
   const stripe = stripeConfigFromEnv();
+  if (stripe && (pathname === AGENCY_BUY_PATH || pathname === `${AGENCY_BUY_PATH}/done`)) {
+    const ctx = paidContext(store);
+    const person = auth && auth.user.id > 0 ? auth.user : null;
+    const handled = await agencyRoute({
+      ctx, stripe, links: publicLinks(ctx), user: person,
+      headTags: (opts) => selfTrackerTags(recordOwnRequest(store, req, pathname, 200), ctx.publicUrl, opts),
+    }, req, res, pathname, url);
+    if (handled) return;
+  }
+
   if (stripe && (pathname === '/buy' || pathname.startsWith('/buy/') || pathname === '/api/stripe/webhook')) {
     const ctx = paidContext(store);
     const handled = await cardRoute({
@@ -1118,7 +1135,7 @@ export async function handleAnalyticsRequest(
       return;
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(renderDashboardHtml(auth.user));
+    res.end(renderDashboardHtml(auth.user, agencySlot(store, auth.user.id)));
     return;
   }
 
@@ -1173,8 +1190,10 @@ export async function handleAnalyticsRequest(
         return;
       }
       const ctx = paidContext(store);
-      // A signed-in account with credit pays from its balance; a request carrying an x402 payment always pays that way
-      const credit: CreditAttempt = auth && !paymentHeader(req) ? creditSiteSignup(ctx, auth.user, rawBody) : { fallback: null };
+      // An agency bundle with a free slot covers it; otherwise a signed-in account with credit pays from its balance;
+      // a request carrying an x402 payment always pays that way
+      const bundled: CreditAttempt = auth && !paymentHeader(req) ? agencySiteSignup(ctx, auth.user, rawBody) : { fallback: null };
+      const credit: CreditAttempt = 'reply' in bundled ? bundled : auth && !paymentHeader(req) ? creditSiteSignup(ctx, auth.user, rawBody) : { fallback: null };
       const result = 'reply' in credit ? credit.reply : withCreditNote(await paidSiteSignup(ctx, rawBody, paymentHeader(req)), credit.fallback);
       sendJson(res, result.status, result.body, result.headers);
       return;

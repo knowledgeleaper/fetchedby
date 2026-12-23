@@ -12,7 +12,7 @@ export function siteMemberIds(db: DatabaseSync, siteId: string): number[] {
 
 export function plansEndingBetween(db: DatabaseSync, from: string, to: string): EndingPlan[] {
   return db.prepare(`SELECT s.site_id AS siteId, COALESCE(t.name, s.site_id) AS name, s.plan, s.paid_until AS paidUntil
-    FROM subscriptions s LEFT JOIN sites t ON t.site_id = s.site_id WHERE s.paid_until > ? AND s.paid_until <= ? ORDER BY s.paid_until`)
+    FROM subscriptions s LEFT JOIN sites t ON t.site_id = s.site_id WHERE s.paid_until > ? AND s.paid_until <= ? AND s.plan != 'agency' ORDER BY s.paid_until`)
     .all(from, to) as unknown as EndingPlan[];
 }
 

@@ -1,7 +1,7 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export const LEGAL_UPDATED = '21 December 2026';
-const PRIVACY_UPDATED = '20 December 2026';
+const PRIVACY_UPDATED = '23 December 2026';
 export const OPERATOR = 'DecaData, a Delaware corporation';
 
 const contactLine = (links: PublicPageLinks) =>
@@ -48,7 +48,7 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 <p>The analytics data itself is stored on servers we run. Apart from ad click feedback a site's owner turns on, it isn't shared with analytics or advertising companies.</p>
 
 <h2>How long we keep it</h2>
-<p>What people did on a site (their page views, clicks and sessions) is kept for 25 months and then deleted, and so is the record of ad clicks reported to ad networks. Visits by AI agents, crawlers and other automated traffic, and accounts, are kept while the site's account exists, so owners can look back over time. Ask us and we'll delete a site's data, or your account, entirely; <a href="/data-deletion">here's how</a>.</p>
+<p>What people did on a site (their page views, clicks and sessions) is kept for 25 months and then deleted, and so is the record of ad clicks reported to ad networks. Visits by AI agents, crawlers and other automated traffic, and accounts, are kept while the site's account exists, so owners can look back over time. On the free plan, everything older than 30 days is deleted. Ask us and we'll delete a site's data, or your account, entirely; <a href="/data-deletion">here's how</a>.</p>
 
 <h2>Your choices</h2>
 <p>Site owners can read, export (through the API) and delete their data. Visitors who want data about them removed can ask the site's owner, or us. To ask anything about privacy, email ${contact}.</p>`;

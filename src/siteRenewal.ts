@@ -2,7 +2,7 @@ import { notifyAdmin } from './adminNotifier.ts';
 import { earnFromUsdc } from './referralPayments.ts';
 import { siteRenewalBazaar } from './bazaar.ts';
 import { type PaidContext, planLabel, planOffer } from './planOffer.ts';
-import { extendedUntil, isLapsed, parsePlan, PLAN_CHOICES } from './plans.ts';
+import { extendedUntil, parsePlan, PLAN_CHOICES, planLapsed } from './plans.ts';
 import type { UserRecord } from './types.ts';
 import { challenge, charge, type HttpReply, reply } from './x402Charge.ts';
 
@@ -84,7 +84,7 @@ export async function planGate(
 ): Promise<PlanGate> {
   if (user.role === 'owner') return { allowed: true, headers: {} };
   const current = ctx.store.getSubscription(siteId);
-  if (!current || !isLapsed(current.paidUntil)) return { allowed: true, headers: {} };
+  if (!current || !planLapsed(current)) return { allowed: true, headers: {} };
   const outcome = await chargeRenewal(ctx, siteId, planParam, paymentHeader, requestPath,
     (label) => `Site '${siteId}''s plan lapsed on ${current.paidUntil}; events are still being collected. ` +
       `Renew to read them: ${label}. Pay with a PAYMENT-SIGNATURE header, or POST ${renewPath(siteId)}` +

@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { FREE_MONTHLY_EVENTS, FREE_PLAN } from './freePlan.ts';
 
 export const DEFAULT_MONTHLY_EVENTS = 100_000;
 
@@ -26,10 +27,10 @@ export class EventQuota {
 
   // Only hosted sites (those with a plan or trial) are capped; the operator's own sites aren't
   limitFor(siteId: string): number | null {
-    const hosted = this.db.prepare('SELECT 1 FROM subscriptions WHERE site_id = ?').get(siteId);
+    const hosted = this.db.prepare('SELECT plan FROM subscriptions WHERE site_id = ?').get(siteId) as { plan: string } | undefined;
     if (!hosted) return null;
     const override = this.db.prepare('SELECT monthly_events AS n FROM site_event_limits WHERE site_id = ?').get(siteId) as { n: number } | undefined;
-    return override?.n ?? this.defaultLimit;
+    return override?.n ?? (hosted.plan === FREE_PLAN ? FREE_MONTHLY_EVENTS : this.defaultLimit);
   }
 
   setLimit(siteId: string, monthlyEvents: number): void {

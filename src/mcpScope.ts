@@ -1,6 +1,6 @@
 import { creditSummary } from './creditSummary.ts';
 import type { AnalyticsStore } from './db.ts';
-import { isLapsed } from './plans.ts';
+import { planLapsed } from './plans.ts';
 import type { SiteRecord, UserRecord } from './types.ts';
 
 export interface McpScope {
@@ -67,7 +67,7 @@ export function userAccess(
       }
       if (user.role === 'owner') return;
       const plan = store.getSubscription(siteId);
-      if (plan && isLapsed(plan.paidUntil)) {
+      if (plan && planLapsed(plan)) {
         throw new Error(
           `Site '${siteId}''s plan lapsed on ${plan.paidUntil}; events are still being collected. ` +
             `Renew at POST ${publicUrl}/api/sites/${siteId}/renew (from prepaid credit, or pay its 402 with x402), then call this tool again.`

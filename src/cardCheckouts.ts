@@ -1,10 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-export type CheckoutOutcome = 'provisioned' | 'renewed' | 'refunded' | 'opened' | 'credited';
+export type CheckoutOutcome = 'provisioned' | 'renewed' | 'refunded' | 'opened' | 'credited' | 'bundled';
 
 export interface CheckoutRecord {
   sessionId: string;
-  kind: 'signup' | 'renewal' | 'credit';
+  kind: 'signup' | 'renewal' | 'credit' | 'agency';
   siteId: string;
   outcome: CheckoutOutcome;
   userId: number | null;

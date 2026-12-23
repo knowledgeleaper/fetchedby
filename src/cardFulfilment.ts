@@ -6,6 +6,7 @@ import { earnFromCard } from './referralPayments.ts';
 import { cents, parseCardPlan } from './cardPlans.ts';
 import type { PaidContext } from './planOffer.ts';
 import { applyTopUp, topUpPaidInFull } from './creditTopUp.ts';
+import { agencyPaidInFull, applyAgencyPayment } from './agencyCheckout.ts';
 import { extendedUntil } from './plans.ts';
 import { reportMailer } from './reportMailer.ts';
 import { requestWeeklyReport } from './reportSignup.ts';
@@ -13,6 +14,7 @@ import { type CheckoutSession, refundPayment, type StripeConfig } from './stripe
 
 function paidInFull(ctx: PaidContext, s: CheckoutSession): boolean {
   if (s.metadata?.kind === 'credit') return topUpPaidInFull(s);
+  if (s.metadata?.kind === 'agency') return agencyPaidInFull(s);
   const planId = parseCardPlan(s.metadata?.plan);
   return Boolean(planId) && s.payment_status === 'paid' && s.currency === 'usd' && s.amount_total === cents(ctx.plans[planId!]);
 }
@@ -65,6 +67,13 @@ export async function fulfilCardPayment(ctx: PaidContext, stripe: StripeConfig, 
       referrer: topUp.userId === null ? null : referrerOf(ctx.store.db, { userId: topUp.userId }),
       detail: topUp.outcome === 'opened' ? 'Opened a new credit account' : 'Added to an existing account' });
     return topUp;
+  }
+  if (s.metadata.kind === 'agency') {
+    const bundle = applyAgencyPayment(ctx, s);
+    if (bundle.outcome === 'bundled') void notifyAdmin(ctx.publicUrl, { kind: 'agency', via: 'card', usd: s.amount_total / 100, email: bundle.email, detail: `Account ${bundle.userId}` });
+    else if (s.payment_intent) await refundPayment(stripe, s.payment_intent).catch((err) =>
+      console.error(JSON.stringify({ stripe_refund_failed: s.id, error: err instanceof Error ? err.message : String(err) })));
+    return bundle;
   }
   const record = applyPayment(ctx, s);
   if (record.outcome === 'provisioned' && record.userId !== null && record.email) accountContactsFor(ctx.store.db).setConfirmed(record.userId, record.email);

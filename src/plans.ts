@@ -30,3 +30,6 @@ export function extendedUntil(paidUntil: string | null, days: number, now = Date
 }
 
 export const isLapsed = (paidUntil: string, now = Date.now()) => Date.parse(paidUntil) <= now;
+
+// The free plan never lapses; it has limits instead
+export const planLapsed = (sub: { plan: string; paidUntil: string }, now = Date.now()) => sub.plan !== 'free' && isLapsed(sub.paidUntil, now);

@@ -1,7 +1,7 @@
 import { e, emailPage, P, table } from './emailLayout.ts';
 import type { MailMessage } from './sesMail.ts';
 
-export type SignupKind = 'trial' | 'site' | 'renewal' | 'credit' | 'waitlist';
+export type SignupKind = 'trial' | 'site' | 'renewal' | 'credit' | 'waitlist' | 'agency';
 export type PaidWith = 'free' | 'card' | 'usdc' | 'credit';
 
 export interface SignupEvent {
@@ -23,6 +23,7 @@ const HEADLINE: Record<SignupKind, string> = {
   renewal: 'Site renewed',
   credit: 'Credit bought',
   waitlist: 'Joined the MCP analytics waitlist',
+  agency: 'Agency bundle bought',
 };
 
 const PAID_WITH: Record<PaidWith, string> = {

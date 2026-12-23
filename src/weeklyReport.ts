@@ -3,7 +3,7 @@ import { type AgenticTrends, agenticTrends, type WeekSplit, weekSplit } from './
 import type { AnalyticsStore } from './db.ts';
 import { demoData, type DemoData } from './demoData.ts';
 import { type Insight, siteInsights } from './insights.ts';
-import { isLapsed } from './plans.ts';
+import { planLapsed } from './plans.ts';
 
 export interface SiteWeek { siteId: string; name: string; data: DemoData; lastWeek: WeekSplit; insights: Insight[] }
 export interface WeeklyReport { site: SiteWeek | null; lapsedOn: string | null; trends: AgenticTrends; note: string }
@@ -24,7 +24,7 @@ export function weeklyReport(store: AnalyticsStore, siteId: string, trends: Agen
   const site = store.getSite(siteId);
   const subscription = store.getSubscription(siteId);
   // A lapsed site's numbers are behind the paywall, so its email carries the trends and a renewal link instead
-  if (subscription && isLapsed(subscription.paidUntil, now)) {
+  if (subscription && planLapsed(subscription, now)) {
     return { site: null, lapsedOn: subscription.paidUntil.slice(0, 10), trends, note };
   }
   const lastWeek = weekSplit(store.db, siteId, new Date(now - 2 * WEEK_MS).toISOString(), new Date(now - WEEK_MS).toISOString());
