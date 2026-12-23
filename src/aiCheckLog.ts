@@ -6,13 +6,14 @@ export interface CheckLogEntry {
   host: string;
   path?: string;
   tone?: string;
+  score?: number;
   builtWith?: string;
   outcome: CheckOutcome;
   via: 'page' | 'api';
   campaign?: string | null;
 }
 
-const ADDED_COLUMNS = ['path TEXT', 'outcome TEXT', 'via TEXT', 'campaign TEXT'];
+const ADDED_COLUMNS = ['path TEXT', 'outcome TEXT', 'via TEXT', 'campaign TEXT', 'score INTEGER'];
 
 // Keeps the address checked, the outcome and the ad or page that led there, not who asked
 export class AiCheckLog {
@@ -26,9 +27,9 @@ export class AiCheckLog {
   }
 
   record(entry: CheckLogEntry, at = new Date()): void {
-    this.db.prepare('INSERT INTO ai_checks (host, path, tone, built_with, outcome, via, campaign, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+    this.db.prepare('INSERT INTO ai_checks (host, path, tone, built_with, outcome, via, campaign, score, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
       entry.host.slice(0, 253), (entry.path ?? '').slice(0, 200) || null, entry.tone ?? '', entry.builtWith || null,
-      entry.outcome, entry.via, entry.campaign?.slice(0, 100) || null, at.toISOString());
+      entry.outcome, entry.via, entry.campaign?.slice(0, 100) || null, entry.score ?? null, at.toISOString());
   }
 }
 

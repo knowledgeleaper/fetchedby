@@ -2,6 +2,7 @@ import type { AgentResult, AiCheckReport } from './aiCheck.ts';
 import { type AiCheckAdvice, fetchBlocked, type Tone } from './aiCheckAdvice.ts';
 import { PURPOSE_LABELS, type AgentPurpose } from './aiCheckAgents.ts';
 import { installButton, NEXT_STEP_STYLES, readableNextStep } from './aiCheckNextStep.ts';
+import { SCORE_STYLES, scoreBreakdown, scoreDial } from './readinessScoreView.ts';
 import { type CheckPitch, EXAMPLE_RESULT, EXAMPLE_STYLES, pitchCopy } from './aiCheckPitch.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
@@ -73,10 +74,10 @@ ${form(input)}`;
   if (result && 'error' in result) body += `<div class="answer bad"><p class="call">${escapeHtml(result.error)}</p></div>`;
   if (result && 'report' in result) {
     const { report, advice } = result;
-    body += `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}"><p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
-<ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul></div>
+    body += `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}">${scoreDial(advice.readiness)}<p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
+<ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>${scoreBreakdown(advice.readiness)}</div>
 ${advice.tone === 'good' ? readableNextStep(report, links) : ''}${aeoSection(advice.aeo)}${advice.tone === 'good' ? agentTable(report) : agentTable(report) + cta(report, links)}`;
   }
-  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}</style>` + headTags;
+  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}${SCORE_STYLES}</style>` + headTags;
   return publicPage({ title: 'Can ChatGPT read your site? Free AI access check | FetchedBy', description: 'Free check: see whether ChatGPT, Claude, Perplexity and AI search can read your site, and what robots.txt and your firewall let through.', current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });
 }

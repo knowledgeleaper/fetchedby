@@ -34,7 +34,7 @@ type LogContext = Pick<CheckLogEntry, 'via' | 'campaign'>;
 
 async function check(url: URL, io: AiCheckIo, context: LogContext): Promise<Outcome | { error: string }> {
   const log = (outcome: CheckLogEntry['outcome'], found?: Outcome) => aiCheckLogFor(io.store.db).record({
-    ...context, host: url.hostname, path: url.pathname, outcome, tone: found?.advice.tone, builtWith: found?.report.browser.signals.builtWith,
+    ...context, host: url.hostname, path: url.pathname, outcome, tone: found?.advice.tone, score: found?.advice.readiness.score, builtWith: found?.report.browser.signals.builtWith,
   });
   const key = url.toString();
   const hit = cache.get(key);

@@ -1,9 +1,10 @@
 import type { AgentResult, AiCheckReport } from './aiCheck.ts';
 import { aeoFindings } from './aeoFindings.ts';
+import { type ReadinessScore, readinessScore } from './readinessScore.ts';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'info';
 export interface Finding { tone: Tone; text: string }
-export interface AiCheckAdvice { tone: Tone; headline: string; findings: Finding[]; aeo: Finding[] }
+export interface AiCheckAdvice { tone: Tone; headline: string; findings: Finding[]; aeo: Finding[]; readiness: ReadinessScore }
 
 const THIN_TEXT = 300;
 const ok = (status: number) => status >= 200 && status < 400;
@@ -61,12 +62,21 @@ function contentFindings(report: AiCheckReport, thin: boolean): Finding[] {
   return findings;
 }
 
+function scoreOf(report: AiCheckReport, loaded: boolean, thin: boolean): ReadinessScore {
+  const visible = report.agents.filter((r) => r.agent.purpose !== 'training');
+  const b = report.browser;
+  return readinessScore({
+    loaded, thin, noindex: b.signals.noindex, llmsTxt: report.llmsTxtFound, aeo: b.aeo, now: new Date(report.checkedAt),
+    readableShare: visible.length ? visible.filter(readable).length / visible.length : 0,
+  });
+}
+
 export function aiCheckAdvice(report: AiCheckReport): AiCheckAdvice {
   const b = report.browser;
   if (!ok(b.status) || b.signals.challenge) {
     const why = b.signals.challenge ? 'it showed a bot challenge even to a normal browser' : b.error ? `the request failed (${b.error})` : `it answered ${b.status}`;
-    return { tone: 'bad', headline: "We couldn't load this page.", findings: [{ tone: 'bad', text: `FetchedBy's server couldn't load the page: ${why}. If it loads for you, your site may turn away all automated visitors, AI included.` }, ...robotsFindings(report)], aeo: [] };
+    return { tone: 'bad', headline: "We couldn't load this page.", findings: [{ tone: 'bad', text: `FetchedBy's server couldn't load the page: ${why}. If it loads for you, your site may turn away all automated visitors, AI included.` }, ...robotsFindings(report)], aeo: [], readiness: scoreOf(report, false, true) };
   }
   const thin = b.signals.textChars < THIN_TEXT;
-  return { ...headline(report, thin), findings: [...accessFindings(report), ...contentFindings(report, thin)], aeo: aeoFindings(b.aeo, new Date(report.checkedAt)) };
+  return { ...headline(report, thin), findings: [...accessFindings(report), ...contentFindings(report, thin)], aeo: aeoFindings(b.aeo, new Date(report.checkedAt)), readiness: scoreOf(report, true, thin) };
 }

@@ -29,3 +29,14 @@ test('AEO signals read contact routes, schema.org types and freshness from the r
 
   assert.equal(aeoFindings(aeoSignals('<a href="/changelog">What changed</a>', NOW), NOW)[2].tone, 'good');
 });
+
+test('the AI-readiness score weighs access most, then readable text, search and the AEO basics', async () => {
+  const { readinessScore } = await import('../src/readinessScore.ts');
+  const aeo = aeoSignals('<a href="mailto:a@b.co">x</a><script type="application/ld+json">{"@type":"Organization","dateModified":"2026-12-01"}</script>', NOW);
+  const perfect = readinessScore({ loaded: true, readableShare: 1, thin: false, noindex: false, llmsTxt: true, aeo, now: NOW });
+  assert.equal(perfect.score, 10);
+  const blocked = readinessScore({ loaded: true, readableShare: 4 / 6, thin: true, noindex: false, llmsTxt: false, aeo: aeoSignals('<p>hi</p>', NOW), now: NOW });
+  assert.deepEqual(blocked.parts.map((p) => p.got), [2.5, 0, 1, 0]);
+  assert.equal(blocked.score, 3.5);
+  assert.equal(readinessScore({ loaded: false, readableShare: 1, thin: false, noindex: false, llmsTxt: true, aeo, now: NOW }).score, 0);
+});
