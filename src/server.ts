@@ -15,6 +15,9 @@ import { answerConfession, answerVerdict } from './caughtApi.ts';
 import { renderCaughtPage } from './caughtPage.ts';
 import { CHECK_PATH } from './aiCheckPage.ts';
 import { aiCheckRoute } from './aiCheckRoutes.ts';
+import { MCP_ANALYTICS_PATH } from './mcpAnalyticsPage.ts';
+import { mcpAnalyticsRoute } from './mcpAnalyticsRoutes.ts';
+import type { Conversion } from './conversionTag.ts';
 import { sortBySiteExistence } from './knownSiteItems.ts';
 import { confessionsFor } from './confessions.ts';
 import { cardRoute } from './cardRoutes.ts';
@@ -1060,6 +1063,14 @@ export async function handleAnalyticsRequest(
     const ctx = paidContext(store);
     const traceId = pathname === CHECK_PATH ? recordOwnRequest(store, req, pathname, 200) : undefined;
     if (await aiCheckRoute({ store, links: publicLinks(ctx), headTags: (conversion) => selfTrackerTags(traceId, ctx.publicUrl, { conversion }), ip: clientIp(req) }, req, res, pathname)) return;
+  }
+
+  if (pathname === MCP_ANALYTICS_PATH) {
+    const ctx = paidContext(store);
+    const traceId = recordOwnRequest(store, req, pathname, 200);
+    const io = { store, links: publicLinks(ctx), publicUrl: ctx.publicUrl, ip: clientIp(req), readBody: () => readBody(req),
+      headTags: (conversion?: Conversion) => selfTrackerTags(traceId, ctx.publicUrl, { conversion }) };
+    if (await mcpAnalyticsRoute(io, req, res, pathname)) return;
   }
 
   if (req.method === 'GET' && pathname === '/caught') {
