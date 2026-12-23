@@ -5,7 +5,7 @@ const PRIVACY_UPDATED = '20 December 2026';
 export const OPERATOR = 'DecaData, a Delaware corporation';
 
 const contactLine = (links: PublicPageLinks) =>
-  links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a>` : 'the contact address on this site';
+  links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a><!--/email_off-->` : 'the contact address on this site';
 
 export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string {
   const contact = contactLine(links);

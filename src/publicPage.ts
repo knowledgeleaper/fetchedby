@@ -1,7 +1,9 @@
+import { BUILD, updatedLabel } from './buildInfo.ts';
+import { structuredData } from './structuredData.ts';
 import { MOBILE_NAV_BUTTON, MOBILE_NAV_SCRIPT, MOBILE_NAV_STYLES } from './mobileNav.ts';
 import { AGENT_MODE_BANNER, AGENT_MODE_BOOT, AGENT_MODE_SCRIPT, AGENT_MODE_STYLES, AGENT_MODE_TOGGLE } from './agentMode.ts';
 
-export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean }
+export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean; publicUrl?: string }
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -57,6 +59,7 @@ dl.kinds dt { font-weight: 600; }
 dl.kinds dd { margin: 0; color: var(--ink-2); }
 footer.site { margin: 4rem 0 2rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); font-size: .88rem; color: var(--ink-2); display: flex; gap: 1.25rem; flex-wrap: wrap; }
 footer.site a { color: var(--ink-2); }
+footer.site .build { margin-left: auto; }
 @media (max-width: 720px) { header.site { flex-wrap: wrap; } header.site nav { margin-left: 0; justify-content: flex-start; } header.site nav .account { padding-left: 0; border-left: 0; } }
 @media (max-width: 560px) { h1 { font-size: 1.6rem; } dl.kinds { grid-template-columns: 1fr; } dl.kinds dd { margin-bottom: .5rem; } }
 `;
@@ -81,7 +84,7 @@ export function publicPage(opts: {
   wide?: boolean;
   links: PublicPageLinks;
 }): string {
-  const contact = opts.links.contactEmail ? `<a href="mailto:${escapeHtml(opts.links.contactEmail)}">${escapeHtml(opts.links.contactEmail)}</a>` : '';
+  const contact = opts.links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(opts.links.contactEmail)}">${escapeHtml(opts.links.contactEmail)}</a><!--/email_off-->` : '';
   const source = opts.links.repoUrl ? `<a href="${escapeHtml(opts.links.repoUrl)}">Source (MIT)</a>` : '';
   return `<!doctype html>
 <html lang="en">
@@ -92,6 +95,7 @@ export function publicPage(opts: {
 <meta name="description" content="${escapeHtml(opts.description)}">
 <link rel="icon" href="/favicon.ico">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="For agents">
+${opts.links.publicUrl ? structuredData(opts.links.publicUrl, opts.links) : ''}
 <style>${STYLES}${AGENT_MODE_STYLES}${MOBILE_NAV_STYLES}</style>
 ${AGENT_MODE_BOOT}
 ${opts.head ?? ''}
@@ -103,7 +107,7 @@ ${AGENT_MODE_BANNER}
 <main>
 ${opts.body}
 </main>
-<footer class="site">${source}<a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>${contact}</footer>
+<footer class="site">${source}<a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${contact}<span class="build">Version ${escapeHtml(BUILD.version)}${BUILD.updatedAt ? ` · Updated <time datetime="${escapeHtml(BUILD.updatedAt)}">${updatedLabel(BUILD.updatedAt)}</time>` : ''}</span></footer>
 </div>
 ${AGENT_MODE_SCRIPT}
 ${MOBILE_NAV_SCRIPT}

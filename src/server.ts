@@ -16,6 +16,7 @@ import { renderCaughtPage } from './caughtPage.ts';
 import { CHECK_PATH } from './aiCheckPage.ts';
 import { aiCheckRoute } from './aiCheckRoutes.ts';
 import { MCP_ANALYTICS_PATH } from './mcpAnalyticsPage.ts';
+import { CONTACT_PATH, renderContactPage } from './contactPage.ts';
 import { mcpAnalyticsRoute } from './mcpAnalyticsRoutes.ts';
 import type { Conversion } from './conversionTag.ts';
 import { sortBySiteExistence } from './knownSiteItems.ts';
@@ -77,7 +78,7 @@ import { planGate, renewSite } from './siteRenewal.ts';
 import { selling, x402ConfigFromEnv } from './x402.ts';
 import type { AuthContext, GlobalRole, IngestPayload, SiteRole, UpsertSiteInput, UserRecord } from './types.ts';
 
-const LEGAL_PAGES = new Map([['/privacy', renderPrivacyPage], ['/terms', renderTermsPage], ['/data-deletion', renderDataDeletionPage]]);
+const LEGAL_PAGES = new Map([['/privacy', renderPrivacyPage], ['/terms', renderTermsPage], ['/data-deletion', renderDataDeletionPage], [CONTACT_PATH, renderContactPage]]);
 
 const CORS_ALLOW_HEADERS = 'content-type, x-ingest-key, authorization, payment-signature, x-payment, mcp-session-id, mcp-protocol-version';
 const CORS_EXPOSE_HEADERS = 'payment-required, payment-response, extension-responses';
@@ -106,6 +107,7 @@ function paidContext(store: AnalyticsStore): PaidContext {
 const publicLinks = (ctx: PaidContext): PublicPageLinks => ({
   repoUrl: ctx.repoUrl,
   contactEmail: ctx.contactEmail,
+  publicUrl: ctx.publicUrl,
   cardCheckout: ctx.cardCheckout,
   trial: selling(ctx.config) || Boolean(ctx.cardCheckout),
 });

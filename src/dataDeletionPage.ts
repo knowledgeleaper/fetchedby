@@ -1,7 +1,7 @@
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 const contactLine = (links: PublicPageLinks) =>
-  links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}?subject=Delete%20my%20data">${escapeHtml(links.contactEmail)}</a>` : 'the contact address on this site';
+  links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(links.contactEmail)}?subject=Delete%20my%20data">${escapeHtml(links.contactEmail)}</a><!--/email_off-->` : 'the contact address on this site';
 
 export function renderDataDeletionPage(links: PublicPageLinks, headTags = ''): string {
   const contact = contactLine(links);

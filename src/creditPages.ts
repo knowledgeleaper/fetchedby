@@ -18,7 +18,7 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 ${topUpFor ? `<p>Adding credit to <code>${escapeHtml(topUpFor)}</code>.</p>` : ''}
 <form class="buy" method="post" action="/credit">
 <fieldset class="choices"><legend class="small muted">Amount</legend>${choices}</fieldset>
-<p class="no-renew"><strong>Nothing renews or tops up automatically.</strong> Credit never expires, and unused credit can be refunded within 30 days of buying it${links.contactEmail ? ` (<a href="mailto:${escapeHtml(links.contactEmail)}">email us</a>)` : ''}.</p>
+<p class="no-renew"><strong>Nothing renews or tops up automatically.</strong> Credit never expires, and unused credit can be refunded within 30 days of buying it${links.contactEmail ? ` (<!--email_off--><a href="mailto:${escapeHtml(links.contactEmail)}">email us</a><!--/email_off-->)` : ''}.</p>
 <button type="submit">Continue to payment</button>
 </form>
 <p class="small muted">By default an agent can spend at most $${DEFAULT_DAILY_CAP_CENTS / 100} a day, so a leaked token can't drain the balance; change it with <code>PUT /api/credit/limit</code>. Credit only pays for FetchedBy and can't be withdrawn or transferred. Payment is handled by Stripe; card details never reach FetchedBy.</p>`;

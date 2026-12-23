@@ -2,7 +2,7 @@ import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 import { LEGAL_UPDATED, OPERATOR } from './privacyPage.ts';
 
 export function renderTermsPage(links: PublicPageLinks, headTags = ''): string {
-  const contact = links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a>` : 'the contact address on this site';
+  const contact = links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a><!--/email_off-->` : 'the contact address on this site';
   const body = `<h1>Terms of service</h1>
 <p class="muted small">Last updated ${LEGAL_UPDATED}</p>
 <p class="lede">FetchedBy is run by ${OPERATOR} ("we"). These terms cover using FetchedBy's hosted service at fetchedby.com, including its website, API and MCP server. By creating a site or using the API you agree to them.</p>

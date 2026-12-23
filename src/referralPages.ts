@@ -23,7 +23,7 @@ export function renderReferrerStats(s: ReferrerStats, links: PublicPageLinks): s
 ${rows ? `<table><thead><tr><th>Month</th><th class="num">Payments</th><th class="num">Paid by customers</th><th class="num">Card fees</th><th class="num">Your 30%</th><th class="num">Not yet paid</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<p class="muted">No payments yet. Sign-ups show above as soon as they happen; commission starts with their first payment.</p>'}
 ${s.owedBack ? `<p class="small muted">${usd(s.owedBack)} of commission already paid was later refunded to a customer, and is taken off what's owed.</p>` : ''}
-<p class="small muted">Keep this page's address private: anyone with it can see these numbers. Questions: ${links.contactEmail ? `<a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a>` : 'reply to the email this link came in'}.</p>`;
+<p class="small muted">Keep this page's address private: anyone with it can see these numbers. Questions: ${links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(links.contactEmail)}">${escapeHtml(links.contactEmail)}</a><!--/email_off-->` : 'reply to the email this link came in'}.</p>`;
   return publicPage({
     title: 'Your referrals · FetchedBy', description: 'Referral statistics', current: '', links,
     head: '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><style>.stats{display:flex;flex-wrap:wrap;gap:1.5rem 2.5rem;margin:1.5rem 0}.stats div{display:flex;flex-direction:column}.stats span,.stats small{color:var(--ink-2);font-size:.85rem}.stats strong{font-size:1.4rem}</style>',
