@@ -43,6 +43,7 @@ ${confessForm()}
     description: 'See whether a website takes you for a person or a bot, using the detection FetchedBy runs for its customers. Agents can ask over HTTP.',
     current: '/',
     links,
+    share: { url: `${BOT_CHECK_URL}/`, image: `${BOT_CHECK_URL}/og/amibotornot.png`, imageAlt: 'Am I a bot or not? Two verdict cards: "A person" and "Headless Chrome, caught".', siteName: 'Am I bot or not?' },
     head: `<style>${VERDICT_STYLES}${STYLES}</style>${headTags}`,
     body: `${body}<script>${VERDICT_SCRIPT}</script>`,
   });

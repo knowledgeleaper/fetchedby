@@ -7,6 +7,15 @@ import { AGENT_MODE_BANNER, AGENT_MODE_BOOT, AGENT_MODE_SCRIPT, AGENT_MODE_STYLE
 
 export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean; publicUrl?: string }
 
+// What WhatsApp, Slack, X and others show when the page's link is shared
+export interface ShareCard { url: string; image: string; imageAlt: string; siteName: string }
+
+const shareTags = (title: string, description: string, card: ShareCard) => [
+  ['og:type', 'website'], ['og:site_name', card.siteName], ['og:url', card.url], ['og:title', title], ['og:description', description],
+  ['og:image', card.image], ['og:image:width', '1200'], ['og:image:height', '630'], ['og:image:alt', card.imageAlt],
+].map(([p, c]) => `<meta property="${p}" content="${escapeHtml(c)}">`).join('\n') +
+  `\n<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${escapeHtml(card.image)}">`;
+
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -74,6 +83,7 @@ export function publicPage(opts: {
   head?: string;
   wide?: boolean;
   links: PublicPageLinks;
+  share?: ShareCard;
 }): string {
   const contact = opts.links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(opts.links.contactEmail)}">${escapeHtml(opts.links.contactEmail)}</a><!--/email_off-->` : '';
   const { hero, rest } = splitHero(opts.body);
@@ -86,6 +96,7 @@ export function publicPage(opts: {
 <title>${escapeHtml(opts.title)}</title>
 <meta name="description" content="${escapeHtml(opts.description)}">
 <link rel="icon" href="/favicon.ico">
+${opts.share ? `${shareTags(opts.title, opts.description, opts.share)}\n<link rel="canonical" href="${escapeHtml(opts.share.url)}">` : ''}
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="For agents">
 ${opts.links.publicUrl ? structuredData(opts.links.publicUrl, opts.links) : ''}
 <style>${STYLES}${HERO_STYLES}${AGENT_MODE_STYLES}${MOBILE_NAV_STYLES}</style>

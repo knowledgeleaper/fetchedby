@@ -13,6 +13,7 @@ test('amibotornot.com serves its own front page and llms.txt, keeps the API, and
   assert.deepEqual(route('/llms.txt'), { page: 'llms' });
   assert.equal(route('/api/whoami'), null);
   assert.equal(route('/tracker.js'), null);
+  assert.equal(route('/og/amibotornot.png'), null);
   assert.deepEqual(route('/check', 'amibotornot.com', '?goal=out'), { redirect: 'https://fetchedby.com/check?goal=out' });
   assert.deepEqual(route('/', 'www.amibotornot.com', '?a=1'), { redirect: 'https://amibotornot.com/?a=1' });
   assert.equal(route('/', 'fetchedby.com'), null);
@@ -27,6 +28,10 @@ test('the front page records the visit apart from the main site and whoami class
     assert.match(page.text, /Am I a bot or not\?/);
     assert.match(page.text, /utm_source=amibotornot/);
     assert.match(page.text, /data-path="\/amibotornot"/);
+    assert.match(page.text, /<meta property="og:image" content="https:\/\/amibotornot\.com\/og\/amibotornot\.png">/);
+    assert.match(page.text, /<meta name="twitter:card" content="summary_large_image">/);
+    const image = await call(store, 'GET', '/og/amibotornot.png', undefined, { host: 'amibotornot.com' });
+    assert.equal(image.headers['content-type'], 'image/png');
     const recorded = store.db.prepare("SELECT path FROM events WHERE site_id = 'useagentpulse'").all() as { path: string }[];
     assert.deepEqual(recorded.map((r) => r.path), ['/amibotornot']);
 

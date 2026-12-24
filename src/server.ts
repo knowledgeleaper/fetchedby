@@ -42,6 +42,7 @@ import { legacyHostsFromEnv, movedTo } from './legacyHost.ts';
 import { amIBotLlmsTxt, renderAmIBotPage } from './amIBotPage.ts';
 import { BOT_CHECK_PAGE_PATH, botCheckHostsFromEnv, botCheckRoute, WHOAMI_PATH } from './botCheckHost.ts';
 import { answerWhoAmI } from './whoAmI.ts';
+import { shareImage } from './shareImages.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
@@ -753,6 +754,13 @@ export async function handleAnalyticsRequest(
 
   if (req.method === 'GET' && wordpressPluginRoute(res, pathname)) {
     recordOwnRequest(store, req, pathname, 200);
+    return;
+  }
+
+  const image = req.method === 'GET' ? shareImage(pathname) : undefined;
+  if (image) {
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
+    res.end(image);
     return;
   }
 

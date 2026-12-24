@@ -3,7 +3,7 @@ export const BOT_CHECK_PAGE_PATH = '/amibotornot';
 export const WHOAMI_PATH = '/api/whoami';
 
 // The API, the tracker and the files every host needs answer here; any other page lives on the main site
-const STAYS = [/^\/api\//, /^\/tracker\.js$/, /^\/favicon\.ico$/, /^\/robots\.txt$/];
+const STAYS = [/^\/api\//, /^\/tracker\.js$/, /^\/favicon\.ico$/, /^\/robots\.txt$/, /^\/og\//];
 
 export type BotCheckRoute = { page: 'home' | 'llms' } | { redirect: string } | null;
 
