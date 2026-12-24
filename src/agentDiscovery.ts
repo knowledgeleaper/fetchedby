@@ -45,6 +45,7 @@ export function agentsJson(ctx: DiscoveryContext) {
       flow('buy_site', `Buy an analytics site ($${ctx.plans.weekly.usd}/week, $${ctx.plans.monthly.usd}/month or $${ctx.plans.annual.usd}/year)`,
         'Answers HTTP 402 first with x402 v2 requirements (USDC on Base); pay and repeat it with PAYMENT-SIGNATURE. Returns a site-scoped Bearer token and the tracker snippet.',
         ['create_site']),
+      flow('score_site', 'Score any site for AI readiness (free)', 'No account or payment: a score out of 10 for whether ChatGPT, Claude and Perplexity can read a page, plus the AEO basics to fix. For your own site, siteAiCheck keeps the latest result.', ['aiCheck']),
       flow('send_events', 'Send events', 'Edge HTTP logs, server-side events and MCP tool calls for a site. Up to 100,000 a month per site, never charged per event.', ['ingest']),
       flow('read_traffic', 'Who visited: humans vs agents', 'The overview by actor type, then any semantic metric, session journeys, then raw events.', ['overview', 'metric', 'sessions', 'events']),
       flow('renew_site', 'Renew a site', 'Extend the plan; answers 402 first. Early renewals stack.', ['renew_site']),

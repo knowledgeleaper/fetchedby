@@ -21,6 +21,10 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 - When a trial ends, the site moves to the **free plan**: still readable, up to 10,000 events a month, and only the last 30 days kept. Renewing (below) moves it back to a paid plan.
 - When a paid plan lapses, events **keep being collected**. Reading them answers 402 until the site is renewed.
 
+## Free AI readiness check (no account)
+
+\`GET ${u}/api/check?url=example.com\` scores any public page out of 10: whether ChatGPT, Claude and Perplexity get past robots.txt and the firewall (4 points), whether the text is readable without JavaScript (2), whether search may index it (1), and the AEO basics (3: a readable contact route, schema.org data, a recent date, llms.txt). The answer has \`advice.readiness.score\`, the breakdown in \`advice.readiness.parts\`, and plain-language \`findings\` and \`aeo\` to fix. No token or payment; about one check a minute per caller. People can use [/check](${u}/check). With a site's token, \`GET\`/\`POST ${u}/api/ai-check\` keeps that site's latest result, which its dashboard shows.
+
 ## Buy a site
 
 1. \`POST ${u}/api/sites\` with JSON \`{"siteId":"my-site","name":"My Site","domain":"example.com","plan":"monthly"}\`. It answers **402 Payment Required**: the x402 requirements are in the \`PAYMENT-REQUIRED\` header (base64 JSON) and the body. A taken \`siteId\` answers 409 before any payment.

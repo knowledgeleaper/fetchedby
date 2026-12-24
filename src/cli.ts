@@ -17,6 +17,7 @@ import { scheduleExpiryReminders } from './expiryReminders.ts';
 import { scheduleInstallNudges } from './installNudges.ts';
 import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
 import { APP_COMMANDS, runAppCommand } from './appCli.ts';
+import { AI_CHECK_LAUNCH_COMMAND, runAiCheckLaunch } from './aiCheckLaunchCli.ts';
 import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { weeklyEmail } from './weeklyEmail.ts';
@@ -192,11 +193,14 @@ if (command === 'serve') {
 } else if (REFERRAL_COMMANDS.includes(command)) {
   process.exitCode = runReferralCommand(command, store.db, getArgFlag, publicUrl);
   store.close();
+} else if (command === AI_CHECK_LAUNCH_COMMAND) {
+  process.exitCode = await runAiCheckLaunch(store, getArgFlag, (name) => process.argv.includes(name), publicUrl);
+  store.close();
 } else if (APP_COMMANDS.includes(command)) {
   process.exitCode = runAppCommand(store.db, getArgFlag);
   store.close();
 } else {
-  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview | ${[...REFERRAL_COMMANDS, ...APP_COMMANDS].join(' | ')}`);
+  console.error(`Unknown command: ${command}. Use: serve | mcp | sites | seed | check | self-test | set-limit | report-preview | ${AI_CHECK_LAUNCH_COMMAND} | ${[...REFERRAL_COMMANDS, ...APP_COMMANDS].join(' | ')}`);
   store.close();
   process.exitCode = 1;
 }

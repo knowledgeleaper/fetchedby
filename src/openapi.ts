@@ -81,6 +81,18 @@ export function openapi(ctx: DiscoveryContext) {
           responses: { 200: json('{ siteId, plan, paidUntil }'), 402: { description: 'x402 v2 requirements' }, 404: { description: 'No paid plan on that site' } },
         },
       },
+      '/api/check': {
+        get: { operationId: 'aiCheck', summary: 'Free, no account: score any public page out of 10 for AI readiness (can ChatGPT, Claude and Perplexity get in, readable without JavaScript, indexable, AEO basics) with findings to fix', security: [],
+          parameters: [{ name: 'url', in: 'query', required: true, schema: { type: 'string' }, example: 'example.com' }],
+          responses: { 200: json('{ report, advice: { tone, headline, findings, aeo, readiness: { score, parts } } }'), 400: { description: 'Not a public web address' }, 429: { description: 'Too many checks; try again in a minute' } } },
+      },
+      '/api/ai-check': {
+        get: { operationId: 'siteAiCheck', summary: "Your site's latest AI readiness check and the address it uses", security: BEARER_READ, description: BEARER_NOTE,
+          parameters: [siteIdParam], responses: { 200: json('{ latest: { url, checkedAt, advice } | null, address }'), 401: unauthorized } },
+        post: { operationId: 'runSiteAiCheck', summary: "Re-run your site's AI readiness check (about once every 2 minutes per site); the dashboard shows the same result", security: BEARER_READ, description: BEARER_NOTE,
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { siteId: { type: 'string' }, url: { type: 'string', description: "Defaults to the site's domain" } } } } } },
+          responses: { 200: json('{ latest: { url, checkedAt, advice } }'), 400: { description: 'No address to check' }, 401: unauthorized, 429: { description: 'Checked very recently' } } },
+      },
       '/api/overview': {
         get: { operationId: 'overview', summary: 'Traffic by actor type (humans, browser agents, AI fetchers, crawlers, MCP), top pages, AI readiness', security: BEARER_READ, description: BEARER_NOTE,
           parameters: [siteIdParam, windowParam, planParam], responses: { 200: json('The overview report'), 401: unauthorized } },

@@ -54,7 +54,8 @@ import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { appAccess, userAccess } from './mcpScope.ts';
 import { trackerScript } from './trackerScript.ts';
-import { dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTrackingScript.ts';
+import { dashboardAiCheckScript, dashboardAiCheckVersion, dashboardTrackingScript, dashboardTrackingVersion } from './dashboardTrackingScript.ts';
+import { SITE_AI_CHECK_PATH, siteAiCheckRoute } from './siteAiCheckRoutes.ts';
 import { trackingRoute } from './trackingRoutes.ts';
 import { needsPassword } from './tokenSignIn.ts';
 import { SETUP_PATH, tokenSignInRoute } from './tokenSignInRoutes.ts';
@@ -422,6 +423,10 @@ function renderDashboardHtml(user: UserRecord, agency: AgencySlot | null = null)
         <p class="sub" id="site-key-note" hidden>This site has an ingest key: add <code>?key=YOUR-INGEST-KEY</code> to the end of data-endpoint.</p>
       </details>
     </section>
+    <section class="card">
+      <h2>AI readiness &amp; AEO check <span class="sub">Can ChatGPT, Claude and Perplexity read this site, and does it have the basics AI answers use?</span></h2>
+      <div id="ai-check"><div class="empty">Loading…</div></div>
+    </section>
     <section class="card" id="tokenBox" hidden><h2>New API token</h2><pre style="white-space:pre-wrap;word-break:break-all;margin:0 0 8px"></pre><p class="sub" style="margin:0"></p></section>
     <div class="grid-3" id="summary-cards"></div>
     <div class="grid-2">
@@ -479,6 +484,7 @@ function renderDashboardHtml(user: UserRecord, agency: AgencySlot | null = null)
   </main>
   <script src="/tracker.js" data-site="default" data-endpoint="/api/ingest"></script>
   <script src="/dashboard-tracking.js?v=${dashboardTrackingVersion}"></script>
+  <script src="/dashboard-ai-check.js?v=${dashboardAiCheckVersion}"></script>
   <script>
     let currentSiteId = new URLSearchParams(location.search).get('siteId') || 'default';
     function esc(v) {
@@ -617,6 +623,7 @@ function renderDashboardHtml(user: UserRecord, agency: AgencySlot | null = null)
           : '<div class="empty">No campaign clicks yet. Add utm_campaign (and utm_source, utm_medium) to the links in your emails or ads.</div>';
       }).catch(() => {});
       if (window.loadTracking) window.loadTracking(currentSiteId);
+      if (window.loadAiCheck) window.loadAiCheck(currentSiteId);
       fetch('/api/metric/page_actions?' + q + '&windowHours=24', { credentials: 'same-origin' }).then(r => r.json()).then(m => {
         const a = (m.data && m.data.actions) || [];
         document.getElementById('page-actions').innerHTML = a.length
@@ -700,6 +707,12 @@ export async function handleAnalyticsRequest(
       ...ingestHeaders,
     });
     res.end();
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/dashboard-ai-check.js') {
+    res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' });
+    res.end(dashboardAiCheckScript);
     return;
   }
 
@@ -1147,6 +1160,10 @@ export async function handleAnalyticsRequest(
       sendJson(res, 401, { error: 'Authentication required' });
       return;
     }
+  }
+
+  if (auth && pathname === SITE_AI_CHECK_PATH) {
+    if (await siteAiCheckRoute({ store, auth, publicUrl: paidContext(store).publicUrl, readBody: () => readBody(req) }, req, res, url)) return;
   }
 
   if (auth && (pathname === '/api/tracking' || pathname.startsWith('/api/tracking/'))) {

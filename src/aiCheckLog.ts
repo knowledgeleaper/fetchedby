@@ -9,7 +9,7 @@ export interface CheckLogEntry {
   score?: number;
   builtWith?: string;
   outcome: CheckOutcome;
-  via: 'page' | 'api';
+  via: 'page' | 'api' | 'dashboard';
   campaign?: string | null;
 }
 
