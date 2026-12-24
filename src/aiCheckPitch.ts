@@ -1,9 +1,15 @@
-export type CheckPitch = 'question' | 'firewall';
+import type { CheckGoal } from './checkGoal.ts';
+
+export type CheckPitch = 'question' | 'firewall' | 'keepout';
 
 // Visitors from an ad should land on the same promise the ad made
-export const pitchFor = (utmContent: string | null): CheckPitch => (utmContent === 'firewall' ? 'firewall' : 'question');
+export const pitchFor = (utmContent: string | null, goal: CheckGoal): CheckPitch => (goal === 'out' ? 'keepout' : utmContent === 'firewall' ? 'firewall' : 'question');
 
 const PITCHES: Record<CheckPitch, { headline: string; lede: string }> = {
+  keepout: {
+    headline: 'Can you keep AI out of your site?',
+    lede: 'A free check: FetchedBy loads your page as GPTBot, ClaudeBot, ChatGPT, Perplexity and other AI agents do, reads your robots.txt and opt-out tags, and scores out of 10 how well your site keeps AI out, with the lines to add. No sign-up.',
+  },
   question: {
     headline: 'Can ChatGPT read your site?',
     lede: 'A free check: FetchedBy loads your page the way ChatGPT, Claude, Perplexity and other AI agents do, reads your robots.txt, and gives your site an AI-readiness score out of 10, with what to fix. No sign-up.',

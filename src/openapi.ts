@@ -83,8 +83,9 @@ export function openapi(ctx: DiscoveryContext) {
       },
       '/api/check': {
         get: { operationId: 'aiCheck', summary: 'Free, no account: score any public page out of 10 for AI readiness (can ChatGPT, Claude and Perplexity get in, readable without JavaScript, indexable, AEO basics) with findings to fix', security: [],
-          parameters: [{ name: 'url', in: 'query', required: true, schema: { type: 'string' }, example: 'example.com' }],
-          responses: { 200: json('{ report, advice: { tone, headline, findings, aeo, readiness: { score, parts } } }'), 400: { description: 'Not a public web address' }, 429: { description: 'Too many checks; try again in a minute' } } },
+          parameters: [{ name: 'url', in: 'query', required: true, schema: { type: 'string' }, example: 'example.com' },
+            { name: 'goal', in: 'query', schema: { type: 'string', enum: ['in', 'out'], default: 'in' }, description: 'out scores how well the site keeps AI out instead (robots.txt, firewall, noai and TDM reservation) and returns shield in place of advice' }],
+          responses: { 200: json('{ report, advice: { tone, headline, findings, aeo, readiness: { score, parts } } } or, with goal=out, { report, shield: { tone, headline, findings, signals, shield: { score, parts }, robotsAddition } }'), 400: { description: 'Not a public web address' }, 429: { description: 'Too many checks; try again in a minute' } } },
       },
       '/api/ai-check': {
         get: { operationId: 'siteAiCheck', summary: "Your site's latest AI readiness check and the address it uses", security: BEARER_READ, description: BEARER_NOTE,

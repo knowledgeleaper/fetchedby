@@ -3,6 +3,7 @@ import { type AeoSignals, aeoSignals } from './aeoSignals.ts';
 import { pageSignals, type PageSignals } from './pageSignals.ts';
 import { robotsVerdict } from './robotsTxt.ts';
 import type { PageFetcher } from './safeFetch.ts';
+import { tdmReserved } from './tdmReservation.ts';
 
 export interface AgentResult {
   agent: CheckedAgent;
@@ -18,6 +19,7 @@ export interface AiCheckReport {
   browser: { status: number; error?: string; signals: PageSignals; aeo: AeoSignals };
   robotsFound: boolean;
   llmsTxtFound: boolean;
+  tdmReserved: boolean;
   cloudflare: boolean;
   agents: AgentResult[];
 }
@@ -44,9 +46,10 @@ export async function runAiCheck(url: URL, fetchPage: PageFetcher, now = new Dat
     { target: url.toString(), ua: BROWSER_UA },
     { target: new URL('/robots.txt', url).toString(), ua: BROWSER_UA },
     { target: new URL('/llms.txt', url).toString(), ua: BROWSER_UA },
+    { target: new URL('/.well-known/tdmrep.json', url).toString(), ua: BROWSER_UA },
     ...fetched.map((a) => ({ target: url.toString(), ua: a.userAgent! })),
   ];
-  const [browserPage, robotsPage, llmsPage, ...agentPages] = await inBatches(jobs, (job) => fetchPage(job.target, job.ua));
+  const [browserPage, robotsPage, llmsPage, tdmPage, ...agentPages] = await inBatches(jobs, (job) => fetchPage(job.target, job.ua));
 
   const robots = robotsPage.status === 200 && isText(robotsPage.headers['content-type']) ? robotsPage.body : '';
   const path = url.pathname + url.search;
@@ -69,6 +72,7 @@ export async function runAiCheck(url: URL, fetchPage: PageFetcher, now = new Dat
     browser: { status: browserPage.status, error: browserPage.error, signals: pageSignals(browserPage.body, browserPage.status, browserPage.headers), aeo: aeoSignals(browserPage.body, now) },
     robotsFound: Boolean(robots),
     llmsTxtFound: llmsPage.status === 200 && isText(llmsPage.headers['content-type']) && llmsPage.body.trim().length > 0 && !/<html/i.test(llmsPage.body.slice(0, 500)),
+    tdmReserved: tdmReserved(browserPage.body, browserPage.headers, tdmPage.status === 200 ? tdmPage.body : ''),
     cloudflare: /cloudflare|challenge/i.test(server),
     agents,
   };

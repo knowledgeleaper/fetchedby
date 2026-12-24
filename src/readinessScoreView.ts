@@ -13,8 +13,8 @@ dl.parts dt { color: var(--ink-2); } dl.parts dd { margin: 0; text-align: right;
 const band = (score: number) => (score >= 8 ? 'high' : score >= 5 ? 'mid' : 'low');
 export const points = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n) || ''}½`);
 
-export function scoreDial(r: ReadinessScore): string {
-  return `<div class="readiness ${band(r.score)}"><div class="dial" role="img" aria-label="AI readiness ${r.score} out of 10"><div><strong>${points(r.score)}</strong><span>/10</span></div></div><p class="what">AI readiness</p></div>`;
+export function scoreDial(r: ReadinessScore, label = 'AI readiness'): string {
+  return `<div class="readiness ${band(r.score)}"><div class="dial" role="img" aria-label="${label} ${r.score} out of 10"><div><strong>${points(r.score)}</strong><span>/10</span></div></div><p class="what">${label}</p></div>`;
 }
 
 export function scoreBreakdown(r: ReadinessScore): string {

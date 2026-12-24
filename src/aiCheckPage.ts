@@ -1,6 +1,9 @@
-import type { AgentResult, AiCheckReport } from './aiCheck.ts';
-import { type AiCheckAdvice, fetchBlocked, type Tone } from './aiCheckAdvice.ts';
-import { PURPOSE_LABELS, type AgentPurpose } from './aiCheckAgents.ts';
+import type { AiCheckReport } from './aiCheck.ts';
+import type { AiCheckAdvice } from './aiCheckAdvice.ts';
+import type { AiShieldAdvice } from './aiShieldAdvice.ts';
+import { SHIELD_EXAMPLE, SHIELD_STYLES, shieldResult } from './aiShieldView.ts';
+import type { CheckGoal } from './checkGoal.ts';
+import { agentTable } from './aiCheckAgentTable.ts';
 import { installButton, NEXT_STEP_STYLES, readableNextStep } from './aiCheckNextStep.ts';
 import { SCORE_STYLES, scoreBreakdown, scoreDial } from './readinessScoreView.ts';
 import { type CheckPitch, EXAMPLE_RESULT, EXAMPLE_STYLES, pitchCopy } from './aiCheckPitch.ts';
@@ -13,6 +16,9 @@ const STYLES = `
 .check-form input { flex: 1 1 18rem; font: inherit; padding: .6rem .75rem; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .check-form button { font: inherit; font-weight: 600; padding: .6rem 1.1rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--page); cursor: pointer; }
 .check-form button:disabled { opacity: .6; cursor: default; }
+.check-form fieldset.goal { flex-basis: 100%; border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; }
+.check-form fieldset.goal legend { float: left; padding: 0; margin-right: .25rem; }
+.check-form fieldset.goal label { cursor: pointer; }
 .answer { border: 1px solid var(--rule); border-left-width: 5px; background: var(--surface); border-radius: 6px; padding: 1rem 1.25rem; margin: 1.5rem 0 1rem; }
 .answer .call { font-size: 1.35rem; font-weight: 650; margin: 0 0 .25rem; }
 .answer.good { border-left-color: #2e9e5b; } .answer.warn { border-left-color: #d9730d; } .answer.bad { border-left-color: #d1453b; }
@@ -32,31 +38,16 @@ details.agents { margin: 0 0 1.5rem; } details.agents summary { cursor: pointer;
 
 const FORM_SCRIPT = `<script>document.querySelector('.check-form').addEventListener('submit',function(e){var b=e.target.querySelector('button');b.disabled=true;b.textContent='Checking… about 10 seconds';});</script>`;
 
-const form = (value: string) => `<form class="check-form" method="get" action="${CHECK_PATH}">
+const goalOption = (goal: CheckGoal, value: CheckGoal, label: string) =>
+  `<label><input type="radio" name="goal" value="${value}"${goal === value ? ' checked' : ''}> ${label}</label>`;
+
+const form = (value: string, goal: CheckGoal) => `<form class="check-form" method="get" action="${CHECK_PATH}">
 <input name="url" type="text" inputmode="url" autocomplete="url" placeholder="yoursite.com" value="${escapeHtml(value)}" required aria-label="Your site's address">
 <button type="submit">Check my site</button>
+<fieldset class="goal"><legend class="small muted">I want to</legend>${goalOption(goal, 'in', 'help AI find my site')}${goalOption(goal, 'out', 'keep AI out')}</fieldset>
 </form>`;
 
 const aeoSection = (aeo: AiCheckAdvice['aeo']) => aeo.length ? `<h2 class="aeo">AEO basics</h2><ul class="findings aeo">${aeo.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>` : '';
-
-function fetchCell(r: AgentResult): string {
-  if (!r.fetch) return '<td class="muted">Not tested</td>';
-  if (!fetchBlocked(r)) return `<td class="ok">Got the page (${r.fetch.status})</td>`;
-  const why = r.fetch.challenge ? 'bot challenge' : r.fetch.error ?? String(r.fetch.status);
-  return `<td class="no">Turned away (${escapeHtml(why)})</td>`;
-}
-
-function agentTable(report: AiCheckReport): string {
-  const purposes: AgentPurpose[] = ['answers', 'search', 'training'];
-  const rows = purposes.map((p) => {
-    const group = report.agents.filter((r) => r.agent.purpose === p);
-    return `<tr><th class="group" colspan="4">${PURPOSE_LABELS[p].title}<span class="muted small">${PURPOSE_LABELS[p].detail}</span></th></tr>` +
-      group.map((r) => `<tr><td>${escapeHtml(r.agent.token)}</td><td class="muted">${escapeHtml(r.agent.operator)}</td>` +
-        `<td class="${r.robotsAllowed ? 'ok' : 'no'}">${r.robotsAllowed ? 'Allowed' : 'Blocked'}${r.robotsNamed ? ' <span class="muted small">(named)</span>' : ''}</td>${fetchCell(r)}</tr>`).join('');
-  }).join('');
-  return `<details class="agents"><summary>Show all ${report.agents.length} AI agents we tested</summary><table><thead><tr><th>Agent</th><th>Company</th><th>robots.txt</th><th>Test fetch</th></tr></thead><tbody>${rows}</tbody></table>
-<p class="small muted">${report.robotsFound ? 'robots.txt rules are read exactly as the agents read them.' : 'No robots.txt was found, so every agent is allowed.'} “Named” means robots.txt has rules for that agent by name. Google-Extended, Applebot-Extended and CCBot are checked against robots.txt only. Checked ${escapeHtml(report.checkedAt.slice(0, 16).replace('T', ' '))} UTC.</p></details>`;
-}
 
 function cta(report: AiCheckReport, links: PublicPageLinks): string {
   const install = installButton(report, links);
@@ -65,19 +56,30 @@ function cta(report: AiCheckReport, links: PublicPageLinks): string {
 ${install}<a class="button" href="/demo">See it on live data</a></div>`;
 }
 
-export function renderAiCheckPage(links: PublicPageLinks, headTags: string, input = '', result?: { report: AiCheckReport; advice: AiCheckAdvice } | { error: string }, pitch: CheckPitch = 'question'): string {
-  const copy = pitchCopy(pitch);
-  let body = `<h1>${copy.headline}</h1>
-<p class="lede">${copy.lede}</p>
-${form(input)}`;
-  if (!result) body += EXAMPLE_RESULT;
-  if (result && 'error' in result) body += `<div class="answer bad"><p class="call">${escapeHtml(result.error)}</p></div>`;
-  if (result && 'report' in result) {
-    const { report, advice } = result;
-    body += `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}">${scoreDial(advice.readiness)}<p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
+export type CheckResult = { report: AiCheckReport; advice: AiCheckAdvice } | { report: AiCheckReport; shield: AiShieldAdvice } | { error: string };
+
+function readinessResult(report: AiCheckReport, advice: AiCheckAdvice, links: PublicPageLinks): string {
+  return `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}">${scoreDial(advice.readiness)}<p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
 <ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>${scoreBreakdown(advice.readiness)}</div>
 ${advice.tone === 'good' ? readableNextStep(report, links) : ''}${aeoSection(advice.aeo)}${advice.tone === 'good' ? agentTable(report) : agentTable(report) + cta(report, links)}`;
-  }
-  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}${SCORE_STYLES}</style>` + headTags;
-  return publicPage({ title: 'Can ChatGPT read your site? Free AI access check | FetchedBy', description: 'Free check: see whether ChatGPT, Claude, Perplexity and AI search can read your site, and what robots.txt and your firewall let through.', current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });
+}
+
+function resultHtml(result: CheckResult, links: PublicPageLinks): string {
+  if ('error' in result) return `<div class="answer bad"><p class="call">${escapeHtml(result.error)}</p></div>`;
+  return 'shield' in result ? shieldResult(result.report, result.shield, links) : readinessResult(result.report, result.advice, links);
+}
+
+const META = {
+  in: { title: 'Can ChatGPT read your site? Free AI access check | FetchedBy', description: 'Free check: see whether ChatGPT, Claude, Perplexity and AI search can read your site, and what robots.txt and your firewall let through.' },
+  out: { title: 'Block AI crawlers: free check of robots.txt, firewall and opt-out tags | FetchedBy', description: 'Free check: see which AI crawlers and agents can still read your site, whether your firewall stops them, and the robots.txt lines to add.' },
+};
+
+export function renderAiCheckPage(links: PublicPageLinks, headTags: string, input = '', result?: CheckResult, pitch: CheckPitch = 'question', goal: CheckGoal = 'in'): string {
+  const copy = pitchCopy(pitch);
+  const example = goal === 'out' ? SHIELD_EXAMPLE : EXAMPLE_RESULT;
+  const body = `<h1>${copy.headline}</h1>
+<p class="lede">${copy.lede}</p>
+${form(input, goal)}${result ? resultHtml(result, links) : example}`;
+  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}${SCORE_STYLES}${SHIELD_STYLES}</style>` + headTags;
+  return publicPage({ ...META[goal], current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });
 }
