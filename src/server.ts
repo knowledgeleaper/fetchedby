@@ -39,6 +39,9 @@ import { agencyRoute } from './agencyRoutes.ts';
 import type { HttpReply } from './x402Charge.ts';
 import { creditRoute } from './creditRoutes.ts';
 import { legacyHostsFromEnv, movedTo } from './legacyHost.ts';
+import { amIBotLlmsTxt, renderAmIBotPage } from './amIBotPage.ts';
+import { BOT_CHECK_PAGE_PATH, botCheckHostsFromEnv, botCheckRoute, WHOAMI_PATH } from './botCheckHost.ts';
+import { answerWhoAmI } from './whoAmI.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
@@ -699,6 +702,26 @@ export async function handleAnalyticsRequest(
     return;
   }
 
+  const botCheck = botCheckRoute(req.method ?? 'GET', req.headers.host, pathname, url.search, paidContext(store).publicUrl, botCheckHostsFromEnv());
+  if (botCheck && 'redirect' in botCheck) {
+    res.writeHead(301, { location: botCheck.redirect, 'cache-control': 'public, max-age=3600' });
+    res.end();
+    return;
+  }
+  if (botCheck) {
+    const ctx = paidContext(store);
+    if (botCheck.page === 'llms') {
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' });
+      res.end(amIBotLlmsTxt(ctx.publicUrl));
+      return;
+    }
+    const traceId = recordOwnRequest(store, req, BOT_CHECK_PAGE_PATH, 200);
+    // no-store: each load carries its own trace id
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(renderAmIBotPage(publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl, { path: BOT_CHECK_PAGE_PATH }), ctx.publicUrl));
+    return;
+  }
+
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'access-control-allow-origin': '*',
@@ -1112,6 +1135,12 @@ export async function handleAnalyticsRequest(
     // no-store: each load carries its own trace id, so a cached copy would hand every visitor the same verdict
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     res.end(renderCaughtPage(traceId, tally, confessionsFor(store.db).selfTests(selfSiteId()), publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl)));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === WHOAMI_PATH) {
+    const answer = answerWhoAmI(store, req);
+    sendJson(res, answer.status, answer.body, { 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
     return;
   }
 

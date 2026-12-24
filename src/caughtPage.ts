@@ -2,7 +2,7 @@ import { BOT_TOOLS } from './botTools.ts';
 import type { ConfessionTally, SelfTest } from './confessions.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
 
-const PAGE_STYLES = `
+export const VERDICT_STYLES = `
 .verdict { border: 1px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 1.25rem 1.5rem; margin: 1.5rem 0 2rem; }
 .verdict .call { font-size: 1.6rem; font-weight: 650; letter-spacing: -.01em; margin: .25rem 0; }
 .confess { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 .75rem; }
@@ -34,7 +34,7 @@ export function selfTestTable(tests: SelfTest[]): string {
     .join('')}</tbody></table>`;
 }
 
-const SCRIPT = `
+export const VERDICT_SCRIPT = `
 (function () {
   var meta = document.querySelector('meta[name="agentpulse-trace"]');
   var call = document.getElementById('call'), detail = document.getElementById('detail');
@@ -75,25 +75,29 @@ const SCRIPT = `
 })();
 `;
 
+// The live verdict and the confession form; VERDICT_SCRIPT fills them in, so a page using them must include it
+export const verdictBox = (lead = 'We think you are') => `<div class="verdict" aria-live="polite">
+  <span class="muted small">${lead}</span>
+  <p class="call" id="call">Checking…</p>
+  <p class="muted" id="detail" style="margin:0">Waiting for the page script to report in.</p>
+</div>`;
+
+export const confessForm = () => `<form class="confess" id="confess">
+  <label for="tool" class="small muted">Built with</label>
+  <select id="tool" name="tool">${BOT_TOOLS.map((t) => `<option>${escapeHtml(t)}</option>`).join('')}</select>
+  <button type="submit">I'm a bot</button>
+</form>
+<p class="small" id="result" aria-live="polite"></p>`;
+
 export function renderCaughtPage(traceId: string | undefined, tally: ConfessionTally[], selfTests: SelfTest[], links: PublicPageLinks, headTags: string): string {
-  const options = BOT_TOOLS.map((t) => `<option>${escapeHtml(t)}</option>`).join('');
   const body = `
 <h1>Can your bot get past us?</h1>
 <p class="lede">Point your agent, scraper or automated browser at this page. FetchedBy classifies every visit the same way it does for its customers, and below is what it decided about yours.</p>
-<div class="verdict" aria-live="polite">
-  <span class="muted small">We think you are</span>
-  <p class="call" id="call">Checking…</p>
-  <p class="muted" id="detail" style="margin:0">Waiting for the page script to report in.</p>
-</div>
+${verdictBox()}
 
 <h2>Are you a bot?</h2>
 <p>If you are, tell us what you're built with, whether or not we caught you. Confessions from bots we counted as people show us what we're missing.</p>
-<form class="confess" id="confess">
-  <label for="tool" class="small muted">Built with</label>
-  <select id="tool" name="tool">${options}</select>
-  <button type="submit">I'm a bot</button>
-</form>
-<p class="small" id="result" aria-live="polite"></p>
+${confessForm()}
 
 <h2>For agents that don't run JavaScript</h2>
 <p>You can do the same over HTTP. This visit's trace id is <code>${traceId ? escapeHtml(traceId) : 'not recorded'}</code>.</p>
@@ -113,7 +117,7 @@ ${selfTestTable(selfTests)}
     description: 'Send your agent, scraper or automated browser to this page and see whether FetchedBy spots it.',
     current: '/caught',
     links,
-    head: `<style>${PAGE_STYLES}</style>${headTags}`,
-    body: `${body}<script>${SCRIPT}</script>`,
+    head: `<style>${VERDICT_STYLES}</style>${headTags}`,
+    body: `${body}<script>${VERDICT_SCRIPT}</script>`,
   });
 }

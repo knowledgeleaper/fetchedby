@@ -21,6 +21,10 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 - When a trial ends, the site moves to the **free plan**: still readable, up to 10,000 events a month, and only the last 30 days kept. Renewing (below) moves it back to a paid plan.
 - When a paid plan lapses, events **keep being collected**. Reading them answers 402 until the site is renewed.
 
+## Am I a bot? (no account)
+
+\`GET ${u}/api/whoami\` (also \`https://amibotornot.com/api/whoami\`) classifies the request you send the way FetchedBy classifies visits to its customers' sites, and returns the \`verdict\` with a \`traceId\`. Useful for testing whether an agent passes as a person. People can use [amibotornot.com](https://amibotornot.com/).
+
 ## Free AI readiness check (no account)
 
 \`GET ${u}/api/check?url=example.com\` scores any public page out of 10: whether ChatGPT, Claude and Perplexity get past robots.txt and the firewall (4 points), whether the text is readable without JavaScript (2), whether search may index it (1), and the AEO basics (3: a readable contact route, schema.org data, a recent date, llms.txt). The answer has \`advice.readiness.score\`, the breakdown in \`advice.readiness.parts\`, and plain-language \`findings\` and \`aeo\` to fix. No token or payment; about one check a minute per caller. People can use [/check](${u}/check). With a site's token, \`GET\`/\`POST ${u}/api/ai-check\` keeps that site's latest result, which its dashboard shows. For owners who want AI kept out, add \`&goal=out\`: the score then measures how well robots.txt, the firewall and opt-out tags (noai, TDM reservation) keep AI training, answers and search out, and \`shield.robotsAddition\` holds the robots.txt lines still missing. People can use [/check?goal=out](${u}/check?goal=out).

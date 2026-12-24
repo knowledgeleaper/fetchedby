@@ -87,6 +87,10 @@ export function openapi(ctx: DiscoveryContext) {
             { name: 'goal', in: 'query', schema: { type: 'string', enum: ['in', 'out'], default: 'in' }, description: 'out scores how well the site keeps AI out instead (robots.txt, firewall, noai and TDM reservation) and returns shield in place of advice' }],
           responses: { 200: json('{ report, advice: { tone, headline, findings, aeo, readiness: { score, parts } } } or, with goal=out, { report, shield: { tone, headline, findings, signals, shield: { score, parts }, robotsAddition } }'), 400: { description: 'Not a public web address' }, 429: { description: 'Too many checks; try again in a minute' } } },
       },
+      '/api/whoami': {
+        get: { operationId: 'whoAmI', summary: 'Free, no account: classify this request as a person, AI agent, crawler or other bot, the way FetchedBy classifies visits to its customers\' sites (also at https://amibotornot.com/api/whoami)', security: [],
+          responses: { 200: json('{ verdict: { actorType, actorName, kind, surface, ranJs }, traceId, note, confess }'), 429: { description: 'Too many requests; a few a second per caller' } } },
+      },
       '/api/ai-check': {
         get: { operationId: 'siteAiCheck', summary: "Your site's latest AI readiness check and the address it uses", security: BEARER_READ, description: BEARER_NOTE,
           parameters: [siteIdParam], responses: { 200: json('{ latest: { url, checkedAt, advice } | null, address }'), 401: unauthorized } },
