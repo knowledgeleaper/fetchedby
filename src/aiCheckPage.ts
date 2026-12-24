@@ -16,7 +16,7 @@ const STYLES = `
 .check-form input { flex: 1 1 18rem; font: inherit; padding: .6rem .75rem; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .check-form button { font: inherit; font-weight: 600; padding: .6rem 1.1rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--page); cursor: pointer; }
 .check-form button:disabled { opacity: .6; cursor: default; }
-.check-form fieldset.goal { flex-basis: 100%; border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; }
+.check-form fieldset.goal { flex-basis: 100%; border: 0; padding: 0; margin: 0 0 .35rem; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; }
 .check-form fieldset.goal legend { float: left; padding: 0; margin-right: .25rem; }
 .check-form fieldset.goal label { cursor: pointer; }
 .answer { border: 1px solid var(--rule); border-left-width: 5px; background: var(--surface); border-radius: 6px; padding: 1rem 1.25rem; margin: 1.5rem 0 1rem; }
@@ -42,9 +42,9 @@ const goalOption = (goal: CheckGoal, value: CheckGoal, label: string) =>
   `<label><input type="radio" name="goal" value="${value}"${goal === value ? ' checked' : ''}> ${label}</label>`;
 
 const form = (value: string, goal: CheckGoal) => `<form class="check-form" method="get" action="${CHECK_PATH}">
+<fieldset class="goal"><legend class="small muted">I want to</legend>${goalOption(goal, 'in', 'help AI find my site')}${goalOption(goal, 'out', 'keep AI out')}</fieldset>
 <input name="url" type="text" inputmode="url" autocomplete="url" placeholder="yoursite.com" value="${escapeHtml(value)}" required aria-label="Your site's address">
 <button type="submit">Check my site</button>
-<fieldset class="goal"><legend class="small muted">I want to</legend>${goalOption(goal, 'in', 'help AI find my site')}${goalOption(goal, 'out', 'keep AI out')}</fieldset>
 </form>`;
 
 const aeoSection = (aeo: AiCheckAdvice['aeo']) => aeo.length ? `<h2 class="aeo">AEO basics</h2><ul class="findings aeo">${aeo.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>` : '';
