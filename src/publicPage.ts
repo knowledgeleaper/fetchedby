@@ -1,6 +1,8 @@
 import { BUILD, updatedLabel } from './buildInfo.ts';
 import { structuredData } from './structuredData.ts';
 import { MOBILE_NAV_BUTTON, MOBILE_NAV_SCRIPT, MOBILE_NAV_STYLES } from './mobileNav.ts';
+import { splitHero } from './heroSplit.ts';
+import { HERO_STYLES, SKIN_STYLES, THEME_TOKENS } from './siteTheme.ts';
 import { AGENT_MODE_BANNER, AGENT_MODE_BOOT, AGENT_MODE_SCRIPT, AGENT_MODE_STYLES, AGENT_MODE_TOGGLE } from './agentMode.ts';
 
 export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean; publicUrl?: string }
@@ -10,28 +12,17 @@ export const escapeHtml = (s: string) =>
 
 export const formatCount = (n: number) => n.toLocaleString('en-US');
 
-const STYLES = `
-:root {
-  color-scheme: light;
-  --page: #fbfaf8; --surface: #ffffff; --ink: #191919; --ink-2: #5f5f5f; --rule: #e7e5e1; --axis: #c2c2c2;
-  --accent: #1f6fd1; --agents: #257de0; --people: #8a8a8a; --unconfirmed: #d9730d; --code: #f3f1ed;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #111111; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --rule: #2b2b2b; --axis: #474747;
-    --accent: #6aabf1; --agents: #338ced; --people: #7a7a7a; --unconfirmed: #e08a2c; --code: #1c1c1c;
-  }
-}
+const STYLES = `${THEME_TOKENS}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16.5px/1.6 "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); text-underline-offset: 2px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 .wrap { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
 .wrap.wide { max-width: 64rem; }
 header.site { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rule); margin-bottom: 2.5rem; }
-header.site .mark { display: flex; align-items: center; gap: .5rem; color: var(--ink); text-decoration: none; font-weight: 600; }
+main { padding-top: 2.75rem; }
+header.site .mark { display: flex; align-items: center; gap: .5rem; color: var(--ink); text-decoration: none; font-weight: 850; font-size: 1.1rem; letter-spacing: -.03em; }
 header.site .mark img { width: 20px; height: 20px; }
 header.site nav { display: flex; align-items: center; gap: 1.1rem 1.75rem; margin-left: auto; font-size: .93rem; flex-wrap: wrap; justify-content: flex-end; }
 header.site nav .pages, header.site nav .account { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
@@ -85,6 +76,7 @@ export function publicPage(opts: {
   links: PublicPageLinks;
 }): string {
   const contact = opts.links.contactEmail ? `<!--email_off--><a href="mailto:${escapeHtml(opts.links.contactEmail)}">${escapeHtml(opts.links.contactEmail)}</a><!--/email_off-->` : '';
+  const { hero, rest } = splitHero(opts.body);
   const source = opts.links.repoUrl ? `<a href="${escapeHtml(opts.links.repoUrl)}">Source (MIT)</a>` : '';
   return `<!doctype html>
 <html lang="en">
@@ -96,16 +88,20 @@ export function publicPage(opts: {
 <link rel="icon" href="/favicon.ico">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="For agents">
 ${opts.links.publicUrl ? structuredData(opts.links.publicUrl, opts.links) : ''}
-<style>${STYLES}${AGENT_MODE_STYLES}${MOBILE_NAV_STYLES}</style>
+<style>${STYLES}${HERO_STYLES}${AGENT_MODE_STYLES}${MOBILE_NAV_STYLES}</style>
 ${AGENT_MODE_BOOT}
 ${opts.head ?? ''}
+<style>${SKIN_STYLES}</style>
 </head>
 <body>
-<div class="wrap${opts.wide ? ' wide' : ''}">
+<div class="band"><div class="wrap${opts.wide ? ' wide' : ''}">
 <header class="site"><a class="mark" href="/"><img src="/favicon.ico" alt="">FetchedBy</a><nav>${nav(opts.current, opts.links)}${MOBILE_NAV_BUTTON}</nav></header>
+${hero ? `<div class="site-hero">${hero}</div>` : ''}
+</div></div>
+<div class="wrap${opts.wide ? ' wide' : ''}">
 ${AGENT_MODE_BANNER}
 <main>
-${opts.body}
+${rest}
 </main>
 <footer class="site">${source}<a href="/agencies">For agencies</a><a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${contact}<span class="build">Version ${escapeHtml(BUILD.version)}${BUILD.updatedAt ? ` · Updated <time datetime="${escapeHtml(BUILD.updatedAt)}">${updatedLabel(BUILD.updatedAt)}</time>` : ''}</span></footer>
 </div>

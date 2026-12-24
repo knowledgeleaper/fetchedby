@@ -39,6 +39,7 @@ export function renderLandingPage(opts: {
   const body = `
 <h1>AI agents are visiting your site. See what they do there.</h1>
 <p class="lede">Which assistants read your pages, which agents try to buy, where they fail, and which ones send you customers. Shown next to your real human numbers, with advice on what to fix each week.</p>
+<p class="actions">${opts.cardCheckout ? '<a class="button primary" href="/try">Try it free for 14 days</a>' : ''}<a class="button" href="/demo">See live data</a><a class="button" href="/check">Can AI read my site?</a></p>
 <p class="vs"><strong>Already on Cloudflare?</strong> It shows you the bots, and your analytics shows the clicks. FetchedBy shows the AI answers that used your pages without sending a click, and the AI agents your analytics count as people.</p>
 ${liveLine(opts.week)}
 <p class="small"><a href="/stories/three-tools-three-answers">Cloudflare said no bots. Google Analytics said bot farms. Here's what really visited one small shop's site →</a></p>
