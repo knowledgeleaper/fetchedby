@@ -73,7 +73,8 @@ test('the AI-check ad counts visitors whose check finished, by ad', () => {
     store.ingest({ siteId: 's', surface: 'web_js', eventName: 'lead', userAgent: chrome, sessionId: 'checker', path: '/check', props: { via: 'check', result: 'warn' }, behavior: { pointerEntropy: 0.6 } });
     const s = adShowcase(store.db, 's', AD);
     assert.equal(s.ranCheck, 1);
-    const html = checkAdSection(s, AD);
+    const html = checkAdSection(s, AD, { id: 'agencies-ad-live', heading: 'Our agency ad, live', lands: 'A {network} ad lands on the agency page.' });
+    assert.match(html, /<section id="agencies-ad-live">\n<h2>Our agency ad, live<\/h2>/);
     assert.match(html, /<p class="hero">1 of 3<\/p>/);
     assert.match(html, /<td>Docs<\/td><td class="num">1<\/td><td class="num">1<\/td>/);
     assert.match(html, /Stayed, but didn't run a check/);

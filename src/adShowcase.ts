@@ -18,6 +18,14 @@ export const CHECK_AD: AdCampaign = {
   ads: { firewall: 'Is your firewall hiding your site?', check_question: 'Can ChatGPT read your site?' },
 };
 
+// Lands on /agencies; its review visits came untagged, so the first tagged click at 23:30Z is a real one
+export const AGENCIES_AD: AdCampaign = {
+  campaign: 'agencies-aeo-2027-01',
+  network: 'Reddit',
+  since: '2026-12-23T23:30:00.000Z',
+  ads: { score: 'Show them a score out of 10', proof: 'Prove AEO worked' },
+};
+
 export interface AdOutcome { clicks: number; read: number; trialPage: number; ranCheck: number }
 export interface AdShowcase extends AdOutcome {
   automated: number; noScript: number; leftQuickly: number; stayedIdle: number;

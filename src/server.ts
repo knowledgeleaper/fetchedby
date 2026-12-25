@@ -50,10 +50,13 @@ import { llmsTxt } from './llmsTxt.ts';
 import { appActivityFor } from './appActivity.ts';
 import { connectedApps } from './appReport.ts';
 import { recentChecks } from './aiCheckReport.ts';
-import { cachedAdShowcase, CHECK_AD, REDDIT_AD } from './adShowcase.ts';
+import { AGENCIES_AD, cachedAdShowcase, CHECK_AD, REDDIT_AD } from './adShowcase.ts';
 import { adLandingIntro } from './adLandingIntro.ts';
 import { adShowcaseSection } from './adShowcaseSection.ts';
-import { checkAdSection } from './checkAdSection.ts';
+import { checkAdSection, type CheckAdCopy } from './checkAdSection.ts';
+
+const CHECK_AD_COPY: CheckAdCopy = { id: 'check-ad-live', heading: 'Our AI-check ad, live', lands: 'A second {network} ad sends people straight to the free <a href="/check">AI check</a>.' };
+const AGENCIES_AD_COPY: CheckAdCopy = { id: 'agencies-ad-live', heading: 'Our agency ad, live', lands: 'A third {network} ad, aimed at SEO and AEO agencies, lands on <a href="/agencies">the agency page</a>, which opens with the free site score.' };
 import { appsSection } from './appsSection.ts';
 import { answerMcpPost, MCP_METHOD_NOT_ALLOWED, mcpUnauthorized, type McpHttpReply } from './mcpHttp.ts';
 import { appAccess, userAccess } from './mcpScope.ts';
@@ -988,7 +991,8 @@ export async function handleAnalyticsRequest(
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
     const fromAd = url.searchParams.get('utm_campaign') === REDDIT_AD.campaign;
     const showcase = cachedAdShowcase(store.db, selfSiteId(), REDDIT_AD);
-    const checkAd = checkAdSection(cachedAdShowcase(store.db, selfSiteId(), CHECK_AD), CHECK_AD);
+    const checkAd = checkAdSection(cachedAdShowcase(store.db, selfSiteId(), CHECK_AD), CHECK_AD, CHECK_AD_COPY)
+      + checkAdSection(cachedAdShowcase(store.db, selfSiteId(), AGENCIES_AD), AGENCIES_AD, AGENCIES_AD_COPY);
     const ad = { html: adShowcaseSection(showcase, REDDIT_AD, fromAd) + checkAd, first: fromAd, intro: fromAd ? adLandingIntro(showcase, REDDIT_AD, publicLinks(ctx)) : '' };
     res.end(renderDemoPage(data, publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl), tried, appsSection(store.db, DEMO_RANGES[range].hours, DEMO_RANGES[range].label), ad));
     return;
