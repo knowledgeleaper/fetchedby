@@ -44,7 +44,8 @@ export function sourceTag(path: string | undefined): string | undefined {
   const query = path?.split('?')[1];
   if (!query) return undefined;
   const params = new URLSearchParams(query);
-  const tag = params.get('utm_source') ?? params.get('ref') ?? params.get('source');
+  // A bare utm= is what people type when tagging a link by hand
+  const tag = params.get('utm_source') ?? params.get('utm') ?? params.get('ref') ?? params.get('source');
   return (tag ? tag.trim().toLowerCase().slice(0, 64) || undefined : undefined) ?? clickIdSource(params);
 }
 

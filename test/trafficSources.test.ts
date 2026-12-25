@@ -11,6 +11,7 @@ const chrome = 'Mozilla/5.0 Chrome/130.0';
 test('sources are named from the referrer or a ref / utm_source tag', () => {
   assert.equal(sourceTag('/?ref=HN'), 'hn');
   assert.equal(sourceTag('/docs?utm_source=newsletter&utm_medium=email'), 'newsletter');
+  assert.equal(sourceTag('/?utm=tribe'), 'tribe');
   assert.equal(sourceTag('/docs'), undefined);
   assert.equal(sourceLabel('hn', undefined, true), 'Hacker News');
   assert.equal(sourceLabel('chatgpt.com', undefined, true), 'ChatGPT');
