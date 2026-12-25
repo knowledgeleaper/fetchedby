@@ -1096,6 +1096,7 @@ export async function handleAnalyticsRequest(
 
   // Proves to the MCP Registry that whoever publishes com.fetchedby/* controls this domain
   if (req.method === 'GET' && pathname === SERVER_CARD_PATH) {
+    recordOwnRequest(store, req, pathname, 200);
     sendJson(res, 200, mcpServerCard(paidContext(store).publicUrl), { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
     return;
   }
