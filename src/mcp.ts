@@ -120,6 +120,12 @@ const MCP_TOOLS = [
 
 export const MCP_TOOL_SUMMARIES = MCP_TOOLS.map((t) => ({ name: t.name, description: t.description }));
 
+export const MCP_SERVER_VERSION = '0.2.0';
+
+// A connection only sees the token, credit and rule-changing tools when it may use them, so directory apps stay read-only unless allowed
+export const toolsFor = (scope: Pick<McpScope, 'rotateToken' | 'credit' | 'trackingEditor'>) =>
+  MCP_TOOLS.filter((t) => (t.name !== 'rotate_token' || scope.rotateToken) && (t.name !== 'get_credit' || scope.credit) && (scope.trackingEditor || !TRACKING_WRITE_TOOLS.includes(t)));
+
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 export function handleMcpRequest(
@@ -138,7 +144,7 @@ export function handleMcpRequest(
       result: {
         protocolVersion: PROTOCOL_VERSIONS.includes(String(req.params?.protocolVersion)) ? req.params?.protocolVersion : PROTOCOL_VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'fetchedby', version: '0.1.0' },
+        serverInfo: { name: 'fetchedby', version: MCP_SERVER_VERSION },
       },
     };
   }
@@ -147,8 +153,7 @@ export function handleMcpRequest(
     return {
       jsonrpc: '2.0',
       id: req.id ?? null,
-      // A connection only sees the token, credit and rule-changing tools when it may use them, so directory apps stay read-only unless allowed
-      result: { tools: MCP_TOOLS.filter((t) => (t.name !== 'rotate_token' || scope.rotateToken) && (t.name !== 'get_credit' || scope.credit) && (scope.trackingEditor || !TRACKING_WRITE_TOOLS.includes(t))) },
+      result: { tools: toolsFor(scope) },
     };
   }
 

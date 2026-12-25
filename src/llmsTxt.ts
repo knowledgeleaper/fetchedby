@@ -70,6 +70,8 @@ ${tools}
 
 ## Connect Claude or ChatGPT
 
+The tool list, transport and sign-in details are also at \`${u}/.well-known/mcp/server-card.json\`, readable without connecting.
+
 Claude.ai, Claude Desktop and ChatGPT connect to \`${u}/mcp\` with OAuth: add it as a custom connector and approve it on the FetchedBy page that opens. \`rotate_token\` isn't offered over OAuth. Claude Code: \`claude mcp add --transport http fetchedby ${u}/mcp --header "Authorization: Bearer <token>"\`.
 
 ## Weekly email report

@@ -43,6 +43,7 @@ import { amIBotLlmsTxt, renderAmIBotPage } from './amIBotPage.ts';
 import { BOT_CHECK_PAGE_PATH, botCheckHostsFromEnv, botCheckRoute, WHOAMI_PATH } from './botCheckHost.ts';
 import { answerWhoAmI } from './whoAmI.ts';
 import { shareImage } from './shareImages.ts';
+import { mcpServerCard, SERVER_CARD_PATH } from './mcpServerCard.ts';
 import { eventQuotaFor } from './eventQuota.ts';
 import { stripeConfigFromEnv } from './stripeClient.ts';
 import { renderLandingPage } from './landingPage.ts';
@@ -1094,6 +1095,11 @@ export async function handleAnalyticsRequest(
   }
 
   // Proves to the MCP Registry that whoever publishes com.fetchedby/* controls this domain
+  if (req.method === 'GET' && pathname === SERVER_CARD_PATH) {
+    sendJson(res, 200, mcpServerCard(paidContext(store).publicUrl), { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+    return;
+  }
+
   if (req.method === 'GET' && pathname === '/.well-known/mcp-registry-auth' && process.env.AGENTPULSE_MCP_REGISTRY_AUTH) {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     res.end(process.env.AGENTPULSE_MCP_REGISTRY_AUTH);
