@@ -1,8 +1,8 @@
 export const THEME_TOKENS = `
 :root {
   color-scheme: light;
-  --page: #f4f4ee; --surface: #ffffff; --ink: #0d0f0c; --ink-2: #565a50; --rule: #d9d9cf; --axis: #b9b9ae;
-  --accent: #0d0f0c; --agents: #2f6df6; --people: #8a8a80; --unconfirmed: #e0701a; --code: #e9e9e1;
+  --page: #ffffff; --surface: #ffffff; --ink: #0d0f0c; --ink-2: #50544a; --rule: #e1e1d8; --axis: #b9b9ae;
+  --accent: #0d0f0c; --agents: #2f6df6; --people: #8a8a80; --unconfirmed: #e0701a; --code: #f1f1ea;
   --night: #0d0f0c; --lime: #d4ff3a; --underline: #a6d10f; --shadow: #0d0f0c;
 }
 @media (prefers-color-scheme: dark) {

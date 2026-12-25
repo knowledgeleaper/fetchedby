@@ -3,6 +3,7 @@ import { structuredData } from './structuredData.ts';
 import { MOBILE_NAV_BUTTON, MOBILE_NAV_SCRIPT, MOBILE_NAV_STYLES } from './mobileNav.ts';
 import { splitHero } from './heroSplit.ts';
 import { HERO_STYLES, SKIN_STYLES, THEME_TOKENS } from './siteTheme.ts';
+import { BODY_STYLES } from './siteBodyStyles.ts';
 import { AGENT_MODE_BANNER, AGENT_MODE_BOOT, AGENT_MODE_SCRIPT, AGENT_MODE_STYLES, AGENT_MODE_TOGGLE } from './agentMode.ts';
 
 export interface PublicPageLinks { repoUrl?: string; contactEmail?: string; cardCheckout?: boolean; trial?: boolean; publicUrl?: string }
@@ -102,7 +103,7 @@ ${opts.links.publicUrl ? structuredData(opts.links.publicUrl, opts.links) : ''}
 <style>${STYLES}${HERO_STYLES}${AGENT_MODE_STYLES}${MOBILE_NAV_STYLES}</style>
 ${AGENT_MODE_BOOT}
 ${opts.head ?? ''}
-<style>${SKIN_STYLES}</style>
+<style>${SKIN_STYLES}${BODY_STYLES}</style>
 </head>
 <body>
 <div class="band"><div class="wrap${opts.wide ? ' wide' : ''}">
@@ -114,8 +115,12 @@ ${AGENT_MODE_BANNER}
 <main>
 ${rest}
 </main>
-<footer class="site">${source}<a href="/agencies">For agencies</a><a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${contact}<span class="build">Version ${escapeHtml(BUILD.version)}${BUILD.updatedAt ? ` · Updated <time datetime="${escapeHtml(BUILD.updatedAt)}">${updatedLabel(BUILD.updatedAt)}</time>` : ''}</span></footer>
+
 </div>
+<div class="foot-band"><div class="wrap${opts.wide ? ' wide' : ''}">
+<p class="sign-off">People or agents? <span>Know which.</span></p>
+<footer class="site">${source}<a href="/agencies">For agencies</a><a href="/stories/three-tools-three-answers">Case study</a><a href="/docs/email-campaigns">Email campaigns</a><a href="/docs/wordpress">WordPress</a><a href="/mcp-analytics">MCP analytics</a><a href="/llms.txt">llms.txt</a><a href="/openapi.json">OpenAPI</a><a href="/.well-known/x402">x402</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${contact}<span class="build">Version ${escapeHtml(BUILD.version)}${BUILD.updatedAt ? ` · Updated <time datetime="${escapeHtml(BUILD.updatedAt)}">${updatedLabel(BUILD.updatedAt)}</time>` : ''}</span></footer>
+</div></div>
 ${AGENT_MODE_SCRIPT}
 ${MOBILE_NAV_SCRIPT}
 </body>
