@@ -10,7 +10,7 @@ export function expiryEmail(to: string, plan: EndingPlan, publicUrl: string): Ma
   const renew = `${publicUrl}/buy/renew?site=${encodeURIComponent(plan.siteId)}`;
   const subject = trial ? `${plan.name}: your free trial ends on ${ends}` : `${plan.name}: your plan ends on ${ends}`;
   const lead = trial
-    ? `The free trial for ${plan.name} ends on ${ends}. After that it moves to the free plan: up to 10,000 events a month, and only the last 30 days are kept. To keep full history and 100,000 events a month, pick a plan: $5 for 30 days or $50 a year.`
+    ? `The free trial for ${plan.name} ends on ${ends}. After that it moves to the free plan: up to 10,000 events a month, and only the last 30 days are kept. To keep full history and 100,000 events a month, pick a plan: $15 for 30 days or $150 a year.`
     : `The plan for ${plan.name} ends on ${ends}. Nothing renews automatically, so this is your reminder.`;
   const after = trial ? 'Nothing is charged automatically.' : 'If it lapses, events keep being collected; you just can\'t read them until you renew.';
   const agents = `Agents can renew with POST ${publicUrl}/api/sites/${plan.siteId}/renew, paying in USDC or from prepaid credit.`;

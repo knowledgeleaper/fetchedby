@@ -24,14 +24,14 @@ function robotsSection(addition: string | null): string {
 
 function cta(report: AiCheckReport, links: PublicPageLinks): string {
   return `<div class="cta"><strong>robots.txt and opt-out tags are requests. FetchedBy shows who came in anyway.</strong>
-<p>It records every AI crawler and agent that reads your pages, including the ones that ignore robots.txt or pose as people, next to your real visitors. Open source, or hosted from $2 a week.</p>
+<p>It records every AI crawler and agent that reads your pages, including the ones that ignore robots.txt or pose as people, next to your real visitors. Open source, or hosted with a free plan.</p>
 ${installButton(report, links)}<a class="button" href="/demo">See it on live data</a></div>`;
 }
 
-export function shieldResult(report: AiCheckReport, advice: AiShieldAdvice, links: PublicPageLinks): string {
+export function shieldResult(report: AiCheckReport, advice: AiShieldAdvice, links: PublicPageLinks, afterAnswer = ''): string {
   return `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}">${scoreDial(advice.shield, SHIELD_LABEL)}<p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
 ${list(advice.findings)}${scoreBreakdown(advice.shield)}</div>
-<h2 class="shield">Opt-out tags</h2>${list(advice.signals, ' aeo')}${robotsSection(advice.robotsAddition)}${agentTable(report, wantOut)}${cta(report, links)}`;
+${afterAnswer}<h2 class="shield">Opt-out tags</h2>${list(advice.signals, ' aeo')}${robotsSection(advice.robotsAddition)}${agentTable(report, wantOut)}${cta(report, links)}`;
 }
 
 // A made-up result, shown before the first check so visitors know what they'll get

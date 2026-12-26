@@ -7,8 +7,8 @@ const future = () => new Date(Date.now() + 7 * 86_400_000).toISOString();
 const rpc = (id: number, method: string, params?: Record<string, unknown>) => ({ jsonrpc: '2.0', id, method, params });
 
 function twoAgentSites(store: AnalyticsStore) {
-  const mine = store.provisionAgentSite({ siteId: 'mine', name: 'Mine' }, '0xaaa', { plan: 'weekly', paidUntil: future() });
-  store.provisionAgentSite({ siteId: 'theirs', name: 'Theirs' }, '0xbbb', { plan: 'weekly', paidUntil: future() });
+  const mine = store.provisionAgentSite({ siteId: 'mine', name: 'Mine' }, '0xaaa', { plan: 'monthly', paidUntil: future() });
+  store.provisionAgentSite({ siteId: 'theirs', name: 'Theirs' }, '0xbbb', { plan: 'monthly', paidUntil: future() });
   store.ingest({ siteId: 'mine', surface: 'http_edge', eventName: 'pageview', path: '/', userAgent: 'GPTBot/1.1' });
   store.ingest({ siteId: 'theirs', surface: 'http_edge', eventName: 'pageview', path: '/', userAgent: 'GPTBot/1.1' });
   return { authorization: `Bearer ${mine.token}` };

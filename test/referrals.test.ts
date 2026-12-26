@@ -50,16 +50,16 @@ test('a referral link sets a cookie, and a trial started afterwards belongs to t
 test('card purchases and renewals by a referred customer earn 30% net of the card fee, once each', async () => {
   const { store, stripe, done } = setup();
   try {
-    const first = await buy(store, stripe, 'kind=signup&siteId=shop&plan=weekly', { cookie: 'fb_ref=sam' });
+    const first = await buy(store, stripe, 'kind=signup&siteId=shop&plan=monthly', { cookie: 'fb_ref=sam' });
     await call(store, 'GET', `/buy/done?session_id=${first}`);
     await buy(store, stripe, 'kind=renewal&siteId=shop&plan=monthly');
     const totals = referralCommissionsFor(store.db).totals('sam');
-    // $2: estimated fee 36c, net 164c, 30% = 49c. $5: fee 45c, net 455c, 30% = 137c
+    // $15: estimated fee 74c, net 1426c, 30% = 428c
     assert.equal(totals.payments, 2);
-    assert.equal(totals.earnedCents, 49 + 137);
-    assert.equal(totals.owedCents, 186);
+    assert.equal(totals.earnedCents, 428 + 428);
+    assert.equal(totals.owedCents, 856);
 
-    await buy(store, stripe, 'kind=signup&siteId=other&plan=weekly&ref=nobody');
+    await buy(store, stripe, 'kind=signup&siteId=other&plan=monthly&ref=nobody');
     assert.equal(referralCommissionsFor(store.db).totals('sam').payments, 2, 'an unknown code earns nobody anything');
   } finally {
     done();
@@ -70,7 +70,7 @@ test('the typed code beats the cookie, buying through your own link earns nothin
   const { store, stripe, done } = setup();
   try {
     referrersFor(store.db).add('kim', 'Kim', 'buyer@example.com');
-    await buy(store, stripe, 'kind=signup&siteId=own&plan=weekly&ref=kim', { cookie: 'fb_ref=sam' });
+    await buy(store, stripe, 'kind=signup&siteId=own&plan=monthly&ref=kim', { cookie: 'fb_ref=sam' });
     assert.equal(referralAttributionsFor(store.db).countFor('kim').accounts, 1);
     assert.equal(referralCommissionsFor(store.db).totals('kim').payments, 0, 'the stub buyer is buyer@example.com, the same as kim');
 

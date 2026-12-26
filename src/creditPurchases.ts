@@ -21,7 +21,7 @@ function note(ctx: PaidContext, userId: number, reason: CreditRefusal, balanceCe
     balanceUsd: usd(balanceCents),
     reason,
     dailyCapUsd: cap === null ? null : usd(cap),
-    topUp: `POST ${ctx.publicUrl}/api/credit/topup {"usd":10|25|50} returns a card payment link for your owner, or pay this 402 in USDC`,
+    topUp: `POST ${ctx.publicUrl}/api/credit/topup {"usd":20|50|150} returns a card payment link for your owner, or pay this 402 in USDC`,
   };
 }
 

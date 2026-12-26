@@ -61,7 +61,7 @@ test('the agency bundle is bought by card, covers the account\'s sites, and lets
     const started = await call(store, 'POST', '/buy/agency', '', { ...FORM, ...signedIn });
     assert.equal(started.status, 303);
     const [id] = [...sessions.keys()];
-    assert.equal(sessions.get(id)!.amount_total, 2500);
+    assert.equal(sessions.get(id)!.amount_total, 4900);
     stripe.pay(id);
 
     const done = await call(store, 'GET', `/buy/agency/done?session_id=${id}`, undefined, signedIn);

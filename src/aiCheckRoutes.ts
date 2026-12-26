@@ -1,10 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type AiCheckReport, runAiCheck } from './aiCheck.ts';
-import { aiCheckAdvice } from './aiCheckAdvice.ts';
-import { aiShieldAdvice } from './aiShieldAdvice.ts';
 import { type CheckGoal, checkGoal } from './checkGoal.ts';
 import { aiCheckLogFor, type CheckLogEntry } from './aiCheckLog.ts';
 import { checkSource } from './aiCheckSource.ts';
+import { adviceFor, type CheckVerdict, scored } from './checkVerdict.ts';
 import { CHECK_PATH, type CheckResult, renderAiCheckPage } from './aiCheckPage.ts';
 import { pitchFor } from './aiCheckPitch.ts';
 import type { Conversion } from './conversionTag.ts';
@@ -19,6 +18,8 @@ export interface AiCheckIo {
   headTags: (conversion?: Conversion) => string;
   ip: string;
   fetchPage?: PageFetcher;
+  // Only offered when this server can send mail
+  watchable?: boolean;
 }
 
 const CACHE_MS = 10 * 60_000;
@@ -32,14 +33,8 @@ export const clearAiCheckCache = () => cache.clear();
 
 type LogContext = Pick<CheckLogEntry, 'via' | 'campaign' | 'goal'>;
 
-function adviceFor(report: AiCheckReport, goal: CheckGoal): Exclude<CheckResult, { error: string }> {
-  return goal === 'out' ? { report, shield: aiShieldAdvice(report) } : { report, advice: aiCheckAdvice(report) };
-}
-
-const scored = (r: Exclude<CheckResult, { error: string }>) => ('shield' in r ? { tone: r.shield.tone, score: r.shield.shield.score } : { tone: r.advice.tone, score: r.advice.readiness.score });
-
 async function check(url: URL, io: AiCheckIo, context: LogContext): Promise<CheckResult> {
-  const log = (outcome: CheckLogEntry['outcome'], found?: Exclude<CheckResult, { error: string }>) => aiCheckLogFor(io.store.db).record({
+  const log = (outcome: CheckLogEntry['outcome'], found?: CheckVerdict) => aiCheckLogFor(io.store.db).record({
     ...context, host: url.hostname, path: url.pathname, outcome, ...(found && scored(found)), builtWith: found?.report.browser.signals.builtWith,
   });
   const key = url.toString();
@@ -81,6 +76,6 @@ export async function aiCheckRoute(io: AiCheckIo, req: IncomingMessage, res: Ser
   // A finished check counts as a lead, once per site per visit, so campaigns show how many visitors ran one
   const lead: Conversion | undefined = url && result && !('error' in result) ? { name: 'lead', props: { via: 'check', ...(goal === 'out' && { goal }), result: scored(result).tone }, once: `check:${url.hostname}` } : undefined;
   const pitch = pitchFor(params(req).get('utm_content'), goal);
-  res.end(renderAiCheckPage(io.links, io.headTags(lead), input, result, pitch, goal));
+  res.end(renderAiCheckPage(io.links, io.headTags(lead), input, result, pitch, goal, Boolean(io.watchable)));
   return true;
 }

@@ -22,7 +22,7 @@ export function structuredData(publicUrl: string, links: PublicPageLinks): strin
     publisher: { '@id': `${publicUrl}/#organization` },
     softwareVersion: BUILD.version,
     ...(BUILD.updatedAt ? { dateModified: BUILD.updatedAt } : {}),
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: `Free 14-day trial; ${links.repoUrl ? 'open source to self-host; ' : ''}hosted plans from $2 a week` },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: `Free 14-day trial; ${links.repoUrl ? 'open source to self-host; ' : ''}hosted plans from $15 a month` },
   };
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, product] }).replace(/</g, '\\u003c');
   return `<script type="application/ld+json">${json}</script>`;

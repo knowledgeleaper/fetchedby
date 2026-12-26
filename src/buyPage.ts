@@ -25,7 +25,7 @@ export interface BuyPageInput { form: Partial<CheckoutForm>; plans: Record<PlanI
 
 const v = (s: string | null | undefined) => escapeHtml(s ?? '');
 
-const PLAN_WORDS: Record<PlanId, string> = { weekly: 'a week', monthly: '30 days', annual: 'a year' };
+const PLAN_WORDS: Record<PlanId, string> = { monthly: '30 days', annual: 'a year' };
 
 export function planChoices(plans: Record<PlanId, Plan>, chosen: string | undefined): string {
   return cardPlans(plans)

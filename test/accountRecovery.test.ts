@@ -28,7 +28,7 @@ const linkIn = (m: MailMessage, path: string) => new URL(m.text.match(new RegExp
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 test('a card buyer gets a new token through the email they paid with, once per link', () => withMail(async (sent, stripe, store) => {
-  const started = await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&plan=weekly', FORM);
+  const started = await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&plan=monthly', FORM);
   const id = started.headers.location.split('/').pop()!;
   stripe.pay(id);
   await call(store, 'GET', `/buy/done?session_id=${id}`);

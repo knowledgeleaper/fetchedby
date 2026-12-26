@@ -14,7 +14,7 @@ test('unauthenticated POST /api/sites without payment gets an x402 v2 challenge'
     const decoded = JSON.parse(Buffer.from(r.headers['payment-required'], 'base64').toString('utf8'));
     assert.equal(decoded.x402Version, 2);
     assert.deepEqual(decoded.accepts[0], {
-      scheme: 'exact', network: 'eip155:8453', amount: '5000000',
+      scheme: 'exact', network: 'eip155:8453', amount: '15000000',
       asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', payTo: PAY_TO, maxTimeoutSeconds: 300,
       extra: { name: 'USD Coin', version: '2', assetTransferMethod: 'eip3009' },
     });
@@ -134,7 +134,7 @@ test('an empty POST (how validators and scanners probe) gets the standard 402 of
   try {
     const probe = await call(store, 'POST', '/api/sites');
     assert.equal(probe.status, 402);
-    assert.equal(probe.json.accepts[0].amount, '5000000');
+    assert.equal(probe.json.accepts[0].amount, '15000000');
     assert.equal(probe.json.extensions.bazaar.info.input.method, 'POST');
     const paidEmpty = await call(store, 'POST', '/api/sites', undefined, { 'PAYMENT-SIGNATURE': paymentHeader('empty') });
     assert.equal(paidEmpty.status, 400);

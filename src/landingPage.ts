@@ -1,3 +1,4 @@
+import { agencyOfferFromEnv } from './agencyBundle.ts';
 import type { DemoData } from './demoData.ts';
 import type { Plan, PlanId } from './plans.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
@@ -32,7 +33,8 @@ export function renderLandingPage(opts: {
   headTags: string;
   cardCheckout?: boolean;
 }): string {
-  const { weekly, monthly, annual } = opts.plans;
+  const { monthly, annual } = opts.plans;
+  const agency = agencyOfferFromEnv();
   const u = escapeHtml(opts.publicUrl);
   const repoUrl = opts.links.repoUrl ? escapeHtml(opts.links.repoUrl) : undefined;
 
@@ -48,7 +50,7 @@ ${liveLine(opts.week)}
   <li><strong>Agents in action.</strong> What they click and submit, and where your checkout or forms fail them.</li>
   <li><strong>What to do next.</strong> Weekly advice from your own data, and answers in Claude or ChatGPT through the MCP connector.</li>
 </ul>
-${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${weekly.usd} a week, $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
+${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
 ` : ''}<p class="muted">Not sure AI can read your site at all? <a href="/check">Run the free check</a>: no sign-up, about ten seconds.</p>
 
 <h2>Who it tells apart</h2>
@@ -89,10 +91,9 @@ ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free 
 <table class="prices">
 ${repoUrl ? `  <tr><td>Self-hosted</td><td>Free. <a href="${repoUrl}">MIT licensed</a>, Node 24 and SQLite, no dependencies to install. One Docker container.</td></tr>
 ` : ''}  <tr><td>Hosted, free</td><td>Every feature free for 14 days, no card. After that the site stays free with up to 10,000 events a month and the last 30 days kept. <a href="/try">Start free</a>, or agents can <code>POST /api/trial</code></td></tr>
-  <tr><td>Hosted, a week</td><td>$${weekly.usd} per site</td></tr>
   <tr><td>Hosted, 30 days</td><td>$${monthly.usd} per site</td></tr>
   <tr><td>Hosted, a year</td><td>$${annual.usd} per site</td></tr>
-  <tr><td>Agencies</td><td>Up to 10 client sites for $25 per 30 days. <a href="/agencies">For agencies</a></td></tr>
+  <tr><td>Agencies</td><td>Up to ${agency.sites} client sites for $${agency.usd} per ${agency.days} days. <a href="/agencies">For agencies</a></td></tr>
 </table>
 <p><strong>No plan renews automatically.</strong> You pay once for the time you choose, and nothing is charged again unless you renew.</p>
 <p>You can also give your email and get a weekly report: how many people and AI agents visited your site, which agents they were and what they read, plus what's new in AI agent traffic across the web.</p>
@@ -114,7 +115,7 @@ ${opts.cardCheckout ? `<p><a href="/buy">Buy a hosted site by card</a>, let an a
 
   return publicPage({
     title: 'FetchedBy: see what AI agents do on your site',
-    description: `${repoUrl ? 'Open-source analytics' : 'Analytics'} that shows which AI agents visit your site, what they do, where they fail and which send you customers, next to your real human numbers. ${repoUrl ? 'Self-host free, or hosted' : 'Hosted'} from $${weekly.usd} a week.`,
+    description: `${repoUrl ? 'Open-source analytics' : 'Analytics'} that shows which AI agents visit your site, what they do, where they fail and which send you customers, next to your real human numbers. ${repoUrl ? 'Self-host free, or hosted' : 'Hosted'} with a free plan.`,
     current: '/',
     links: opts.links,
     // SaaS City directory ownership check

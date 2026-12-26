@@ -1,3 +1,4 @@
+import { agencyOfferFromEnv } from './agencyBundle.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
 export const AGENCY_PATH = '/agencies';
@@ -26,6 +27,7 @@ const PROOF: Array<[string, string]> = [
 ];
 
 export function renderAgencyPage(links: PublicPageLinks, headTags = ''): string {
+  const agency = agencyOfferFromEnv();
   const contact = links.contactEmail
     ? ` <!--email_off--><a href="mailto:${escapeHtml(links.contactEmail)}?subject=Agency%20bundle">Email us</a><!--/email_off--> for a bigger bundle.`
     : '';
@@ -47,7 +49,7 @@ export function renderAgencyPage(links: PublicPageLinks, headTags = ''): string 
 <h2>How it works</h2>
 <ol class="steps">
 <li><strong>Add FetchedBy to each client site:</strong> one script tag, the <a href="/docs/wordpress">WordPress plugin</a>, or <a href="/docs">server-side</a> for AI fetchers that never run JavaScript.</li>
-<li><strong>One account for all your clients:</strong> the <a href="/buy/agency">agency bundle</a> covers up to 10 client sites for $25 per 30 days ($2.50 a site), and you add sites from the dashboard. Nothing renews automatically.</li>
+<li><strong>One account for all your clients:</strong> the <a href="/buy/agency">agency bundle</a> covers up to ${agency.sites} client sites for $${agency.usd} per ${agency.days} days (under $5 a site), and you add sites from the dashboard. Nothing renews automatically.</li>
 <li><strong>Send each client a weekly email report</strong> to their own address, or ask Claude or ChatGPT about any client's numbers through the MCP connector.</li>
 </ol>
 <p>More than 10 client sites?${contact}</p>

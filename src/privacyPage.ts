@@ -31,6 +31,7 @@ export function renderPrivacyPage(links: PublicPageLinks, headTags = ''): string
 <li><strong>Account:</strong> your site details, an email address if you give one, and a password if you set one (stored as a salted hash). API tokens, OAuth tokens and sign-in links are stored only as hashes.</li>
 <li><strong>Payments:</strong> card payments are handled by Stripe; we receive the amount, your email and a payment reference, never your card number. USDC payments are made on a public blockchain; we keep the transaction reference and the paying address, which are public anyway.</li>
 <li><strong>Email:</strong> we send weekly reports only after you confirm you want them, plus messages about your account such as plan reminders and sign-in links. Every report has an unsubscribe link.</li>
+<li><strong>AI check emails:</strong> if you ask to be emailed a check result, we keep your email address, the site you checked and its latest score. Nothing is sent until you confirm, we check the site again each week and email only when the score changes, and every email has a one-click link that deletes the request.</li>
 <li><strong>Referrals:</strong> if you sign up with a referral code, we record which code, so we can pay the person who referred you.</li>
 <li><strong>Connected apps:</strong> if you connect Claude, ChatGPT or another app, we record the app's name and when it was connected.</li>
 </ul>

@@ -7,7 +7,7 @@ export const AGENCY_PLAN = 'agency';
 export interface AgencyOffer { usd: number; days: number; sites: number }
 
 export const agencyOfferFromEnv = (env: NodeJS.ProcessEnv = process.env): AgencyOffer => ({
-  usd: Number(env.AGENCY_USD || '25'),
+  usd: Number(env.AGENCY_USD || '49'),
   days: Number(env.AGENCY_DAYS || '30'),
   sites: Number(env.AGENCY_SITES || '10'),
 });

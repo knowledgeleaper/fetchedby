@@ -36,7 +36,7 @@ test('buying by card: checkout at the plan price, site on payment, token shown o
     assert.equal(started.status, 303);
     const id = started.headers.location.split('/').pop()!;
     const created = stripe.calls.find((c) => c.path === '/checkout/sessions')!;
-    assert.equal(created.body.get('line_items[0][price_data][unit_amount]'), '5000');
+    assert.equal(created.body.get('line_items[0][price_data][unit_amount]'), '15000');
     assert.equal(created.body.get('mode'), 'payment');
 
     // Not paid yet: nothing is created

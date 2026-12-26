@@ -13,7 +13,7 @@ export function renderCreditPage({ plans, links, topUpFor, error, headTags = '' 
   const choices = TOP_UP_USD.map((usd, i) => `<label><input type="radio" name="usd" value="${usd}"${i === 0 ? ' checked' : ''}> $${usd} of credit</label>`).join('');
   const body = `
 <h1>Prepaid credit for your agent</h1>
-<p class="lede">Pay once by card and give your agent the token. It can then buy and renew FetchedBy sites through the API by itself, with no wallet or crypto: $${plans.weekly.usd} a week, $${plans.monthly.usd} for 30 days or $${plans.annual.usd} a year come off the balance.</p>
+<p class="lede">Pay once by card and give your agent the token. It can then buy and renew FetchedBy sites through the API by itself, with no wallet or crypto: $${plans.monthly.usd} for 30 days or $${plans.annual.usd} a year come off the balance.</p>
 ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 ${topUpFor ? `<p>Adding credit to <code>${escapeHtml(topUpFor)}</code>.</p>` : ''}
 <form class="buy" method="post" action="/credit">

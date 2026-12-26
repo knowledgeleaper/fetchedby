@@ -46,13 +46,13 @@ test('a card purchase is announced once, however many times Stripe reports it', 
   const stripe = withStripe(new Map());
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
-    const started = await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&plan=weekly', FORM);
+    const started = await call(store, 'POST', '/buy', 'kind=signup&siteId=shop&plan=monthly', FORM);
     const id = started.headers.location.split('/').pop()!;
     stripe.pay(id);
     await call(store, 'GET', `/buy/done?session_id=${id}`);
     await call(store, 'GET', `/buy/done?session_id=${id}`);
     assert.equal(notices().length, 1);
-    assert.equal(notices()[0].subject, 'New paid site: shop ($2)');
+    assert.equal(notices()[0].subject, 'New paid site: shop ($15)');
     assert.match(notices()[0].text, /Paid with: Card, through Stripe/);
     assert.match(notices()[0].text, /Email: buyer@example.com/);
   } finally {

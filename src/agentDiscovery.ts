@@ -5,7 +5,7 @@ import type { DiscoveryContext } from './openapi.ts';
 import { pricingSummary } from './plans.ts';
 
 const guidance = (ctx: DiscoveryContext) => [
-  `1. Buy a site: POST /api/sites {"siteId":"my-site","plan":"weekly"|"monthly"|"annual"} answers 402 (x402 v2, USDC on Base: ` +
+  `1. Buy a site: POST /api/sites {"siteId":"my-site","plan":"monthly"|"annual"} answers 402 (x402 v2, USDC on Base: ` +
     `${pricingSummary(ctx.plans)}). Pay and repeat it with PAYMENT-SIGNATURE; the 201 has a Bearer token scoped to the site.`,
   '2. Install: put the returned <script> tracker in the site\'s <head>, and/or POST events to /api/ingest (edge logs, MCP tool calls). Up to 100,000 events a month per site.',
   '3. Read: GET /api/overview, /api/metric/{name}, /api/events with ?siteId= and the Bearer token.',
@@ -42,7 +42,7 @@ export function agentsJson(ctx: DiscoveryContext) {
     mcp: { url: `${ctx.publicUrl}/mcp`, transport: 'streamable-http', auth: 'Bearer token from POST /api/sites' },
     overrides: [],
     flows: [
-      flow('buy_site', `Buy an analytics site ($${ctx.plans.weekly.usd}/week, $${ctx.plans.monthly.usd}/month or $${ctx.plans.annual.usd}/year)`,
+      flow('buy_site', `Buy an analytics site ($${ctx.plans.monthly.usd}/month or $${ctx.plans.annual.usd}/year)`,
         'Answers HTTP 402 first with x402 v2 requirements (USDC on Base); pay and repeat it with PAYMENT-SIGNATURE. Returns a site-scoped Bearer token and the tracker snippet.',
         ['create_site']),
       flow('score_site', 'Score any site for AI readiness (free)', 'No account or payment: a score out of 10 for whether ChatGPT, Claude and Perplexity can read a page, plus the AEO basics to fix. For your own site, siteAiCheck keeps the latest result.', ['aiCheck']),

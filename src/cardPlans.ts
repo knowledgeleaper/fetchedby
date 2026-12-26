@@ -1,6 +1,6 @@
 import type { Plan, PlanId } from './plans.ts';
 
-export const CARD_PLAN_IDS = ['weekly', 'monthly', 'annual'] as const;
+export const CARD_PLAN_IDS = ['monthly', 'annual'] as const;
 export type CardPlanId = (typeof CARD_PLAN_IDS)[number];
 
 export const parseCardPlan = (value: unknown): CardPlanId | null =>

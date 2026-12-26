@@ -19,6 +19,7 @@ import { REFERRAL_COMMANDS, runReferralCommand } from './referralCli.ts';
 import { APP_COMMANDS, runAppCommand } from './appCli.ts';
 import { AI_CHECK_LAUNCH_COMMAND, runAiCheckLaunch } from './aiCheckLaunchCli.ts';
 import { scheduleWeeklyReports, unsubscribeUrl } from './reportSender.ts';
+import { scheduleCheckWatches } from './checkWatchSweep.ts';
 import { recordSelfTest } from './selfTestConfession.ts';
 import { weeklyEmail } from './weeklyEmail.ts';
 import { operatorNote, weeklyReport } from './weeklyReport.ts';
@@ -57,6 +58,7 @@ if (command === 'serve') {
   if (mailer) {
     scheduleWeeklyReports({ store, mailer, publicUrl });
     scheduleExpiryReminders({ store, mailer, publicUrl });
+    scheduleCheckWatches({ store, mailer, publicUrl });
     scheduleInstallNudges({ store, mailer, publicUrl, contactEmail: process.env.AGENTPULSE_CONTACT_EMAIL?.trim() || undefined });
   }
   console.log(`Weekly email reports: ${mailer ? 'on' : 'off (no SES settings)'}`);

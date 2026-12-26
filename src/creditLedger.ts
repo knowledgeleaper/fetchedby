@@ -3,8 +3,8 @@ import type { DatabaseSync } from 'node:sqlite';
 export type CreditEntryKind = 'topup' | 'site' | 'renewal' | 'refund' | 'adjustment';
 export interface CreditEntry { cents: number; kind: CreditEntryKind; ref: string; createdAt: string }
 
-export const TOP_UP_USD = [10, 25, 50] as const;
-export const DEFAULT_DAILY_CAP_CENTS = 2000;
+export const TOP_UP_USD = [20, 50, 150] as const;
+export const DEFAULT_DAILY_CAP_CENTS = 5000;
 const DAY_MS = 86_400_000;
 
 // Entries are only ever added, so the balance is always the sum of what happened

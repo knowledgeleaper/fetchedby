@@ -6,6 +6,7 @@ import type { CheckGoal } from './checkGoal.ts';
 import { agentTable } from './aiCheckAgentTable.ts';
 import { installButton, NEXT_STEP_STYLES, readableNextStep } from './aiCheckNextStep.ts';
 import { SCORE_STYLES, scoreBreakdown, scoreDial } from './readinessScoreView.ts';
+import { WATCH_FORM_STYLES, watchForm } from './checkWatchForm.ts';
 import { type CheckPitch, EXAMPLE_RESULT, EXAMPLE_STYLES, pitchCopy } from './aiCheckPitch.ts';
 import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 
@@ -52,21 +53,22 @@ const aeoSection = (aeo: AiCheckAdvice['aeo']) => aeo.length ? `<h2 class="aeo">
 function cta(report: AiCheckReport, links: PublicPageLinks): string {
   const install = installButton(report, links);
   return `<div class="cta"><strong>This shows whether AI <em>can</em> read your site. FetchedBy shows which AI actually does.</strong>
-<p>It counts ChatGPT, Claude, Perplexity and other AI visits next to your human visitors, including the AI fetchers that never run JavaScript and that other analytics miss. Open source, or hosted from $2 a week.</p>
+<p>It counts ChatGPT, Claude, Perplexity and other AI visits next to your human visitors, including the AI fetchers that never run JavaScript and that other analytics miss. Open source, or hosted with a free plan.</p>
 ${install}<a class="button" href="/demo">See it on live data</a></div>`;
 }
 
 export type CheckResult = { report: AiCheckReport; advice: AiCheckAdvice } | { report: AiCheckReport; shield: AiShieldAdvice } | { error: string };
 
-function readinessResult(report: AiCheckReport, advice: AiCheckAdvice, links: PublicPageLinks): string {
+function readinessResult(report: AiCheckReport, advice: AiCheckAdvice, links: PublicPageLinks, afterAnswer: string): string {
   return `<div class="answer ${advice.tone === 'info' ? 'warn' : advice.tone}">${scoreDial(advice.readiness)}<p class="call">${escapeHtml(advice.headline)}</p><p class="muted small">${escapeHtml(report.url)}</p>
 <ul class="findings">${advice.findings.map((f) => `<li class="${f.tone}">${escapeHtml(f.text)}</li>`).join('')}</ul>${scoreBreakdown(advice.readiness)}</div>
-${advice.tone === 'good' ? readableNextStep(report, links) : ''}${aeoSection(advice.aeo)}${advice.tone === 'good' ? agentTable(report) : agentTable(report) + cta(report, links)}`;
+${afterAnswer}${advice.tone === 'good' ? readableNextStep(report, links) : ''}${aeoSection(advice.aeo)}${advice.tone === 'good' ? agentTable(report) : agentTable(report) + cta(report, links)}`;
 }
 
-function resultHtml(result: CheckResult, links: PublicPageLinks): string {
+function resultHtml(result: CheckResult, links: PublicPageLinks, goal: CheckGoal, watchable: boolean): string {
   if ('error' in result) return `<div class="answer bad"><p class="call">${escapeHtml(result.error)}</p></div>`;
-  return 'shield' in result ? shieldResult(result.report, result.shield, links) : readinessResult(result.report, result.advice, links);
+  const watch = watchable ? watchForm(result.report.url, goal) : '';
+  return 'shield' in result ? shieldResult(result.report, result.shield, links, watch) : readinessResult(result.report, result.advice, links, watch);
 }
 
 const META = {
@@ -74,12 +76,12 @@ const META = {
   out: { title: 'Block AI crawlers: free check of robots.txt, firewall and opt-out tags | FetchedBy', description: 'Free check: see which AI crawlers and agents can still read your site, whether your firewall stops them, and the robots.txt lines to add.' },
 };
 
-export function renderAiCheckPage(links: PublicPageLinks, headTags: string, input = '', result?: CheckResult, pitch: CheckPitch = 'question', goal: CheckGoal = 'in'): string {
+export function renderAiCheckPage(links: PublicPageLinks, headTags: string, input = '', result?: CheckResult, pitch: CheckPitch = 'question', goal: CheckGoal = 'in', watchable = false): string {
   const copy = pitchCopy(pitch);
   const example = goal === 'out' ? SHIELD_EXAMPLE : EXAMPLE_RESULT;
   const body = `<h1>${copy.headline}</h1>
 <p class="lede">${copy.lede}</p>
-${form(input, goal)}${result ? resultHtml(result, links) : example}`;
-  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}${SCORE_STYLES}${SHIELD_STYLES}</style>` + headTags;
+${form(input, goal)}${result ? resultHtml(result, links, goal, watchable) : example}`;
+  const head = (input ? '<meta name="robots" content="noindex">' : '') + `<style>${STYLES}${EXAMPLE_STYLES}${NEXT_STEP_STYLES}${SCORE_STYLES}${SHIELD_STYLES}${WATCH_FORM_STYLES}</style>` + headTags;
   return publicPage({ ...META[goal], current: CHECK_PATH, body: body + FORM_SCRIPT, head, links });
 }

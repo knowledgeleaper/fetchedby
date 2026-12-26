@@ -21,7 +21,7 @@ export function creditSummary(store: AnalyticsStore, userId: number, publicUrl: 
     dailyCapUsd: cap === null ? null : usd(cap),
     spentLast24hUsd: usd(ledger.spentTodayCents(userId)),
     recent: ledger.recent(userId).map(({ cents, ...rest }) => ({ ...rest, usd: usd(cents) })),
-    howToSpend: `POST ${publicUrl}/api/sites {"siteId":"…","plan":"weekly|monthly|annual"} or POST ${publicUrl}/api/sites/{siteId}/renew?plan=… with this token; the price comes off the balance`,
-    topUp: `POST ${publicUrl}/api/credit/topup {"usd":10|25|50} returns a card payment link for your owner`,
+    howToSpend: `POST ${publicUrl}/api/sites {"siteId":"…","plan":"monthly|annual"} or POST ${publicUrl}/api/sites/{siteId}/renew?plan=… with this token; the price comes off the balance`,
+    topUp: `POST ${publicUrl}/api/credit/topup {"usd":20|50|150} returns a card payment link for your owner`,
   };
 }

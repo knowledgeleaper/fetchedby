@@ -54,5 +54,5 @@ flowchart LR
 - **AI Readiness Diagnostics:** Flags `403`/`429` blocks and empty SPA JS shells (`<div id="root"></div>`) served to AI fetchers.
 - **Deterministic Semantic Layer + MCP:** Exposes versioned metrics to coding agents without LLM SQL hallucinations.
 - **A public test of the classifier:** [Bot Test & Agent Benchmark](/docs/bot-test) invites bots to get past it and publishes the results.
-- **Hosted, with a free trial:** [14 days free](/docs/plans-and-billing), then $5 a month per site.
+- **Hosted, with a free trial:** [14 days free](/docs/plans-and-billing), then free up to 10,000 events a month, or $15 a month per site for full history and 100,000 events.
 - **Multi-Site & RBAC Ready:** Manage multiple websites from one instance with optional per-site `x-ingest-key` and `owner`/`analyst`/`viewer` permissions.

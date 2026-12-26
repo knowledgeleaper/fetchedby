@@ -15,6 +15,7 @@ import { answerConfession, answerVerdict } from './caughtApi.ts';
 import { renderCaughtPage } from './caughtPage.ts';
 import { CHECK_PATH } from './aiCheckPage.ts';
 import { aiCheckRoute } from './aiCheckRoutes.ts';
+import { checkWatchRoute, WATCH_PATH } from './checkWatchRoutes.ts';
 import { MCP_ANALYTICS_PATH } from './mcpAnalyticsPage.ts';
 import { CONTACT_PATH, renderContactPage } from './contactPage.ts';
 import { AGENCY_PATH, renderAgencyPage } from './agencyPage.ts';
@@ -1136,7 +1137,15 @@ export async function handleAnalyticsRequest(
   if (pathname === CHECK_PATH || pathname === '/api/check') {
     const ctx = paidContext(store);
     const traceId = pathname === CHECK_PATH ? recordOwnRequest(store, req, pathname, 200) : undefined;
-    if (await aiCheckRoute({ store, links: publicLinks(ctx), headTags: (conversion) => selfTrackerTags(traceId, ctx.publicUrl, { conversion }), ip: clientIp(req) }, req, res, pathname)) return;
+    if (await aiCheckRoute({ store, links: publicLinks(ctx), headTags: (conversion) => selfTrackerTags(traceId, ctx.publicUrl, { conversion }), ip: clientIp(req), watchable: Boolean(reportMailer()) }, req, res, pathname)) return;
+  }
+
+  const watchMailer = pathname.startsWith(WATCH_PATH) ? reportMailer() : null;
+  if (watchMailer) {
+    const ctx = paidContext(store);
+    const io = { store, mailer: watchMailer, publicUrl: ctx.publicUrl, links: publicLinks(ctx), ip: clientIp(req), readBody: () => readBody(req),
+      headTags: (conversion?: Conversion) => selfTrackerTags(undefined, ctx.publicUrl, { path: WATCH_PATH, conversion }) };
+    if (await checkWatchRoute(io, req, res, pathname, url)) return;
   }
 
   if (pathname === MCP_ANALYTICS_PATH) {

@@ -54,7 +54,7 @@ test('the wallet page quotes, switches to Base, has the wallet sign a USDC autho
   const restoreEnv = withEnv(facilitatorEnv);
   const facilitator = stubFacilitator();
   try {
-    const page = fakePage(store, { siteId: 'wallet-shop', plan: 'weekly', domain: 'shop.test' }, { chainId: '0x1' });
+    const page = fakePage(store, { siteId: 'wallet-shop', plan: 'monthly', domain: 'shop.test' }, { chainId: '0x1' });
     await page.submit();
     assert.match(page.status.textContent, /^Paid\. \$\d+\.\d\d USDC from 0x1111…1111\.$/);
     assert.match(page.result.innerHTML, /wallet-shop/);
@@ -88,14 +88,14 @@ test('the wallet page takes nothing when the wallet rejects, and refuses a taken
   const restoreEnv = withEnv(facilitatorEnv);
   const facilitator = stubFacilitator();
   try {
-    const rejected = fakePage(store, { siteId: 'nope', plan: 'weekly' }, { reject: true });
+    const rejected = fakePage(store, { siteId: 'nope', plan: 'monthly' }, { reject: true });
     await rejected.submit();
     assert.equal(rejected.status.textContent, 'Cancelled in your wallet. Nothing was paid.');
     assert.equal(facilitator.calls.length, 0);
     assert.ok(!store.getSite('nope'));
 
     store.upsertSite({ siteId: 'taken' });
-    const taken = fakePage(store, { siteId: 'taken', plan: 'weekly' }, {});
+    const taken = fakePage(store, { siteId: 'taken', plan: 'monthly' }, {});
     await taken.submit();
     assert.match(taken.status.textContent, /is taken\. Try /);
     assert.equal(taken.walletCalls.length, 0);
@@ -131,7 +131,7 @@ test('the wallet page renews an existing site, and refuses a site with no plan b
   const facilitator = stubFacilitator();
   try {
     const owner = store.createAccountUser('owner');
-    store.addOwnedSite({ siteId: 'shop' }, owner.id, { plan: 'weekly', paidUntil: '2030-01-08T00:00:00.000Z' });
+    store.addOwnedSite({ siteId: 'shop' }, owner.id, { plan: 'monthly', paidUntil: '2030-01-08T00:00:00.000Z' });
     const page = fakePage(store, { siteId: 'Shop', plan: 'monthly' }, {}, 'renew');
     await page.submit();
     assert.match(page.status.textContent, /^Paid\./);
@@ -142,7 +142,7 @@ test('the wallet page renews an existing site, and refuses a site with no plan b
     assert.equal(JSON.parse(Buffer.from(paid.headers['PAYMENT-SIGNATURE'], 'base64').toString('utf8')).resource.url, 'https://fetchedby.com/api/sites/shop/renew');
 
     const settledBefore = facilitator.calls.length;
-    const missing = fakePage(store, { siteId: 'no-such-site', plan: 'weekly' }, {}, 'renew');
+    const missing = fakePage(store, { siteId: 'no-such-site', plan: 'monthly' }, {}, 'renew');
     await missing.submit();
     assert.match(missing.status.textContent, /has no paid plan to renew/);
     assert.equal(missing.walletCalls.length, 0);

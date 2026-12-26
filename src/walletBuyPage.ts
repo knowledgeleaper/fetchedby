@@ -47,7 +47,7 @@ export function renderWalletBuyPage(plans: Record<PlanId, Plan>, links: PublicPa
 <label>Referral code <small>Optional, if someone sent you here</small><input type="text" name="ref" autocomplete="off"></label>`;
   return page('Buy a hosted site with USDC',
     'Pay from MetaMask or another browser wallet, in USDC on Base. Up to 100,000 events a month; you get an API token and the tracking tag straight after paying.',
-    fields, planChoices(plans, 'weekly'), 'signup', scriptSrc, links, headTags,
+    fields, planChoices(plans, 'monthly'), 'signup', scriptSrc, links, headTags,
     '<a href="/buy/usdc/renew">Renewing a site you already have?</a> <a href="/buy">Pay by card instead</a>.');
 }
 

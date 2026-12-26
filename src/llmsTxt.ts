@@ -4,7 +4,7 @@ import type { DiscoveryContext } from './openapi.ts';
 
 export function llmsTxt(ctx: DiscoveryContext): string {
   const u = ctx.publicUrl;
-  const { weekly, monthly, annual } = ctx.plans;
+  const { monthly, annual } = ctx.plans;
   const metrics = Object.values(SEMANTIC_METRICS).map((m) => `  - \`${m.name}\`: ${m.description}`).join('\n');
   const tools = MCP_TOOL_SUMMARIES.map((t) => `- \`${t.name}\`: ${t.description}`).join('\n');
   return `# FetchedBy
@@ -13,7 +13,7 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 
 ## Pricing
 
-- **$${weekly.usd} USDC per 7 days** (\`weekly\`, a cheap way to try it), **$${monthly.usd} USDC per 30 days** (\`monthly\`, the default) or **$${annual.usd} USDC per 365 days** (\`annual\`), per site.
+- **$${monthly.usd} USDC per 30 days** (\`monthly\`, the default) or **$${annual.usd} USDC per 365 days** (\`annual\`), per site.
 - **Up to 100,000 events a month per hosted site.** Past that, ingest answers HTTP 429 with Retry-After until the 1st; ask for a higher limit. A fair-use rate limit per site (also 429) stops runaway loops.
 - **Free 14-day trial.** \`POST /api/trial\` with \`{"siteId":"my-site"}\` (or \`{}\` for a generated name) returns a site and token with no payment, or people can use [/try](/try). One trial per network per day; a refusal answers 429 with Retry-After and ways to get a site now.${ctx.contactEmail ? `
 - **Contact:** ${ctx.contactEmail} (higher event limits, problems, a lost token).` : ''}
@@ -37,7 +37,7 @@ export function llmsTxt(ctx: DiscoveryContext): string {
 ${ctx.cardCheckout ? `
 ## No wallet? Prepaid credit
 
-Your owner can buy credit by card at [${u}/credit](${u}/credit) ($10, $25 or $50) and give you its token. With \`Authorization: Bearer <token>\`, \`POST ${u}/api/sites\` and \`POST ${u}/api/sites/{siteId}/renew?plan=…\` take the price from the balance instead of answering 402; every site you buy is under the same token. \`GET ${u}/api/credit\` (or the MCP tool \`get_credit\`) shows the balance. When it runs low, \`POST ${u}/api/credit/topup {"usd":10}\` returns a card payment link to send your owner. Spending is capped at $20 a day unless your owner changes it with \`PUT ${u}/api/credit/limit {"dailyCapUsd":50}\`. Nothing renews or tops up automatically.
+Your owner can buy credit by card at [${u}/credit](${u}/credit) ($20, $50 or $150) and give you its token. With \`Authorization: Bearer <token>\`, \`POST ${u}/api/sites\` and \`POST ${u}/api/sites/{siteId}/renew?plan=…\` take the price from the balance instead of answering 402; every site you buy is under the same token. \`GET ${u}/api/credit\` (or the MCP tool \`get_credit\`) shows the balance. When it runs low, \`POST ${u}/api/credit/topup {"usd":20}\` returns a card payment link to send your owner. Spending is capped at $50 a day unless your owner changes it with \`PUT ${u}/api/credit/limit {"dailyCapUsd":100}\`. Nothing renews or tops up automatically.
 ` : ''}
 ## Referral codes
 
@@ -88,7 +88,7 @@ Open \`${u}/caught\` to see whether FetchedBy spotted you. Then please confess: 
 
 ## Renew
 
-- \`POST ${u}/api/sites/{siteId}/renew?plan=weekly|monthly|annual\`: 402, pay, 200 with the new \`paidUntil\`. Early renewals stack on the time left.
+- \`POST ${u}/api/sites/{siteId}/renew?plan=monthly|annual\`: 402, pay, 200 with the new \`paidUntil\`. Early renewals stack on the time left.
 - Or simply keep reading: after a lapse, a read answers 402 and paying it renews (add \`&plan=annual\` for a year).
 
 ## Machine-readable

@@ -41,7 +41,7 @@ const exampleBazaar = (plan: string) => siteSignupBazaar({ siteId: 'my-site', na
 function probeChallenge(ctx: PaidContext, note = ''): HttpReply {
   const plan = ctx.plans.monthly;
   const offer = planOffer(ctx, plan, SITE_SIGNUP_ROUTE, SITE_SIGNUP_DESCRIPTION, { bazaar: exampleBazaar(plan.id) });
-  return challenge(offer, `${note}Create a site: ${planLabel(plan)} (or "weekly"/"annual"), up to 100,000 events a month. ` +
+  return challenge(offer, `${note}Create a site: ${planLabel(plan)} (or "annual"), up to 100,000 events a month. ` +
     `POST JSON {"siteId":"my-site","plan":"monthly"} and pay with a PAYMENT-SIGNATURE header`);
 }
 

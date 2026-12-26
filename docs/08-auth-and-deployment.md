@@ -20,7 +20,7 @@ FetchedBy separates **public collection endpoints** from **authenticated analyti
 | `GET /buy/usdc`, `GET /buy/usdc/renew?site=…` | Public | Buy or renew a site with USDC from a browser wallet (x402, signed in the wallet) |
 | `GET /`, `/api/overview`, `/api/metric/*`, `/api/events` | Session cookie or `Bearer` token | Dashboard & queries (checked against `site_memberships`) |
 | `GET/POST/DELETE /api/sites`, `/api/users` | `owner` role | Site & user management |
-| `POST /api/sites` (no credentials) | x402 payment (`PAYMENT-SIGNATURE`) | Agent self-sign-up: new site + site-scoped token ($2/7 days, $5/30 days, $50/365 days) |
+| `POST /api/sites` (no credentials) | x402 payment (`PAYMENT-SIGNATURE`) | Agent self-sign-up: new site + site-scoped token ($15/30 days, $150/365 days) |
 | `POST /api/sites/{siteId}/renew` | x402 payment | Extend a paid site's plan |
 | `GET /llms.txt`, `/openapi.json`, `/.well-known/x402`, `/agents.json`, `/robots.txt` | Public | Agent discovery |
 

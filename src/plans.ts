@@ -1,4 +1,4 @@
-export const PLAN_IDS = ['weekly', 'monthly', 'annual'] as const;
+export const PLAN_IDS = ['monthly', 'annual'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export interface Plan { id: PlanId; usd: number; days: number }
@@ -7,9 +7,8 @@ const DAY_MS = 86_400_000;
 
 export function plansFromEnv(env: NodeJS.ProcessEnv = process.env): Record<PlanId, Plan> {
   return {
-    weekly: { id: 'weekly', usd: Number(env.X402_WEEKLY_USD || '2'), days: 7 },
-    monthly: { id: 'monthly', usd: Number(env.X402_MONTHLY_USD || '5'), days: 30 },
-    annual: { id: 'annual', usd: Number(env.X402_ANNUAL_USD || '50'), days: 365 },
+    monthly: { id: 'monthly', usd: Number(env.X402_MONTHLY_USD || '15'), days: 30 },
+    annual: { id: 'annual', usd: Number(env.X402_ANNUAL_USD || '150'), days: 365 },
   };
 }
 

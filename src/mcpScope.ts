@@ -56,7 +56,7 @@ export function userAccess(
     sites,
     rotateToken,
     trackingEditor: ownerEditor(store, user, `API token of ${user.email}`),
-    credit: () => creditSummary(store, user.id, publicUrl) ?? { balanceUsd: 0, note: `No credit yet. Your owner can buy some at ${publicUrl}/credit, or POST ${publicUrl}/api/credit/topup {"usd":10} for a payment link.` },
+    credit: () => creditSummary(store, user.id, publicUrl) ?? { balanceUsd: 0, note: `No credit yet. Your owner can buy some at ${publicUrl}/credit, or POST ${publicUrl}/api/credit/topup {"usd":20} for a payment link.` },
     defaultSiteId: () => {
       const own = sites();
       return own.length === 1 ? own[0].siteId : 'default';

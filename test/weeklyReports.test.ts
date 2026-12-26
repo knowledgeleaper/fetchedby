@@ -79,11 +79,11 @@ test('asking for the report by API needs a token for that site', () => withMail(
   }
 }));
 
-test('the buy page offers a week by card, the report, and says plans do not renew', () => withMail(async () => {
+test('the buy page offers 30 days by card, the report, and says plans do not renew', () => withMail(async () => {
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
     const page = (await call(store, 'GET', '/buy')).text;
-    assert.match(page, /value="weekly"[^>]*> \$2 for a week/);
+    assert.match(page, /value="monthly"[^>]*> \$15 for 30 days/);
     assert.match(page, /name="reports"/);
     assert.match(page, /<strong>Plans do not renew automatically\.<\/strong>/);
     assert.match((await call(store, 'GET', '/')).text, /<strong>No plan renews automatically\.<\/strong>/);

@@ -4,7 +4,7 @@ export const SITE_SIGNUP_ROUTE = '/api/sites';
 
 export const SITE_SIGNUP_DESCRIPTION =
   'Create an FetchedBy analytics site: agent-native web analytics that separates humans, browser agents, AI ' +
-  'fetchers, crawlers and MCP clients. Up to 100,000 events a month: $2/week, $5/30 days or $50/365 days. Returns the site and a ' +
+  'fetchers, crawlers and MCP clients. Up to 100,000 events a month: $15/30 days or $150/365 days. Returns the site and a ' +
   'Bearer API token scoped to it for /api/overview, /api/metric/* and /api/events. Guide: https://fetchedby.com/llms.txt';
 
 const EXAMPLE = {
@@ -30,7 +30,7 @@ const SCHEMA = {
             siteId: { type: 'string', description: 'Letters, numbers, ".", "_" or "-"; must not exist yet' },
             name: { type: 'string', description: 'Display name (default: siteId)' },
             domain: { type: 'string', description: 'The site\'s hostname, e.g. docs.example.com' },
-            plan: { type: 'string', enum: ['weekly', 'monthly', 'annual'], description: 'weekly (7 days), monthly (30 days, default) or annual (365 days)' },
+            plan: { type: 'string', enum: ['monthly', 'annual'], description: 'monthly (30 days, default) or annual (365 days)' },
           },
           required: ['siteId'],
         },
@@ -79,7 +79,7 @@ const RENEWAL_SCHEMA = {
         },
         queryParams: {
           type: 'object',
-          properties: { plan: { type: 'string', enum: ['weekly', 'monthly', 'annual'], description: 'Default monthly' } },
+          properties: { plan: { type: 'string', enum: ['monthly', 'annual'], description: 'Default monthly' } },
         },
         headers: { type: 'object', additionalProperties: { type: 'string' } },
       },

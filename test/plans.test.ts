@@ -13,15 +13,16 @@ async function buySite(store: AnalyticsStore, siteId: string, plan?: string) {
   return r.json as { token: string; plan: { id: string; paidUntil: string } };
 }
 
-test('weekly quotes $2, annual $50 for 365 days; monthly is the default at $5 for 30 days', async () => {
+test('annual quotes $150 for 365 days; monthly is the default at $15 for 30 days; weekly is no longer sold', async () => {
   const restoreEnv = withEnv(facilitatorEnv);
   const fac = stubFacilitator('ok');
   const store = new AnalyticsStore(':memory:', 'salt');
   try {
     const quote = await call(store, 'POST', '/api/sites', { siteId: 'yearly', plan: 'annual' });
-    assert.equal(quote.json.accepts[0].amount, '50000000');
+    assert.equal(quote.json.accepts[0].amount, '150000000');
+    assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'week', plan: 'weekly' })).status, 400);
     assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'bad', plan: 'daily' })).status, 400);
-    assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'trial', plan: 'weekly' })).json.accepts[0].amount, '2000000');
+    assert.equal((await call(store, 'POST', '/api/sites', { siteId: 'trial', plan: 'monthly' })).json.accepts[0].amount, '15000000');
 
     const annual = await buySite(store, 'yearly', 'annual');
     assert.ok(Math.abs(Date.parse(annual.plan.paidUntil) - (Date.now() + 365 * DAY)) < 60_000);
@@ -50,8 +51,8 @@ test('a lapsed site keeps collecting events, answers reads with 402, and paying 
     const blocked = await call(store, 'GET', '/api/overview?siteId=lapsing', undefined, auth);
     assert.equal(blocked.status, 402);
     assert.match(blocked.json.error, /still being collected/);
-    assert.equal(blocked.json.accepts[0].amount, '5000000');
-    assert.equal((await call(store, 'GET', '/api/events?siteId=lapsing&plan=annual', undefined, auth)).json.accepts[0].amount, '50000000');
+    assert.equal(blocked.json.accepts[0].amount, '15000000');
+    assert.equal((await call(store, 'GET', '/api/events?siteId=lapsing&plan=annual', undefined, auth)).json.accepts[0].amount, '150000000');
 
     const renewed = await call(store, 'GET', '/api/events?siteId=lapsing', undefined, { ...auth, 'PAYMENT-SIGNATURE': paymentHeader('renew-1') });
     assert.equal(renewed.status, 200);
@@ -106,10 +107,10 @@ test('agents can discover the API: llms.txt, openapi.json, /.well-known/x402, ag
   try {
     const llms = await call(store, 'GET', '/llms.txt');
     assert.equal(llms.status, 200);
-    assert.match(llms.text, /\$5 USDC per 30 days/);
+    assert.match(llms.text, /\$15 USDC per 30 days/);
     assert.match(llms.text, /100,000 events a month/);
     const spec = (await call(store, 'GET', '/openapi.json')).json;
-    assert.equal(spec.paths['/api/sites'].post['x-payment-info'].price.amount, '5.000000');
+    assert.equal(spec.paths['/api/sites'].post['x-payment-info'].price.amount, '15.000000');
     assert.deepEqual(spec.paths['/api/ingest'].post.security, []);
     const wellKnown = (await call(store, 'GET', '/.well-known/x402')).json;
     assert.deepEqual(wellKnown.resources, ['https://fetchedby.com/api/sites']);

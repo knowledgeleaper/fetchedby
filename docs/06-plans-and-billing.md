@@ -13,10 +13,9 @@ A hosted site on fetchedby.com is paid for per site, in advance. **Nothing renew
 |---|---|---|
 | Free trial | 14 days, every feature | No payment |
 | Free | After the trial, for as long as you like | No payment |
-| Weekly | $2 per 7 days | Card, or USDC over x402 |
-| Monthly | $5 per 30 days | Card, or USDC over x402 |
-| Yearly | $50 per 365 days | Card, or USDC over x402 |
-| Agency bundle | $25 per 30 days for up to 10 sites on one account | Card |
+| Monthly | $15 per 30 days | Card, or USDC over x402 |
+| Yearly | $150 per 365 days | Card, or USDC over x402 |
+| Agency bundle | $49 per 30 days for up to 10 sites on one account | Card |
 
 Paid plans, the agency bundle and the trial cover **up to 100,000 events a month** per site and keep full history. The free plan covers **up to 10,000 events a month** and keeps **the last 30 days**: anything older is deleted.
 
@@ -33,7 +32,7 @@ flowchart LR
 
 ## Agency bundle
 
-An account that manages several client sites can buy the agency bundle at [/buy/agency](https://fetchedby.com/buy/agency) while signed in: $25 for 30 days, covering up to 10 sites. The account's existing sites move onto it, oldest first, and more can be added from the dashboard's **+ Add Site** button or with `POST /api/sites` (no payment needed while a slot is free). Buying again adds 30 days. When the bundle runs out, its sites lapse like any paid plan.
+An account that manages several client sites can buy the agency bundle at [/buy/agency](https://fetchedby.com/buy/agency) while signed in: $49 for 30 days, covering up to 10 sites. The account's existing sites move onto it, oldest first, and more can be added from the dashboard's **+ Add Site** button or with `POST /api/sites` (no payment needed while a slot is free). Buying again adds 30 days. When the bundle runs out, its sites lapse like any paid plan.
 
 ## Free trial
 
@@ -71,11 +70,11 @@ curl -i -X POST https://fetchedby.com/api/sites \
 # 402 Payment Required … retry with PAYMENT-SIGNATURE → 201 {"site":…,"token":"ap_agent_…","tracker":"<script …>"}
 ```
 
-`"plan"` is `weekly`, `monthly` (the default) or `annual`. Payment is USDC on Base. To renew, `POST /api/sites/{siteId}/renew?plan=…` and pay the 402 it returns.
+`"plan"` is `monthly` (the default) or `annual`. Payment is USDC on Base. To renew, `POST /api/sites/{siteId}/renew?plan=…` and pay the 402 it returns.
 
 ## Prepaid credit for agents
 
-If your agent has no crypto wallet, buy credit by card at [/credit](/credit): $10, $25 or $50. You get an API token once; give it to the agent. With that token, buying or renewing a site takes the price from the balance instead of asking for an x402 payment, and every site the agent buys sits under the same token.
+If your agent has no crypto wallet, buy credit by card at [/credit](/credit): $20, $50 or $150. You get an API token once; give it to the agent. With that token, buying or renewing a site takes the price from the balance instead of asking for an x402 payment, and every site the agent buys sits under the same token.
 
 ```mermaid title="How an agent spends prepaid credit"
 flowchart LR
@@ -96,7 +95,7 @@ curl https://fetchedby.com/api/credit -H "Authorization: Bearer $TOKEN"
 ```
 
 - **Nothing renews or tops up automatically.** A lapsed site never takes credit by itself; the agent asks to renew.
-- **Daily cap:** an agent can spend at most $20 a day by default, so a leaked token can't drain the balance. Change it with `PUT /api/credit/limit {"dailyCapUsd": 50}`, or `null` for no cap.
+- **Daily cap:** an agent can spend at most $50 a day by default, so a leaked token can't drain the balance. Change it with `PUT /api/credit/limit {"dailyCapUsd": 100}`, or `null` for no cap.
 - **Topping up:** `POST /api/credit/topup {"usd":10}` returns a card payment link the agent can send you; the credit goes to the same account.
 - **Credit never expires.** Unused credit can be refunded within 30 days of buying it. Credit only pays for FetchedBy and can't be withdrawn or transferred.
 - The dashboard shows the balance, and agents can read it over MCP with `get_credit`.
