@@ -3,8 +3,8 @@ import type { CheckWatch } from './checkWatches.ts';
 import { e, emailPage, MUTED, P } from './emailLayout.ts';
 import type { MailMessage } from './sesMail.ts';
 
-const BUTTON = 'display:inline-block;padding:10px 18px;background:#0d0f0c;color:#d4ff3a;text-decoration:none;border-radius:6px;font-weight:700;';
-const ICON: Record<string, string> = { good: '✓', warn: '!', bad: '✕', info: 'i' };
+export const BUTTON = 'display:inline-block;padding:10px 18px;background:#0d0f0c;color:#d4ff3a;text-decoration:none;border-radius:6px;font-weight:700;';
+export const ICON: Record<string, string> = { good: '✓', warn: '!', bad: '✕', info: 'i' };
 
 export const watchUrls = (publicUrl: string, watch: Pick<CheckWatch, 'token' | 'url' | 'goal'>) => ({
   confirm: `${publicUrl}/check/watch/confirm?t=${encodeURIComponent(watch.token)}`,
@@ -14,7 +14,7 @@ export const watchUrls = (publicUrl: string, watch: Pick<CheckWatch, 'token' | '
 
 const host = (url: string) => new URL(url).hostname;
 const checkName = (goal: string) => (goal === 'out' ? 'keep-AI-out check' : 'AI check');
-const outOf10 = (score: number) => `${Number.isInteger(score) ? score : score.toFixed(1)}/10`;
+export const outOf10 = (score: number) => `${Number.isInteger(score) ? score : score.toFixed(1)}/10`;
 
 export function watchConfirmEmail(watch: CheckWatch, publicUrl: string): MailMessage {
   const { confirm } = watchUrls(publicUrl, watch);

@@ -14,6 +14,9 @@ import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
 import type { SelfTagOptions } from './selfTracking.ts';
 import { renderTrialPage, renderTrialStarted } from './trialPage.ts';
+import { welcomeCheck } from './trialWelcomeCheck.ts';
+import { contactConfirm, reportConfirm, trialWelcomeEmail } from './trialWelcomeEmail.ts';
+import { type PageFetcher, safeFetch } from './safeFetch.ts';
 import { trialRefusal } from './trialRefusal.ts';
 
 export interface TrialRouteIo {
@@ -29,6 +32,7 @@ export interface TrialRouteIo {
   sessionCookie: (userId: number) => string;
   // A referral code from the visitor's cookie, or ''
   cookieRef: string;
+  fetchPage?: PageFetcher;
 }
 
 const field = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -67,12 +71,17 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
     email: request.email || null, reports: request.reports, referrer, detail: 'Started from the /try form' });
   // Someone mid-way through connecting an app is signed in, so the approval page they return to only needs Allow
   const signedIn = Boolean(request.email && request.password) || Boolean(connect);
-  const reportNote = io.mailer && request.reports
-    ? (await requestWeeklyReport({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.siteId, request.email)).message
+  const mail = io.mailer ? { store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl } : null;
+  const check = mail && request.email ? await welcomeCheck(request.domain, io.fetchPage ?? safeFetch) : null;
+  const u = io.ctx.publicUrl;
+  const reportNote = mail && request.reports
+    ? (await requestWeeklyReport(mail, outcome.siteId, request.email,
+      check ? (token) => trialWelcomeEmail(request.email, outcome.siteId, check, reportConfirm(u, token), u) : undefined)).message
     : undefined;
   // With the report ticked, its confirmation link also confirms the recovery email, so the owner gets one email, not two
-  if (io.mailer && request.email && request.reports) noteRecoveryEmail(io.ctx.store, outcome.userId, request.email);
-  else if (io.mailer && request.email) await requestRecoveryEmail({ store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl }, outcome.userId, request.email);
+  if (mail && request.email && request.reports) noteRecoveryEmail(io.ctx.store, outcome.userId, request.email);
+  else if (mail && request.email) await requestRecoveryEmail(mail, outcome.userId, request.email,
+    check ? (token) => trialWelcomeEmail(request.email, outcome.siteId, check, contactConfirm(u, token), u) : undefined);
   const headers: Record<string, string> = signedIn ? { 'set-cookie': io.sessionCookie(outcome.userId) } : {};
   send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links, continueTo: connect,
     headTags: io.headTags({ path: '/try/started', conversion: { name: 'signup', props: { via: 'trial' }, once: outcome.siteId } }) }), headers);

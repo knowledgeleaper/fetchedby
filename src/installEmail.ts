@@ -2,10 +2,13 @@ import { e, emailPage, MUTED, P } from './emailLayout.ts';
 import type { QuietTrial } from './installNudgeLog.ts';
 import type { MailMessage } from './sesMail.ts';
 
-const CODE = 'display:block;padding:10px 12px;background:#f6f8fa;border:1px solid #e6e8eb;border-radius:6px;font-family:Consolas,Monaco,monospace;font-size:13px;white-space:pre-wrap;word-break:break-all;';
+export const CODE = 'display:block;padding:10px 12px;background:#f6f8fa;border:1px solid #e6e8eb;border-radius:6px;font-family:Consolas,Monaco,monospace;font-size:13px;white-space:pre-wrap;word-break:break-all;';
+
+export const trackerTag = (publicUrl: string, siteId: string) =>
+  `<script defer src="${publicUrl}/tracker.js" data-site="${siteId}" data-endpoint="${publicUrl}/api/ingest"></script>`;
 
 export function installEmail(to: string, site: QuietTrial, publicUrl: string, contactEmail?: string): MailMessage {
-  const tag = `<script defer src="${publicUrl}/tracker.js" data-site="${site.siteId}" data-endpoint="${publicUrl}/api/ingest"></script>`;
+  const tag = trackerTag(publicUrl, site.siteId);
   const where = site.domain ? `on ${site.domain}` : 'on your site';
   const subject = `${site.name}: FetchedBy hasn't seen a visit yet`;
   const lead = `Your FetchedBy trial started two days ago, but no visits have arrived ${where} yet. That almost always means the tracking tag isn't installed. It takes a couple of minutes:`;

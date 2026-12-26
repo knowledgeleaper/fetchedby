@@ -30,13 +30,14 @@ export function noteRecoveryEmail(store: AnalyticsStore, userId: number, email: 
   if (looksLikeEmail(email)) accountContactsFor(store.db).request(userId, email);
 }
 
-export async function requestRecoveryEmail(ctx: AccountMailContext, userId: number, email: string): Promise<Answer> {
+export async function requestRecoveryEmail(ctx: AccountMailContext, userId: number, email: string,
+  compose = (token: string): MailMessage => contactConfirmationEmail(email, token, ctx.publicUrl)): Promise<Answer> {
   const bad = badEmail(email);
   if (bad) return bad;
   const asked = accountContactsFor(ctx.store.db).request(userId, email);
   if (asked.kind === 'confirmed') return { status: 200, message: `${email} is already this account's confirmed recovery email.` };
   if (asked.kind === 'recently_asked') return { status: 202, message: `A confirmation link was already sent to ${email} in the last hour.` };
-  if (!(await mailed(ctx, contactConfirmationEmail(email, asked.token, ctx.publicUrl)))) {
+  if (!(await mailed(ctx, compose(asked.token)))) {
     return { status: 502, message: 'The confirmation email could not be sent. Try again in a few minutes.' };
   }
   return { status: 202, message: `Sent a confirmation link to ${email}. Until it's clicked, the address can't be used to recover the account.` };
