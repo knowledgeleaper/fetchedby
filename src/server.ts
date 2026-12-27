@@ -42,6 +42,7 @@ import { creditRoute } from './creditRoutes.ts';
 import { legacyHostsFromEnv, movedTo } from './legacyHost.ts';
 import { amIBotLlmsTxt, renderAmIBotPage } from './amIBotPage.ts';
 import { BOT_CHECK_PAGE_PATH, botCheckHostsFromEnv, botCheckRoute, WHOAMI_PATH } from './botCheckHost.ts';
+import { pathWithLinkTags } from './linkTags.ts';
 import { answerWhoAmI } from './whoAmI.ts';
 import { shareImage } from './shareImages.ts';
 import { mcpServerCard, SERVER_CARD_PATH } from './mcpServerCard.ts';
@@ -724,7 +725,7 @@ export async function handleAnalyticsRequest(
     const traceId = recordOwnRequest(store, req, BOT_CHECK_PAGE_PATH, 200);
     // no-store: each load carries its own trace id
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(renderAmIBotPage(publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl, { path: BOT_CHECK_PAGE_PATH }), ctx.publicUrl));
+    res.end(renderAmIBotPage(publicLinks(ctx), selfTrackerTags(traceId, ctx.publicUrl, { path: pathWithLinkTags(BOT_CHECK_PAGE_PATH, req.url) }), ctx.publicUrl));
     return;
   }
 

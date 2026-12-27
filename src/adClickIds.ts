@@ -4,6 +4,8 @@ const CLICK_ID_SOURCES: Array<[string, string]> = [
   ['msclkid', 'bing'], ['ttclid', 'tiktok'], ['twclid', 'x'], ['li_fat_id', 'linkedin'],
 ];
 
+export const CLICK_ID_PARAMS = CLICK_ID_SOURCES.map(([id]) => id);
+
 export const clickIdSource = (params: URLSearchParams) => CLICK_ID_SOURCES.find(([id]) => params.has(id))?.[1];
 
 // The same rule over stored paths, so page views recorded before a tag was read still get their source

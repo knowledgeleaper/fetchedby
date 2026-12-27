@@ -71,6 +71,6 @@ export interface SelfTagOptions { path?: string; conversion?: Conversion }
 
 export function selfTrackerTags(traceId: string | undefined, publicUrl: string, opts: SelfTagOptions = {}): string {
   const trace = traceId ? `<meta name="agentpulse-trace" content="${traceId}">` : '';
-  const path = opts.path ? ` data-path="${opts.path}"` : '';
+  const path = opts.path ? ` data-path="${opts.path.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"` : '';
   return `${trace}<script defer src="/tracker.js?v=${trackerVersion}" data-site="${selfSiteId()}" data-endpoint="${publicUrl}/api/ingest"${path}></script>${opts.conversion ? conversionScript(opts.conversion) : ''}`;
 }
