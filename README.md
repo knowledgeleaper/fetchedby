@@ -20,7 +20,7 @@ Traditional trackers like Matomo treat browser JavaScript as the primary truth a
 The hosted MCP server is `https://fetchedby.com/mcp` (listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `com.fetchedby/analytics`). All of its tools are read-only.
 
 - **Claude.ai / Claude Desktop:** Settings → Connectors → Add custom connector → `https://fetchedby.com/mcp`, then approve on the FetchedBy page that opens.
-- **ChatGPT:** add `https://fetchedby.com/mcp` as a connector in developer mode and approve it the same way.
+- **ChatGPT:** add the [FetchedBy app](https://chatgpt.com/plugins/plugin_asdk_app_6b21c07bdeb081919893a0a3d25a0f69) from ChatGPT's app directory and approve it the same way.
 - **Claude Code:** `claude mcp add --transport http fetchedby https://fetchedby.com/mcp --header "Authorization: Bearer <your API token>"`
 
 Then ask things like "Which AI agents visited my site this week?" or "Where did yesterday's visitors come from, people vs agents?" No account yet? [Start a free trial](https://fetchedby.com/try).

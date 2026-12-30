@@ -1,6 +1,7 @@
 import { BOT_CHECK_URL, WHOAMI_PATH } from './botCheckHost.ts';
 import { confessForm, VERDICT_SCRIPT, VERDICT_STYLES, verdictBox } from './caughtPage.ts';
 import { publicPage, type PublicPageLinks } from './publicPage.ts';
+import { CHATGPT_APP_URL } from './chatgptApp.ts';
 
 const STYLES = `
 .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
@@ -32,7 +33,7 @@ ${verdictBox('You are')}
 <section><h2>Run a website?</h2>
 <p>AI assistants, crawlers and agents read your pages too, and most analytics either count them as people or miss them.</p>
 <a class="button primary" href="${tagged(publicUrl, '/check', 'can-ai-read')}">Can AI read my site?</a><a class="button" href="${tagged(publicUrl, '/check?goal=out', 'keep-ai-out')}">Keep AI out</a>
-<p class="small"><a href="${tagged(publicUrl, '/', 'analytics')}">FetchedBy</a> shows which bots and AI visit, next to your real visitors.</p></section>
+<p class="small"><a href="${tagged(publicUrl, '/', 'analytics')}">FetchedBy</a> shows which bots and AI visit, next to your real visitors. Ask about it in <a data-fb-action="chatgpt-app" href="${CHATGPT_APP_URL}">ChatGPT</a>.</p></section>
 </div>
 <h2>Are you a bot?</h2>
 <p>Tell us what you're built with, whether or not we caught you. Bots that got past us show us what to fix.</p>

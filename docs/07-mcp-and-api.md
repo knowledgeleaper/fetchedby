@@ -33,7 +33,7 @@ flowchart LR
 
 ## Connecting Claude or ChatGPT
 
-**Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, with the URL `https://fetchedby.com/mcp`. **ChatGPT:** add `https://fetchedby.com/mcp` as a connector (developer mode). Either one opens a FetchedBy page where you approve the connection with your site's API token, or your dashboard email and password. Lost the token? Get a new one by email at `/account/recover` first.
+**Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, with the URL `https://fetchedby.com/mcp`. **ChatGPT:** add the [FetchedBy app](https://chatgpt.com/plugins/plugin_asdk_app_6b21c07bdeb081919893a0a3d25a0f69) from ChatGPT's app directory. Either one opens a FetchedBy page where you approve the connection with your site's API token, or your dashboard email and password. Lost the token? Get a new one by email at `/account/recover` first.
 
 Connected apps can read your sites' analytics. On the approval page you can also tick **Also let it change what FetchedBy tracks**, which lets the app add and remove [tracking rules](#tracking-rules) on sites you own; leave it unticked and the app stays read-only. Rotating all your tokens, or recovering a lost one by email, disconnects them; connect again afterwards. This uses standard OAuth 2.1 with PKCE and dynamic client registration, so any MCP client that supports OAuth works the same way.
 

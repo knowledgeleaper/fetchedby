@@ -1,4 +1,5 @@
 import { agencyOfferFromEnv } from './agencyBundle.ts';
+import { CHATGPT_APP_URL } from './chatgptApp.ts';
 import type { DemoData } from './demoData.ts';
 import type { Plan, PlanId } from './plans.ts';
 import { escapeHtml, formatCount, publicPage, type PublicPageLinks } from './publicPage.ts';
@@ -41,14 +42,14 @@ export function renderLandingPage(opts: {
   const body = `
 <h1>AI agents are visiting your site. See what they do there.</h1>
 <p class="lede">Which assistants read your pages, which agents try to buy, where they fail, and which ones send you customers. Shown next to your real human numbers, with advice on what to fix each week.</p>
-<p class="actions">${opts.cardCheckout ? '<a class="button primary" href="/try">Try it free for 14 days</a>' : ''}<a class="button" href="/demo">See live data</a><a class="button" href="/check">Can AI read my site?</a></p>
+<p class="actions">${opts.cardCheckout ? '<a class="button primary" href="/try">Try it free for 14 days</a>' : ''}<a class="button" href="/demo">See live data</a><a class="button" href="/check">Can AI read my site?</a><a class="button" data-fb-action="chatgpt-app" href="${CHATGPT_APP_URL}">Use it in ChatGPT</a></p>
 <p class="vs"><strong>Already on Cloudflare?</strong> It shows you the bots, and your analytics shows the clicks. FetchedBy shows the AI answers that used your pages without sending a click, and the AI agents your analytics count as people.</p>
 ${liveLine(opts.week)}
 <p class="small"><a href="/stories/three-tools-three-answers">Cloudflare said no bots. Google Analytics said bot farms. Here's what really visited one small shop's site →</a></p>
 <ul class="plain benefits">
   <li><strong>Your real audience.</strong> People counted separately from bots and agents, so your numbers stop overstating your reach.</li>
   <li><strong>Agents in action.</strong> What they click and submit, and where your checkout or forms fail them.</li>
-  <li><strong>What to do next.</strong> Weekly advice from your own data, and answers in Claude or ChatGPT through the MCP connector.</li>
+  <li><strong>What to do next.</strong> Weekly advice from your own data, and answers in Claude, or in ChatGPT through the <a href="${CHATGPT_APP_URL}">FetchedBy app</a>.</li>
 </ul>
 ${opts.cardCheckout ? `<p class="cta"><a class="button" href="/try">Try it free for 14 days</a><span class="muted small">No card. Then $${monthly.usd} for 30 days or $${annual.usd} a year, or <a href="/buy">buy now</a>. <strong>Nothing renews automatically.</strong></span></p>
 ` : ''}<p class="muted">Not sure AI can read your site at all? <a href="/check">Run the free check</a>: no sign-up, about ten seconds.</p>
