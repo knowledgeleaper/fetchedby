@@ -27,7 +27,7 @@ function credentials(signedInAs: string | undefined): string {
 
 function newAccount(c: ConsentPageInput): string {
   const href = `/try?connect=${encodeURIComponent(authorizePath(c.params))}`;
-  return `<p class="cta"><strong>No FetchedBy account yet?</strong> <a class="button" data-fb-action="connect-trial" href="${escapeHtml(href)}">Start a free trial</a><span class="small muted">14 days, no card. You come straight back here to finish connecting ${escapeHtml(c.clientName)}.</span></p>
+  return `<p class="cta"><strong>New to FetchedBy?</strong> <a class="button" data-fb-action="connect-trial" href="${escapeHtml(href)}">Create a free account</a><span class="small muted">Takes a few seconds, no card. You come straight back here to finish connecting ${escapeHtml(c.clientName)}.</span></p>
 <p class="small muted">Already have an account? Sign in below.</p>
 `;
 }

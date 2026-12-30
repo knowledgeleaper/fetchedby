@@ -152,9 +152,13 @@ test('someone without an account starts a trial from the approval page and comes
     assert.ok(href, 'the signed-out approval page offers a trial');
 
     const trialPage = await call(store, 'GET', href!);
-    assert.match(trialPage.text, /finish connecting/);
+    assert.match(trialPage.text, /One step to connect Claude/);
+    assert.doesNotMatch(trialPage.text, /name="password"|name="ref"|Suggest another/, 'only the fields connecting needs');
+    assert.doesNotMatch(trialPage.text, /class="try"/, 'no header link that drops the connection');
     const connect = new URL(href!, 'https://x').searchParams.get('connect')!;
     assert.match(trialPage.text, /name="connect"/);
+    const siteId = trialPage.text.match(/name="siteId" value="([^"]+)"/)?.[1];
+    assert.ok(siteId, 'a site ID is chosen for them');
 
     const started = await call(store, 'POST', '/try', `siteId=connect-trial&connect=${encodeURIComponent(connect)}`, { ...FORM, 'cf-connecting-ip': '198.51.100.9' });
     assert.equal(started.status, 201);
@@ -165,7 +169,7 @@ test('someone without an account starts a trial from the approval page and comes
 
     const approval = await call(store, 'GET', back!, undefined, { cookie });
     assert.match(approval.text, /Signed in as/);
-    assert.doesNotMatch(approval.text, /Start a free trial/);
+    assert.doesNotMatch(approval.text, /Create a free account/);
     const allowed = await call(store, 'POST', '/oauth/authorize', `${authorizeQuery(clientId, challenge)}&decision=allow`, { ...FORM, cookie });
     assert.equal(allowed.status, 302);
     assert.ok(new URL(allowed.headers.location).searchParams.get('code'));

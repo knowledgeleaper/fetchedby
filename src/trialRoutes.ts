@@ -1,7 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { noteRecoveryEmail, requestRecoveryEmail } from './accountRecovery.ts';
 import { notifyAdmin } from './adminNotifier.ts';
-import { connectReturnPath } from './connectReturn.ts';
+import { connectClientId, connectReturnPath } from './connectReturn.ts';
+import { renderConnectTrialPage } from './connectTrialPage.ts';
+import { oauthClientsFor } from './oauthClients.ts';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
@@ -51,6 +53,11 @@ function trialRequest(source: Record<string, unknown>): TrialRequest {
 
 const freeSiteId = (io: TrialRouteIo) => suggestSiteId((id) => Boolean(io.ctx.store.getSite(id)));
 
+function connectPage(io: TrialRouteIo, connect: string, form: { domain?: string; email?: string; error?: string; headTags?: string } = {}): string {
+  const clientName = oauthClientsFor(io.ctx.store.db).get(connectClientId(connect))?.name ?? 'your app';
+  return renderConnectTrialPage({ clientName, connect, siteId: freeSiteId(io), links: io.links, ...form });
+}
+
 function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}): void {
   res.writeHead(status, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', ...headers });
   res.end(body);
@@ -62,8 +69,12 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   const connect = connectReturnPath(fields.connect);
   if (!io.mailer) request.reports = false;
   const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
+  if ('error' in outcome && connect) {
+    send(res, outcome.status, 'text/html', connectPage(io, connect, { domain: request.domain, email: request.email, error: outcome.error }));
+    return;
+  }
   if ('error' in outcome) {
-    send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error, connect }));
+    send(res, outcome.status, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { ...request, password: '' }, error: outcome.error }));
     return;
   }
   const referrer = attributeSignup(io.ctx.store.db, outcome.userId, request.ref || io.cookieRef);
@@ -125,7 +136,11 @@ async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
 export async function trialRoute(io: TrialRouteIo, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
   if (req.method === 'GET' && pathname === '/try') {
     const connect = connectReturnPath(new URL(req.url ?? '/', 'https://fetchedby.invalid').searchParams.get('connect'));
-    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { siteId: freeSiteId(io) }, headTags: io.headTags(), connect }));
+    if (connect) {
+      send(res, 200, 'text/html', connectPage(io, connect, { headTags: io.headTags() }));
+      return true;
+    }
+    send(res, 200, 'text/html', renderTrialPage({ days: TRIAL_DAYS, links: io.links, reports: Boolean(io.mailer), form: { siteId: freeSiteId(io) }, headTags: io.headTags() }));
     return true;
   }
   if (req.method === 'POST' && pathname === '/try') {

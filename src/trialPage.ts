@@ -6,15 +6,15 @@ import { escapeHtml, publicPage, type PublicPageLinks } from './publicPage.ts';
 const NOINDEX = '<meta name="robots" content="noindex">';
 const v = (s: string | undefined) => escapeHtml(s ?? '');
 
-export interface TrialPageInput { days: number; links: PublicPageLinks; reports: boolean; form?: Partial<TrialRequest>; error?: string; headTags?: string; connect?: string }
+export interface TrialPageInput { days: number; links: PublicPageLinks; reports: boolean; form?: Partial<TrialRequest>; error?: string; headTags?: string }
 
-export function renderTrialPage({ days, links, reports, form = {}, error, headTags = '', connect }: TrialPageInput): string {
+export function renderTrialPage({ days, links, reports, form = {}, error, headTags = '' }: TrialPageInput): string {
   const body = `
 <h1>Try FetchedBy free for ${days} days</h1>
 <p class="lede">No card and no payment details. You get a hosted site, an API token and the tracking tag straight away. Up to 100,000 events a month.</p>
-${connect ? '<p><strong>Then you go straight back to finish connecting your app.</strong></p>\n' : ''}${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <form class="buy" method="post" action="/try">
-${connect ? `<input type="hidden" name="connect" value="${escapeHtml(connect)}">\n` : ''}${siteIdField(form.siteId ?? '')}
+${siteIdField(form.siteId ?? '')}
 <label>Site name <small>Optional</small><input type="text" name="name" value="${v(form.name)}"></label>
 <label>Domain <small>Optional, e.g. example.com</small><input type="text" name="domain" value="${v(form.domain)}"></label>
 <label>Referral code <small>Optional, if someone sent you here</small><input type="text" name="ref" value="${v(form.ref)}" autocomplete="off"></label>

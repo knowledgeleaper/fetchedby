@@ -12,3 +12,5 @@ export function connectReturnPath(value: unknown): string | undefined {
 }
 
 export const authorizePath = (params: Record<string, string>) => `/oauth/authorize?${new URLSearchParams(params)}`;
+
+export const connectClientId = (connect: string) => new URLSearchParams(connect.split('?')[1] ?? '').get('client_id') ?? '';
