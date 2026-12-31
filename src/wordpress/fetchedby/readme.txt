@@ -4,7 +4,7 @@ Tags: analytics, ai, bots, crawlers, chatgpt
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -25,7 +25,7 @@ Not sure whether AI can read your site at all? The free check at https://fetched
 
 = External service =
 
-This plugin sends visit data to FetchedBy (https://fetchedby.com), or to your own FetchedBy server if you set one. For each page request it sends the page address, referrer, user agent, IP address, response status and a few request headers used to tell browsers from bots. FetchedBy keeps the network and country an address belongs to and a daily salted hash for counting unique visitors; it does not store the IP address itself. The page script stores nothing in the visitor's browser and sets no cookies; visits are grouped into sessions on the FetchedBy server.
+This plugin sends visit data to FetchedBy (https://fetchedby.com), or to your own FetchedBy server if you set one. For each page request it sends the page address and referrer with their query strings removed, except campaign tags such as utm_source, and the user agent, IP address, response status and a few request headers used to tell browsers from bots. FetchedBy keeps the network and country an address belongs to and a daily salted hash for counting unique visitors; it does not store the IP address itself. The page script stores nothing in the visitor's browser and sets no cookies; visits are grouped into sessions on the FetchedBy server.
 
 * Terms: https://fetchedby.com/terms
 * Privacy: https://fetchedby.com/privacy
@@ -49,6 +49,10 @@ Yes. Cached pages are served without WordPress running, so those visits are coun
 The page script loads with defer. The server-side report is sent after the page has been delivered where the server supports it (PHP-FPM), and otherwise with a half-second limit.
 
 == Changelog ==
+
+= 1.1.1 =
+* Sign-in, password reset, sign-up and activation pages (wp-login.php, wp-signup.php, wp-activate.php) are no longer reported.
+* Page addresses and referrers are sent without their query strings, except campaign tags (utm_* and ad click IDs), so reset keys, login names, tokens and nonces never leave the site.
 
 = 1.1.0 =
 * The page script is now loaded with wp_enqueue_script (deferred), so caching and optimisation plugins can handle it.

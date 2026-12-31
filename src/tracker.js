@@ -6,6 +6,7 @@
   var sessionsOff = script.getAttribute('data-sessions') === 'off';
   var traceMeta = document.querySelector('meta[name="agentpulse-trace"]');
   var traceId = traceMeta ? traceMeta.getAttribute('content') : undefined;
+  var TAG_PARAMS = ['utm', 'ref', 'source', 'rdt_cid', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'msclkid', 'ttclid', 'twclid', 'li_fat_id'];
 
   var points = [];
   var lastMove = null;
@@ -13,8 +14,18 @@
   var teleportClicks = 0;
   var scrollCount = 0;
   var startTime = Date.now();
+  var tagsOnly = script.getAttribute('data-query') === 'tags';
+  // With data-query="tags" only campaign tags leave the page, never a reset key or token in its address
+  function pagePath() {
+    if (!tagsOnly) return location.pathname + location.search;
+    var kept = location.search.slice(1).split('&').filter(function (pair) {
+      var name = decodeURIComponent(pair.split('=')[0]).toLowerCase();
+      return name.indexOf('utm_') === 0 || TAG_PARAMS.indexOf(name) !== -1;
+    });
+    return location.pathname + (kept.length ? '?' + kept.join('&') : '');
+  }
   // A page can name itself, e.g. to keep a payment reference in its address out of analytics
-  var currentPath = script.getAttribute('data-path') || location.pathname + location.search;
+  var currentPath = script.getAttribute('data-path') || pagePath();
   var sentInitial = false;
   var onFirstPage = true;
   var exitSent = false;
@@ -104,7 +115,8 @@
   // Moving between pages of the same site, with or without www, isn't where a visit came from
   function externalReferrer() {
     try {
-      return document.referrer && bare(new URL(document.referrer).host) !== bare(location.host) ? document.referrer : undefined;
+      if (!document.referrer || bare(new URL(document.referrer).host) === bare(location.host)) return undefined;
+      return tagsOnly ? document.referrer.split('?')[0].split('#')[0] : document.referrer;
     } catch (e) {
       return undefined;
     }
@@ -240,7 +252,7 @@
 
   // Single-page apps change pages without reloading: close the old page, open the new one
   function onRouteChange() {
-    var path = location.pathname + location.search;
+    var path = pagePath();
     if (path === currentPath) return;
     flushInitial();
     sendExit();

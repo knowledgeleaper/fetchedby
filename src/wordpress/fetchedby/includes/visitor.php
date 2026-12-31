@@ -36,8 +36,18 @@ function fetchedby_visitor_ip() {
 	return $remote;
 }
 
+// Sign-in, sign-up and activation pages carry login names and one-time keys in their addresses
+function fetchedby_is_account_page() {
+	if (function_exists('is_login') && is_login()) {
+		return true;
+	}
+	$pages  = array('wp-login.php', 'wp-signup.php', 'wp-activate.php');
+	$script = basename((string) fetchedby_request_value('SCRIPT_NAME'));
+	return in_array($script, $pages, true) || (isset($GLOBALS['pagenow']) && in_array($GLOBALS['pagenow'], $pages, true));
+}
+
 function fetchedby_is_counted_request() {
-	if (is_admin() || wp_doing_ajax() || wp_doing_cron()) {
+	if (is_admin() || wp_doing_ajax() || wp_doing_cron() || fetchedby_is_account_page()) {
 		return false;
 	}
 	if ((defined('REST_REQUEST') && REST_REQUEST) || (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) || (defined('WP_CLI') && WP_CLI)) {

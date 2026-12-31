@@ -29,7 +29,9 @@ function fetchedby_tracker_attributes($tag, $handle) {
 	if ($settings['ingest_key'] !== '') {
 		$ingest .= '?key=' . rawurlencode($settings['ingest_key']);
 	}
-	$attributes = sprintf(' data-site="%s" data-endpoint="%s"', esc_attr($settings['site_id']), esc_url($ingest));
+	// The page script reports this path instead of the address bar, so a key in the address never leaves the site
+	$path = fetchedby_without_private_query(fetchedby_request_value('REQUEST_URI') ?? '/');
+	$attributes = sprintf(' data-site="%s" data-endpoint="%s" data-path="%s" data-query="tags"', esc_attr($settings['site_id']), esc_url($ingest), esc_attr($path));
 	if (strpos($tag, ' defer') === false) {
 		$attributes .= ' defer';
 	}

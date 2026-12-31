@@ -68,22 +68,22 @@ test('GET /api/sessions needs a token that can read the site', async () => {
   }
 });
 
-function fakeBrowser(storage: Map<string, string>, attrs: Record<string, string> = {}) {
+function fakeBrowser(storage: Map<string, string>, attrs: Record<string, string> = {}, page: { search?: string; referrer?: string } = {}) {
   const sent: any[] = [];
   const listeners: Record<string, Array<() => void>> = {};
   const timers: Array<() => void> = [];
-  const location = { pathname: '/', search: '' };
-  const history = { pushState(_s: unknown, _t: string, path: string) { location.pathname = path; } };
+  const location = { pathname: '/', search: page.search ?? '', host: 'shop.test' };
+  const history = { pushState(_s: unknown, _t: string, path: string) { [location.pathname, location.search = ''] = path.split(/(?=\?)/); } };
   const on = (type: string, fn: () => void) => { (listeners[type] ??= []).push(fn); };
   const context: Record<string, any> = {
     document: {
       currentScript: { getAttribute: (k: string) => ({ 'data-site': 'site-1', 'data-endpoint': 'https://ap.test/api/ingest', ...attrs })[k] ?? null },
-      querySelector: () => null, referrer: '', visibilityState: 'visible', addEventListener: on,
+      querySelector: () => null, referrer: page.referrer ?? '', visibilityState: 'visible', addEventListener: on,
     },
     location, history,
     navigator: { webdriver: false, sendBeacon: (_url: string, blob: Blob) => { sent.push(blob); return true; } },
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) },
-    innerWidth: 1200, innerHeight: 800, crypto: globalThis.crypto, Blob, JSON, Date, Math, Number, Boolean,
+    innerWidth: 1200, innerHeight: 800, crypto: globalThis.crypto, Blob, JSON, URL, Date, Math, Number, Boolean,
     setTimeout: (fn: () => void) => timers.push(fn),
   };
   context.window = context;
@@ -106,6 +106,17 @@ test('the tracker stores nothing in the browser, sends no session id, and record
   assert.ok(events.every((e) => e.sessionId === undefined && e.sessionsOff === undefined && e.gpc === undefined));
   assert.equal(events[0].type, 'text/plain');
   assert.equal(storage.size, 0);
+});
+
+test('data-query="tags" keeps campaign tags and drops keys and tokens from the path and referrer', async () => {
+  const page = fakeBrowser(new Map(), { 'data-query': 'tags' }, { search: '?key=abc123&login=admin&utm_source=news&gclid=g1', referrer: 'https://mail.test/open?token=t1' });
+  page.runTimers();
+  page.history.pushState({}, '', '/account?nonce=n1&utm_campaign=jan');
+  page.fire('pagehide');
+  const events = await page.events();
+  assert.deepEqual(events.map((e) => e.path), ['/?utm_source=news&gclid=g1', '/?utm_source=news&gclid=g1', '/account?utm_campaign=jan', '/account?utm_campaign=jan']);
+  assert.equal(events[0].referrer, 'https://mail.test/open');
+  assert.doesNotMatch(JSON.stringify(events), /abc123|admin|n1|t1/);
 });
 
 test('data-sessions="off" asks the server for no sessions', async () => {
