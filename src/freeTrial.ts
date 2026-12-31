@@ -17,10 +17,9 @@ function invalid(store: AnalyticsStore, r: TrialRequest): string | null {
   if (!SITE_ID_PATTERN.test(r.siteId)) return SITE_ID_RULE;
   if (EXAMPLE_SITE_IDS.has(r.siteId)) return EXAMPLE_SITE_ID_RULE;
   if (store.getSite(r.siteId)) return takenMessage(store, r.siteId);
-  // Email and password are optional: the password adds a dashboard sign-in, the email that and the weekly report
+  // Email and password are optional: the email alone becomes the recovery address, with a password it also signs in
   if (!r.email && !r.password) return null;
   if (!looksLikeEmail(r.email)) return 'Enter your email address, or leave the email and password empty.';
-  if (!r.password && !r.reports) return 'Add a password for the dashboard, tick the weekly report, or leave the email empty.';
   if (!r.password) return null;
   if (r.password.length < 10) return 'Use a password of at least 10 characters, or leave it empty.';
   if (store.emailInUse(r.email)) return 'That email already has an account. Use another, or leave the password empty.';

@@ -14,12 +14,12 @@ const page = (status: number, body: string, type = 'text/html'): FetchedPage => 
 const shop: PageFetcher = async (url) => (new URL(url).pathname === '/robots.txt' ? page(200, 'User-agent: *\nAllow: /', 'text/plain') : page(200, ARTICLE));
 const down: PageFetcher = async (url) => ({ status: 0, url, headers: {}, body: '', error: 'ECONNREFUSED' });
 
-async function startTrial(body: string, fetchPage: PageFetcher) {
+async function startTrial(body: string, fetchPage: PageFetcher, onEnd: () => void = () => {}) {
   const store = new AnalyticsStore(':memory:', 'salt');
   const sent: MailMessage[] = [];
   const out = { status: 0 };
   const res = new PassThrough() as unknown as import('node:http').ServerResponse;
-  Object.assign(res, { writeHead: (s: number) => { out.status = s; return res; }, end: () => {} });
+  Object.assign(res, { writeHead: (s: number) => { out.status = s; return res; }, end: onEnd });
   const req = { method: 'POST', url: '/try', headers: {} } as unknown as import('node:http').IncomingMessage;
   await trialRoute({
     ctx: { store, config: x402ConfigFromEnv(), plans: plansFromEnv(), publicUrl: 'https://fetchedby.test' },
@@ -50,4 +50,19 @@ test('when the check cannot run, the plain confirmation email goes out', async (
   const { sent } = await startTrial('siteId=welcome-down&domain=shop.example&email=me%40example.com&reports=1', down);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].subject, 'Confirm your weekly FetchedBy report for welcome-down');
+});
+
+test('the new owner gets their page before the AI check on their site finishes', async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let checkDone = false;
+  const slow: PageFetcher = async (url) => { await held; checkDone = true; return shop(url); };
+  let endedBeforeCheck: boolean | undefined;
+  const started = startTrial('siteId=welcome-slow&domain=shop.example&email=me%40example.com&reports=1', slow, () => { endedBeforeCheck = !checkDone; });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(endedBeforeCheck, true, 'the page was sent while the check was still running');
+  release();
+  const { status, sent } = await started;
+  assert.equal(status, 201);
+  assert.equal(sent.length, 1, 'the welcome email still goes out afterwards');
 });

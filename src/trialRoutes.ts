@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { noteRecoveryEmail, requestRecoveryEmail } from './accountRecovery.ts';
 import { notifyAdmin } from './adminNotifier.ts';
 import { connectClientId, connectReturnPath } from './connectReturn.ts';
 import { renderConnectTrialPage } from './connectTrialPage.ts';
@@ -7,7 +6,6 @@ import { oauthClientsFor } from './oauthClients.ts';
 import { startTrial, TRIAL_DAYS, type TrialRequest } from './freeTrial.ts';
 import type { PaidContext } from './planOffer.ts';
 import type { PublicPageLinks } from './publicPage.ts';
-import { requestWeeklyReport } from './reportSignup.ts';
 import type { Mailer } from './sesMail.ts';
 import { normaliseRefCode } from './referralCode.ts';
 import { attributeSignup } from './referralEarnings.ts';
@@ -16,10 +14,9 @@ import { suggestSiteId } from './siteIdSuggestions.ts';
 import type { TrialLimit } from './trialLimit.ts';
 import type { SelfTagOptions } from './selfTracking.ts';
 import { renderTrialPage, renderTrialStarted } from './trialPage.ts';
-import { welcomeCheck } from './trialWelcomeCheck.ts';
-import { contactConfirm, reportConfirm, trialWelcomeEmail } from './trialWelcomeEmail.ts';
 import { type PageFetcher, safeFetch } from './safeFetch.ts';
 import { trialRefusal } from './trialRefusal.ts';
+import { pendingEmailNote, sendTrialWelcome } from './trialWelcomeMail.ts';
 
 export interface TrialRouteIo {
   ctx: PaidContext;
@@ -70,7 +67,7 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   if (!io.mailer) request.reports = false;
   const outcome = startTrial(io.ctx.store, io.limit, request, io.address);
   if ('error' in outcome && connect) {
-    send(res, outcome.status, 'text/html', connectPage(io, connect, { domain: request.domain, email: request.email, error: outcome.error }));
+    send(res, outcome.status, 'text/html', connectPage(io, connect, { domain: request.domain, email: request.email, error: outcome.error, headTags: io.headTags({ path: '/try/connect-error' }) }));
     return;
   }
   if ('error' in outcome) {
@@ -83,19 +80,22 @@ async function formTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {
   // Someone mid-way through connecting an app is signed in, so the approval page they return to only needs Allow
   const signedIn = Boolean(request.email && request.password) || Boolean(connect);
   const mail = io.mailer ? { store: io.ctx.store, mailer: io.mailer, publicUrl: io.ctx.publicUrl } : null;
-  const check = mail && request.email ? await welcomeCheck(request.domain, io.fetchPage ?? safeFetch) : null;
-  const u = io.ctx.publicUrl;
-  const reportNote = mail && request.reports
-    ? (await requestWeeklyReport(mail, outcome.siteId, request.email,
-      check ? (token) => trialWelcomeEmail(request.email, outcome.siteId, check, reportConfirm(u, token), u) : undefined)).message
-    : undefined;
-  // With the report ticked, its confirmation link also confirms the recovery email, so the owner gets one email, not two
-  if (mail && request.email && request.reports) noteRecoveryEmail(io.ctx.store, outcome.userId, request.email);
-  else if (mail && request.email) await requestRecoveryEmail(mail, outcome.userId, request.email,
-    check ? (token) => trialWelcomeEmail(request.email, outcome.siteId, check, contactConfirm(u, token), u) : undefined);
   const headers: Record<string, string> = signedIn ? { 'set-cookie': io.sessionCookie(outcome.userId) } : {};
-  send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links, continueTo: connect,
-    headTags: io.headTags({ path: '/try/started', conversion: { name: 'signup', props: { via: 'trial' }, once: outcome.siteId } }) }), headers);
+  // With an email they can always get back in, so a connecting owner goes straight back to Allow
+  if (connect && request.email) {
+    res.writeHead(303, { location: connect, 'cache-control': 'no-store', ...headers });
+    res.end();
+  } else {
+    const reportNote = mail && request.email ? pendingEmailNote(request.email, request.reports) : undefined;
+    send(res, 201, 'text/html', renderTrialStarted({ ...outcome, signedIn, reportNote, publicUrl: io.ctx.publicUrl, links: io.links, continueTo: connect,
+      headTags: io.headTags({ path: '/try/started', conversion: { name: 'signup', props: { via: 'trial' }, once: outcome.siteId } }) }), headers);
+  }
+  if (!mail) return;
+  try {
+    await sendTrialWelcome(mail, io.fetchPage ?? safeFetch, { siteId: outcome.siteId, userId: outcome.userId, email: request.email, domain: request.domain, reports: request.reports });
+  } catch (err) {
+    console.error(JSON.stringify({ trial_welcome_failed: outcome.siteId, error: err instanceof Error ? err.message : String(err) }));
+  }
 }
 
 async function apiTrial(io: TrialRouteIo, res: ServerResponse): Promise<void> {

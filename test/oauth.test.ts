@@ -174,6 +174,12 @@ test('someone without an account starts a trial from the approval page and comes
     assert.equal(allowed.status, 302);
     assert.ok(new URL(allowed.headers.location).searchParams.get('code'));
 
+    const withEmail = await call(store, 'POST', '/try', `siteId=connect-email&email=owner%40example.com&connect=${encodeURIComponent(connect)}`, { ...FORM, 'cf-connecting-ip': '198.51.100.10' });
+    assert.equal(withEmail.status, 303, 'an owner who gave only an email goes straight back to Allow');
+    assert.equal(withEmail.headers.location, connect);
+    const emailCookie = (withEmail.headers['set-cookie'] ?? '').split(';')[0]!;
+    assert.match((await call(store, 'GET', connect, undefined, { cookie: emailCookie })).text, /Signed in as/);
+
     const offsite = await call(store, 'GET', '/try?connect=' + encodeURIComponent('https://evil.example/oauth/authorize?x=1'));
     assert.doesNotMatch(offsite.text, /name="connect"/, 'only this site\'s own approval page is a return address');
   } finally {
